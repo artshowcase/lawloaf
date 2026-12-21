@@ -1,0 +1,195 @@
+Algeria|28|2|ar,fr|ar|3|4|R|65|d
+Angola|-12|18|pt|af|2|3|R|70|t
+Benin|9.3|2.3|fr|af|1|1|R|60|t
+Botswana|-22|24|en|saf|2|2|R|40|d
+Burkina Faso|12|-1.5|fr|af|1|2|J|60|d
+Burundi|-3.4|29.9|fr,sw|eaf|1|1|R|80|t
+Cabo Verde|16|-24|pt|pt|1|1|R|40|a
+Cameroon|6|12.5|fr,en|af|2|2|R|75|t
+Central African Republic|6.6|20.9|fr|af|1|1|R|80|t
+Chad|15|19|fr,ar|ar|1|2|J|78|d
+Comoros|-11.8|43.3|ar,fr|ar|1|1|R|70|a
+Congo|-1|15|fr|af|1|2|R|80|t
+DR Congo|-2.9|23.6|fr,sw|af|2|2|R|80|t
+Côte d’Ivoire|7.5|-5.5|fr|af|2|2|R|60|t
+Djibouti|11.8|42.6|fr,ar|ar|1|1|R|65|d
+Egypt|26.8|30.8|ar|ar|3|4|R|60|d
+Equatorial Guinea|1.6|10.3|es,fr|af|2|1|O|80|t
+Eritrea|15.2|39.8|ar,en|eaf|1|3|O|75|d
+Eswatini|-26.5|31.5|en|saf|1|1|M|60|m
+Ethiopia|9|40.5|en|eaf|2|3|F|65|m
+Gabon|-0.8|11.6|fr|af|2|1|R|70|t
+Gambia|13.4|-15.3|en|af|1|1|R|65|t
+Ghana|7.9|-1|en|af|2|2|R|50|t
+Guinea|9.9|-9.7|fr|af|1|1|J|70|t
+Guinea-Bissau|12|-15|pt|af|1|1|J|80|t
+Kenya|0.2|37.9|sw,en|eaf|2|2|R|70|m
+Lesotho|-29.6|28.2|en|saf|1|1|M|55|m
+Liberia|6.4|-9.4|en|af|1|1|R|70|t
+Libya|27|17|ar|ar|2|3|J|80|d
+Madagascar|-19|46.9|fr|eaf|1|1|R|70|t
+Malawi|-13.3|34.3|en|eaf|1|1|R|65|m
+Mali|17.6|-4|fr|af|1|2|J|70|d
+Mauritania|20|-10.9|ar,fr|ar|1|2|J|70|d
+Mauritius|-20.3|57.6|en,fr|hi|2|1|R|40|a
+Morocco|31.8|-7.1|ar,fr|ar|3|3|M|55|d
+Mozambique|-18.7|35.5|pt|af|1|1|R|75|t
+Namibia|-22.6|17.1|en|saf|2|1|R|45|d
+Niger|17.6|8|fr|af|1|2|J|70|d
+Nigeria|9.1|8.7|en|af|3|3|F|75|t
+Rwanda|-1.9|29.9|sw,fr,en|eaf|1|2|R|35|m
+São Tomé and Príncipe|0.2|6.6|pt|pt|1|1|R|50|a
+Senegal|14.5|-14.5|fr|af|2|2|R|50|t
+Seychelles|-4.7|55.5|en,fr|fr|2|1|R|35|a
+Sierra Leone|8.5|-11.8|en|af|1|1|R|65|t
+Somalia|5.2|46.2|ar|ar|1|1|J|90|d
+South Africa|-29|24|en|saf|3|3|R|55|m
+South Sudan|7|30|en,ar|eaf|1|2|J|85|t
+Sudan|15|30|ar|ar|1|3|J|80|d
+Tanzania|-6.4|34.9|sw|eaf|2|2|R|60|t
+Togo|8.6|0.8|fr|af|1|1|R|65|t
+Tunisia|33.9|9.5|ar,fr|ar|2|2|R|50|d
+Uganda|1.4|32.3|en,sw|eaf|2|2|R|70|t
+Zambia|-13.1|27.8|en|saf|1|1|R|60|m
+Zimbabwe|-19|29.2|en|saf|1|2|R|75|m
+Afghanistan|33.9|67.7|fa|fa|1|2|T|80|d
+Armenia|40|45|hy|cau|1|2|R|55|m
+Azerbaijan|40.4|47.6|az|cau|2|3|O|70|m
+Bahrain|26|50.6|ar|ar|2|2|M|50|d
+Bangladesh|23.7|90.4|bn|bn|3|2|R|70|t
+Bhutan|27.5|90.4|en|hi|1|1|M|30|c
+Brunei|4.5|114.7|ms|id|2|1|M|40|t
+Cambodia|12.6|104.9|km|th|1|2|O|75|t
+China|35|103|zh|zh|5|5|O|55|m
+Cyprus|35|33|el,tr|gr|2|1|R|40|m
+Georgia|42|43.5|ka|cau|2|1|R|45|m
+India|21|78|hi,en|hi|5|5|F|55|t
+Indonesia|-2.5|118|id|id|4|3|R|60|t
+Iran|32.4|53.7|fa|fa|3|4|T|70|d
+Iraq|33|44|ar|ar|2|3|R|80|d
+Israel|31|35|he|he|3|4|R|35|d
+Japan|36|138|ja|ja|5|4|P|20|m
+Jordan|31|36.5|ar|ar|2|3|M|45|d
+Kazakhstan|48|68|ru,kk|cen|3|3|R|60|c
+Kuwait|29.3|47.5|ar|ar|3|2|M|50|d
+Kyrgyzstan|41.2|74.8|ru,ky|cen|1|1|R|70|c
+Laos|19.9|102.5|lo|th|1|1|O|65|t
+Lebanon|33.9|35.9|ar,fr|ar|2|1|R|75|m
+Malaysia|4.2|102|ms,en|id|3|2|M|50|t
+Maldives|3.2|73.2|dv|id|1|1|R|50|a
+Mongolia|46.8|103.8|mn|cen|1|1|R|60|c
+Myanmar|21.9|95.9|my|th|2|3|J|75|t
+Nepal|28.4|84.1|ne|hi|1|1|R|65|c
+North Korea|40.3|127.5|ko|ko|1|4|O|70|c
+Oman|21.5|55.9|ar|ar|2|2|M|45|d
+Pakistan|30.4|69.3|ur,en|ur|3|4|R|70|d
+Palestine|31.9|35.2|ar|ar|1|1|R|65|d
+Philippines|12.9|122.9|tl,en|tl|3|3|R|65|t
+Qatar|25.3|51.2|ar|ar|4|2|M|40|d
+Saudi Arabia|24|45|ar|ar|4|4|M|50|d
+Singapore|1.35|103.8|en,zh|zh|4|3|R|15|t
+South Korea|36.5|127.9|ko|ko|4|5|R|40|m
+Sri Lanka|7.9|80.8|si,ta|hi|2|2|R|60|t
+Syria|35|38.5|ar|ar|1|3|J|85|d
+Tajikistan|38.9|71.3|ru,tg|cen|1|1|O|75|c
+Thailand|15.9|100.9|th|th|3|3|M|55|t
+Timor-Leste|-8.8|125.7|pt|pac|1|1|R|60|t
+Turkey|39|35|tr|tr|4|4|R|55|m
+Turkmenistan|38.9|59.6|ru,tk|cen|2|2|O|80|d
+United Arab Emirates|24.3|54.4|ar,en|ar|4|3|M|35|d
+Uzbekistan|41.4|64.6|uz,ru|cen|2|2|O|70|d
+Vietnam|14.1|108.3|vi|vi|3|3|O|60|t
+Yemen|15.6|48.5|ar|ar|1|2|J|85|d
+Albania|41.2|20.2|sq|sl|2|1|R|55|m
+Andorra|42.5|1.5|ca,es|es|2|1|M|25|c
+Austria|47.5|14.5|de|de|4|2|R|25|c
+Belarus|53.7|27.9|ru|ru|2|3|O|60|c
+Belgium|50.6|4.5|nl,fr|nl|4|2|M|25|m
+Bosnia and Herzegovina|44|17.7|bs|sl|2|1|R|65|m
+Bulgaria|42.7|25.5|bg|sl|2|2|R|60|m
+Croatia|45.1|15.2|hr|sl|2|2|R|50|m
+Czechia|49.8|15.5|cs|sl|3|2|R|40|m
+Denmark|56|9.5|da|nord|4|2|M|10|c
+Estonia|58.6|25|et|nord|3|1|R|20|c
+Finland|64|26|fi|nord|4|3|R|12|c
+France|46.6|2.4|fr|fr|5|5|R|30|m
+Germany|51.2|10.4|de|de|5|4|F|20|m
+Greece|39|22|el|gr|3|3|R|50|m
+Hungary|47.2|19.5|hu|sl|3|2|R|55|m
+Iceland|64.9|-18.6|is|nord|3|1|R|15|c
+Ireland|53.2|-8|en|en|4|1|R|25|m
+Italy|42.8|12.5|it|it|5|4|R|45|m
+Latvia|56.9|24.9|lv|nord|2|1|R|40|c
+Liechtenstein|47.2|9.55|de|de|4|1|M|15|c
+Lithuania|55.2|23.9|lt|nord|3|1|R|35|c
+Luxembourg|49.8|6.1|fr,de|de|4|1|M|15|m
+Malta|35.9|14.4|en|it|3|1|R|40|m
+Moldova|47.2|28.5|ro|sl|2|1|R|65|m
+Monaco|43.7|7.4|fr|fr|4|1|M|20|m
+Montenegro|42.7|19.3|sr|sl|2|1|R|50|m
+Netherlands|52.2|5.3|nl|nl|5|3|M|15|m
+North Macedonia|41.6|21.7|mk|sl|2|1|R|55|m
+Norway|61|9|no|nord|4|2|M|10|c
+Poland|52|19.4|pl|sl|4|3|R|40|m
+Portugal|39.6|-8|pt|pt|3|2|R|35|m
+Romania|45.9|25|ro|sl|3|2|R|55|m
+Russia|61.5|99|ru|ru|5|5|F|75|c
+San Marino|43.9|12.5|it|it|3|1|R|25|m
+Serbia|44|21|sr|sl|3|2|R|60|m
+Slovakia|48.7|19.7|sk|sl|3|1|R|50|m
+Slovenia|46.1|14.8|sl|sl|3|1|R|30|m
+Spain|40|-3.7|es|es|5|3|M|35|m
+Sweden|62|15|sv|nord|4|3|M|12|c
+Switzerland|46.8|8.2|de,fr,it|de|5|2|F|15|c
+Ukraine|49|31.5|uk|sl|3|4|R|65|m
+United Kingdom|54|-2.5|en|en|5|5|M|25|m
+Vatican City|41.9|12.45|it,la|it|1|1|T|20|m
+Antigua and Barbuda|17.1|-61.8|en|car|1|1|R|45|a
+Argentina|-34|-64|es|es|3|3|F|55|m
+Bahamas|25|-77.4|en|car|2|1|R|40|a
+Barbados|13.2|-59.5|en|car|2|1|R|35|a
+Belize|17.2|-88.5|en,es|car|1|1|R|55|t
+Bolivia|-16.3|-63.6|es|es|2|2|R|65|m
+Brazil|-14|-51|pt|pt|5|4|F|60|t
+Canada|56|-106|en,fr|en|5|4|F|20|c
+Chile|-35.7|-71.5|es|es|3|3|R|30|m
+Colombia|4.6|-74.3|es|es|3|3|R|60|t
+Costa Rica|9.7|-83.8|es|es|2|1|R|40|t
+Cuba|21.5|-79.5|es|es|2|3|O|60|t
+Dominica|15.4|-61.4|en|car|1|1|R|45|a
+Dominican Republic|18.7|-70.2|es|es|3|2|R|65|t
+Ecuador|-1.8|-78.2|es|es|2|2|R|60|t
+El Salvador|13.8|-88.9|es|es|2|2|R|60|t
+Grenada|12.1|-61.7|en|car|1|1|R|45|a
+Guatemala|15.8|-90.2|es|es|2|2|R|70|t
+Guyana|4.9|-58.9|en|car|1|1|R|55|t
+Haiti|19|-72.3|fr|car|1|1|R|80|t
+Honduras|15.2|-86.2|es|es|1|2|R|70|t
+Jamaica|18.1|-77.3|en|car|2|1|R|55|t
+Mexico|23.6|-102.5|es|es|4|3|F|65|d
+Nicaragua|12.9|-85.2|es|es|1|2|O|70|t
+Panama|8.5|-80.8|es|es|2|1|R|60|t
+Paraguay|-23.4|-58.4|es|es|2|1|R|70|t
+Peru|-9.2|-75|es|es|3|2|R|65|m
+Saint Kitts and Nevis|17.3|-62.7|en|car|1|1|R|40|a
+Saint Lucia|13.9|-60.97|en|car|1|1|R|40|a
+Saint Vincent|13.2|-61.2|en|car|1|1|R|40|a
+Suriname|4|-56|nl|car|1|1|R|55|t
+Trinidad and Tobago|10.7|-61.2|en|car|2|1|R|55|t
+United States|39.8|-98.6|en|en|5|5|F|30|m
+Uruguay|-32.5|-55.8|es|es|3|1|R|30|m
+Venezuela|6.4|-66.6|es|es|2|3|R|80|t
+Australia|-25.3|134|en|en|5|4|F|20|d
+Fiji|-17.7|178|en|pac|1|1|R|50|a
+Kiribati|1.9|-157|en|pac|1|1|R|45|a
+Marshall Islands|7.1|171|en|pac|1|1|R|45|a
+Micronesia|6.9|158.2|en|pac|1|1|R|45|a
+Nauru|-0.5|166.9|en|pac|1|1|R|50|a
+New Zealand|-41|174|en|en|4|2|M|10|m
+Palau|7.5|134.6|en|pac|1|1|R|40|a
+Papua New Guinea|-6.3|143.9|en|pac|2|1|R|75|t
+Samoa|-13.8|-172.1|en|pac|1|1|R|40|a
+Solomon Islands|-9.6|160.2|en|pac|1|1|R|60|a
+Tonga|-21.2|-175.2|en|pac|1|1|M|45|a
+Tuvalu|-7.5|178|en|pac|1|1|R|35|a
+Vanuatu|-15.4|166.9|en|pac|1|1|R|50|a

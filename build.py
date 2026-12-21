@@ -1,0 +1,20 @@
+#!/usr/bin/env python3
+"""Builds dist/lawlife-dev.html (dev panel on) and dist/lawlife.html (dev panel stripped)."""
+import json,re,glob,sys
+J=lambda p:json.dumps(json.load(open(p,encoding='utf8')),ensure_ascii=False,separators=(',',':'))
+av=json.load(open('assets/av_old.json')); av.pop('hair',None)
+parts=[open(f,encoding='utf8').read() for f in sorted(glob.glob('src/*.js'))]
+js='\n'.join(parts)
+data=f"const AV={json.dumps(av,separators=(',',':'))};\nconst HAIR={J('assets/hair.json')};\nconst WORLD={J('assets/world.json')};\nconst NAMES={J('data/names.json')};\nconst LANGS={J('data/langs.json')};\nconst DIAL={J('data/dialects.json')};\n"
+css=open('src/style.css',encoding='utf8').read()
+shell=open('src/shell.html',encoding='utf8').read()
+def make(dev):
+    j=js
+    if not dev: j=re.sub(r'/\*DEV\*/.*?/\*ENDDEV\*/','',j,flags=re.S)
+    c=css
+    if not dev: c=re.sub(r'/\*DEV\*/.*?/\*ENDDEV\*/','',c,flags=re.S)
+    out=shell.replace('/*@@CSS@@*/',c).replace('/*@@DATA@@*/',data).replace('/*@@JS@@*/',j).replace('@@DEV@@','true' if dev else 'false')
+    return out
+for dev,fn in ((True,'dist/lawlife-dev.html'),(False,'dist/lawlife.html')):
+    open(fn,'w',encoding='utf8').write(make(dev))
+    print(fn,len(open(fn,encoding='utf8').read())//1024,'KB')

@@ -1,0 +1,15 @@
+/* ===== boot + dev tools ===== */
+/*DEV*/
+function devMount(){if($('.dev'))return;const d=document.createElement('div');d.className='dev';d.innerHTML='<button class="btn" data-a="devOpen" style="min-height:44px;text-align:center">🛠</button>';$('#app').appendChild(d)}
+ACT.devOpen=()=>sheet(`<h2>Dev panel</h2>${btn('devCash','','+ $100,000')}${btn('devAge','','Age +5 years')}${btn('devPres','','Become president')}${btn('devCrisis','','Trigger crisis')}${btn('devHair','','Hair tuner')}${btn('devBar','','Bar exam now')}<div class="sm mut">seed ${S.seed}</div>`);
+ACT.devCash=()=>{S.cash+=1e5;S.cheat=true;closeSheet();render()};
+ACT.devAge=()=>{for(let i=0;i<5;i++){S.t+=12;S.ap=3}yearEnd(age());closeSheet();render()};
+ACT.devPres=()=>{S.flags.barPassed=1;if(S.t<35*12)S.t=35*12;closeSheet();startPres()};
+ACT.devCrisis=()=>{if(S.pres){startCrisis();closeSheet();render()}else toast('Presidency only')};
+ACT.devBar=()=>{closeSheet();startBar()};
+ACT.devHair=()=>sheet(`<h2>Hair tuner</h2><select class="field" id="dh">${HAIRIDS.map(i=>`<option>${i}</option>`).join('')}</select><div class="c">${avatarHTML(S,160)}</div><label>x <input type="range" min="-10" max="10" step=".25" id="dx"></label><label>y <input type="range" min="-10" max="10" step=".25" id="dy"></label><label>scale <input type="range" min=".8" max="1.2" step=".01" id="ds" value="1"></label>${btn('devHairSet','','Apply to my character')}${btn('devHairCopy','','Copy offsets')}`);
+ACT.devHairSet=()=>{const id=$('#dh').value;S.look.h=id;HAIR[id].ox=+$('#dx').value;HAIR[id].oy=+$('#dy').value;HAIR[id].sc=+$('#ds').value;ACT.devHair()};
+ACT.devHairCopy=()=>{const id=$('#dh').value;navigator.clipboard&&navigator.clipboard.writeText(JSON.stringify({id,ox:HAIR[id].ox,oy:HAIR[id].oy,sc:HAIR[id].sc}));toast('Copied')};
+/*ENDDEV*/
+if(typeof devMount==='undefined')var devMount=()=>{};
+cloudInit().finally(()=>render());render();

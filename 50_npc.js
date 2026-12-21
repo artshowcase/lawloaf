@@ -1,0 +1,52 @@
+/* ===== people: memory-driven npcs, strict friend list, chat ===== */
+const TRAITS=['loyal','greedy','honest','ambitious','paranoid','kind','cruel','lazy','clever','proud'];
+const CATS={parent:'Parents',family:'Family',friend:'Friends',contact:'Contacts',work:'Work',rival:'Rivals',staff:'Staff'};
+function mkNpc(o){const cn=o.cn||S.country,c=C(cn),g=o.g||pick(['m','f']),nmz=makeName(c.nm,g),ag=o.age??between(20,55);
+  const n={id:npcId(),first:nmz.first,name:nmz.full,g,age:ag,born:S.t-ag*12,cn,lang:c.lang.slice(),dial:dialFor(cn,ag,o.cls),role:o.role||'Acquaintance',cat:o.cat||'contact',
+   trait:o.trait||pick(TRAITS),mood:0,bond:o.bond??between(5,35),fear:0,respect:between(10,40),mem:[],alive:true,job:o.job||'',secret:chance(.35)?pick(['took a bribe once','cheats on taxes','hides a gambling debt','has a criminal record','is secretly loaded','lied on a résumé']):'',
+   lk:lookRandom(g),lean:pick(['left','right','center']),met:S.t,rel:o.rel||''};
+  S.ppl[n.id]=n;return n}
+function remember(n,k,w,txt){n.mem.push({k,t:S.t,w,x:txt||''});if(n.mem.length>30)n.mem.shift()}
+function moodOf(n){let m=0;for(const e of n.mem){const dt=S.t-e.t;m+=e.w*Math.max(0,1-dt/48)}return clamp(m+(n.bond-30)*.4-n.fear*.15,-100,100)}
+function isFriend(n){return n.cat==='friend'||n.cat==='parent'}
+const NPCS=cat=>Object.values(S.ppl).filter(n=>n.alive&&n.cat===cat);
+function npcCard(n){return `<button class="btn" data-a="chat" data-p="${n.id}"><div class="row" style="align-items:center">${avatarHTML(n,40)}<div style="flex:3"><b>${esc(n.name)}</b><small>${esc(n.role)} · ${n.age}${n.cat==='friend'||n.cat==='parent'?'':' · not a friend'}</small></div></div></button>`}
+/* social interactions: [id,label,minAge,ap,successFn(n)->p,onOk,onFail] */
+const INTER={
+ talk:{l:'Chat',ap:0,p:n=>.9,ok:n=>{n.bond+=4+Math.round(looksMod()*2);remember(n,'chat',3)},say:'greet',sayOk:'thanks',sayNo:'goodbye'},
+ joke:{l:'Tell a joke',ap:0,p:n=>.35+S.stats.C/200+(n.trait==='proud'?-.15:0),ok:n=>{n.bond+=5;remember(n,'joke',4)},no:n=>{n.bond-=3;remember(n,'bad joke',-5)},say:'joke',sayOk:'agree',sayNo:'insult'},
+ favor:{l:'Ask for a favor',ap:1,min:12,p:n=>clamp(n.bond/100+n.respect/300+(n.trait==='loyal'?.15:0)-(n.trait==='lazy'?.15:0),.05,.9),ok:n=>{n.bond-=3;remember(n,'did you a favor',-2);fx({pol:2,pub:1});return'They agree to help.'},no:n=>{remember(n,'refused you',-1)},say:'favor',sayOk:'agree',sayNo:'refuse'},
+ gift:{l:'Give a gift ($200)',ap:1,cash:200,p:n=>n.trait==='honest'?.55:.85,ok:n=>{n.bond+=8;n.respect+=2;remember(n,'gift',6)},no:n=>{n.bond-=2;remember(n,'awkward gift',-3)},say:'thanks',sayOk:'thanks',sayNo:'refuse'},
+ flirt:{l:'Flirt',ap:1,min:18,p:n=>clamp(.15+S.stats.C/200+n.bond/250+(S.looks-50)/300,.05,.8),ok:n=>{n.bond+=10;remember(n,'flirted',7);if(n.bond>60)n.rel='dating'},no:n=>{n.bond-=8;remember(n,'rejected you',-8)},say:'flirt',sayOk:'flirt',sayNo:'refuse'},
+ bribe:{l:'Offer a bribe ($2,000)',ap:1,min:18,cash:2000,dirty:1,p:n=>clamp((C(S.loc).corr/100)*.6+(n.trait==='greedy'?.35:0)-(n.trait==='honest'?.45:0)+.1,.03,.9),
+   ok:n=>{n.bond+=2;remember(n,'took your bribe',-1,'bribe');n.fear+=5;fx({und:3,m:-6});S.flags.bribed=(S.flags.bribed||0)+1;later('bribeLeak',between(3,14),{who:n.id},.35)},
+   no:n=>{remember(n,'refused your bribe',-12);fx({m:-3});later('reported',between(1,4),{who:n.id},.6)},say:'bribe',sayOk:'agree',sayNo:'warn'},
+ threat:{l:'Threaten',ap:1,min:16,p:n=>clamp(S.stats.P/120+n.fear/150-(n.trait==='proud'?.2:0),.05,.85),ok:n=>{n.fear+=15;n.bond-=15;remember(n,'threatened you',-20);fx({m:-6,und:2})},
+   no:n=>{n.bond-=20;remember(n,'threatened you',-25);fx({pub:-4,m:-4});later('reported',between(1,3),{who:n.id},.7)},say:'threat',sayOk:'agree',sayNo:'insult'},
+ insult:{l:'Insult',ap:0,min:8,p:n=>.9,ok:n=>{n.bond-=12;remember(n,'insulted you',-15);fx({m:-2})},no:n=>{},say:'insult',sayOk:'curse',sayNo:'curse'}
+};
+ACT.chat=id=>{const n=S.ppl[id];if(!n)return;n.mood=moodOf(n);chatSheet(n,[speak(n,n.mood<-25?'warn':'greet')],'')};
+function chatSheet(n,lines,res){const mood=n.mood<-25?'😠':n.mood<5?'😐':n.mood<35?'🙂':'😄';
+  const opts=Object.entries(INTER).filter(([k,x])=>(x.min||0)<=age()&&(x.ap||0)<=S.ap&&(!x.cash||S.cash>=x.cash));
+  sheet(`<div class="row" style="align-items:center">${avatarHTML(n,54)}<div style="flex:3"><h2>${esc(n.name)}</h2><div class="mut sm">${esc(n.role)} · ${n.age} · ${mood} · speaks ${n.lang.map(LNAME).join(', ')}</div></div></div>
+  <div class="mt">${lines.map(l=>typeof l==='string'?l:bubbleHTML(l.me?l.sp:l,l.me)).join('')}</div>${res?`<div class="card sm">${res}</div>`:''}
+  <div class="grid mt">${opts.map(([k,x])=>`<button class="tile" data-a="inter" data-p="${n.id}|${k}">${x.l}</button>`).join('')}</div>
+  ${n.cat!=='friend'&&n.cat!=='parent'?`<div class="mt">${btn('befriend',n.id,'Send friend request',n.bond>=20?'They might accept':'Needs more trust first')}</div>`:''}`)}
+ACT.inter=p=>{const [id,k]=p.split('|'),n=S.ppl[id],x=INTER[k];if(!n||!x)return;
+  if(x.ap)S.ap-=x.ap;if(x.cash)S.cash-=x.cash;if(x.dirty)S.dirty+=0;
+  const mine=speak(Object.assign({},S,{lang:[Object.keys(S.lang).sort((a,b)=>S.lang[b]-S.lang[a])[0]],dial:'neutral',mood:0}),x.say);
+  const ok=chance(clamp(x.p(n),.02,.98));let r=(ok?x.ok:x.no)(n)||'';
+  n.mood=moodOf(n);const reply=speak(n,ok?x.sayOk:x.sayNo);
+  logAdd(`${x.l} → ${n.name}: ${ok?'it worked':'it did not'}.`,ok?'g':'b');save();
+  chatSheet(n,[{me:1,sp:mine},reply],(ok?'':'⚠️ ')+r);render0()};
+function render0(){const t=$('.top');if(t){const w=t.querySelector('.c');if(w)w.innerHTML=`<b>${money(S.cash)}</b><small>${S.ap} AP</small>`}}
+ACT.befriend=id=>{const n=S.ppl[id];if(!n)return;if(n.bond>=20&&chance(.7+n.bond/300)){n.cat='friend';remember(n,'became friends',10);toast(n.name+' accepted');logAdd(n.name+' is now your friend.','g')}else{remember(n,'declined friendship',-3);toast('They declined')}save();ACT.chat(id)};
+/* people tab: parents pinned; friends is a strict list; everything else under its own header */
+VIEW.people=el=>{const sec=(h,l)=>l.length?`<div class="card"><h3>${h}</h3>${l.map(npcCard).join('')}</div>`:'';
+  el.innerHTML=Object.keys(CATS).map(k=>sec(CATS[k],NPCS(k))).join('')||'<div class="card mut">You have not met anyone yet.</div>'}
+CQ.bribeLeak=it=>{const n=S.ppl[it.pl.who];if(!n)return;return {icon:'🗞️',title:'Your bribe leaked',body:`<p>${esc(n.name)}\'s “friend at the paper” has a story about an envelope.</p>`,choices:[
+  {t:'Deny everything',sub:'Works if the press is weak here',big:1,do:()=>{if(chance(profile(S.loc).press<50?.45:.2)){fx({pub:-2});return 'The story dies. For now.'}fx({pub:-12,pol:-8,m:-3});S.flags.stain=1;return 'A second source appears. It becomes a scandal.'}},
+  {t:'Pay the editor',sub:money(5000),off:S.cash<5000,big:1,do:()=>{S.cash-=5000;fx({und:3,m:-4});return 'The story is “held for further verification.” Forever.'}}]}};
+CQ.reported=it=>{const n=S.ppl[it.pl.who];if(!n)return;return {icon:'🚔',title:'You were reported',body:`<p>${esc(n.name)} went to the authorities.</p>`,choices:[
+  {t:'Hire a defense lawyer',sub:money(3000),off:S.cash<3000,big:1,do:()=>{S.cash-=3000;return chance(.7)?(fx({pub:-2}),'Charges dropped after a quiet talk.'):(fx({pub:-8,pol:-6}),'You settle with a fine and a stain.')}},
+  {t:'Handle it yourself',big:1,do:()=>{if(S.stats.I+S.stats.C>110&&chance(.6)){return 'You talk your way out of it.'}fx({pub:-10,m:-2,cash:-4000});return 'It costs you a fine and some respect.'}}]}};

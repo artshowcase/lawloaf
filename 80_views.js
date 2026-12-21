@@ -1,0 +1,73 @@
+/* ===== views: menu, creator, life, work, world, me ===== */
+let CR=null;
+VIEW.menu=el=>{const sv=loadSave();
+  el.innerHTML=`<div class="body" style="padding-top:28px"><div class="c" style="font-size:44px">⚖️</div><h1 class="c" style="margin:4px 0 2px">Law Life</h1><p class="c mut">From the schoolyard to the highest office.</p>
+  ${sv&&!sv.ended?`<div class="card">${avatarHTML(sv,60)}<b>${esc(sv.name)}</b><div class="mut sm">Age ${Math.floor(sv.t/12)} · ${esc(sv.job)} · ${esc(sv.loc)}</div>${btn('cont','','Continue','','pri')}</div>`:''}
+  ${btn('newLife','','New life',sv&&!sv.ended?'Your current life stays saved until you finish or replace it':'','pri')}
+  <div class="card mt"><h3>Account</h3><div class="sm mut">${esc(cloudMsg)}</div><input class="field mt" id="acc" value="${esc(ACC)}" maxlength="20" aria-label="Account name">${btn('setAcc','','Switch account')}</div></div>`};
+ACT.setAcc=()=>{const v=$('#acc').value.trim()||'main';ACC=v;try{localStorage.setItem('ll2_acc',v)}catch(e){}toast('Account: '+slug(v));render()};
+ACT.cont=()=>{S=loadSave();if(S){render()}};
+ACT.newLife=()=>{const g='m',cn=pick(WORLD).n;CR={name:'',g,cn,rolls:3,look:null,traits:[],q:''};crRoll(true);crRender()};
+function crRoll(all){const nm=C(CR.cn).nm;if(all||!CR.name)CR.name=makeNameC(nm,CR.g);CR.look=lookRandom(CR.g);CR.looks=1+Math.floor(Math.random()*100);
+  const st={};'ICPLSH'.split('').forEach(k=>st[k]=clamp(Math.round(30+Math.random()*50+(k==='H'?10:0)),10,95));CR.stats=st}
+function makeNameC(nm,g){const p=NAMES[nm]||NAMES.en,pickC=a=>a[Math.floor(Math.random()*a.length)];return pickC(g==='f'?p.f:g==='m'?p.m:[...p.m,...p.f])+' '+pickC(p.l)}
+const FEAT=[['s','Skin',()=>AV.skin.length],['e','Eyes',()=>AV.eyes.length],['b','Brows',()=>AV.brow.length],['m','Mouth',()=>AV.mouth.length]];
+function crRender(){const k=CR.look,hairs=hairLook(CR.g==='n'?'b':CR.g).concat(CR.g==='n'?HAIRIDS.filter(i=>HAIR[i].g!=='b'):[]);
+  sheetFull(`<h2>Create your lawyer</h2>
+  <div class="row" style="align-items:center">${avatarHTML({look:k,age:25},96)}<div style="flex:2"><input class="field" id="crName" value="${esc(CR.name)}" maxlength="30" aria-label="Name"><div class="mut sm">Looks ${CR.looks}/100 · ${LOOKLBL(CR.looks)}</div></div></div>
+  <div class="row mt">${btn('crReroll','','🎲 Reroll look','')}${btn('crName','','🎲 New name','')}</div>
+  <div class="card"><h3>Identity</h3><div class="row">${['m','f','n'].map(g=>`<button class="btn ${CR.g===g?'pri':''}" data-a="crG" data-p="${g}" style="text-align:center">${{m:'Male',f:'Female',n:'Other'}[g]}</button>`).join('')}</div>
+   <label class="sm mut">Birth country</label><input class="field" id="crSearch" placeholder="Search countries" value="${esc(CR.q)}" aria-label="Search countries"><div class="grid" style="max-height:150px;overflow:auto">${WORLD.filter(c=>c.n.toLowerCase().includes(CR.q.toLowerCase())).slice(0,40).map(c=>`<button class="tile ${CR.cn===c.n?'on':''}" data-a="crC" data-p="${esc(c.n)}">${flag(c.iso)}<br>${esc(c.n)}</button>`).join('')}</div></div>
+  <div class="card"><h3>Hair</h3><div class="grid" style="max-height:190px;overflow:auto"><button class="tile ${!k.h?'on':''}" data-a="crF" data-p="h|">Bald</button>${hairs.map(i=>`<button class="tile ${k.h===i?'on':''}" data-a="crF" data-p="h|${i}">${avatarHTML({look:Object.assign({},k,{h:i}),age:25},48)}</button>`).join('')}</div>
+   <div class="mt">${HC.map((c,i)=>`<button class="tile" style="display:inline-block;width:34px;min-height:34px;background:${c};${k.c===i?'outline:2px solid var(--acc)':''}" data-a="crF" data-p="c|${i}" aria-label="Hair colour ${i+1}"></button>`).join(' ')}</div></div>
+  <div class="card"><h3>Face</h3>${FEAT.map(f=>`<div class="row sp" style="margin-bottom:6px"><span>${f[1]}</span><span><button class="tile" style="width:44px" data-a="crStep" data-p="${f[0]}|-1">‹</button> ${k[f[0]]+1}/${f[2]()} <button class="tile" style="width:44px" data-a="crStep" data-p="${f[0]}|1">›</button></span></div>`).join('')}</div>
+  <div class="card"><h3>Starting talents (${CR.rolls} rerolls)</h3>${STATS.map(([c,n])=>meter(CR.stats[c],n)).join('')}${btn('crStats','','🎲 Reroll talents',CR.rolls+' left')}</div>
+  ${btn('crGo','','Begin life','Born in '+CR.cn,'pri')}`)}
+function sheetFull(html){const r=$('#app');r.innerHTML=`<div class="body">${html}</div>`;const i=$('#crSearch');if(i)i.addEventListener('input',e=>{CR.q=e.target.value;const p=e.target.selectionStart;crRender();const n=$('#crSearch');n.focus();n.setSelectionRange(p,p)});const nm=$('#crName');if(nm)nm.addEventListener('input',e=>CR.name=e.target.value)}
+ACT.crReroll=()=>{CR.look=lookRandom(CR.g);CR.looks=1+Math.floor(Math.random()*100);crRender()};
+ACT.crName=()=>{CR.name=makeNameC(C(CR.cn).nm,CR.g);crRender()};
+ACT.crG=g=>{CR.g=g;CR.look=lookRandom(g==='n'?(Math.random()<.5?'m':'f'):g);CR.name=makeNameC(C(CR.cn).nm,g==='n'?'x':g);crRender()};
+ACT.crC=n=>{CR.cn=n;CR.name=makeNameC(C(n).nm,CR.g==='n'?'x':CR.g);crRender()};
+ACT.crF=p=>{const [k,v]=p.split('|');CR.look[k]=k==='c'?+v:v;crRender()};
+ACT.crStep=p=>{const [k,d]=p.split('|'),f=FEAT.find(x=>x[0]===k),n=f[2]();CR.look[k]=(CR.look[k]+ +d+n)%n;crRender()};
+ACT.crStats=()=>{if(CR.rolls<1)return;CR.rolls--;const st={};'ICPLSH'.split('').forEach(k=>st[k]=clamp(Math.round(30+Math.random()*50+(k==='H'?10:0)),10,95));CR.stats=st;crRender()};
+ACT.crGo=()=>{const nm=(CR.name||'').trim()||makeNameC(C(CR.cn).nm,'x');
+  S=newState({name:nm,gender:CR.g,look:CR.look,looks:CR.looks,country:CR.cn,stats:CR.stats});initLang(CR.cn);seedFamily();S.thoughts.unshift('You were born in '+CR.cn+'.');logAdd('Born in '+CR.cn+'.');save();TAB='life';render()};
+/* ---- life ---- */
+VIEW.life=el=>{const a=age(),pr=S.pres;
+  el.innerHTML=`<div class="card"><h3>${pr?'President of '+esc(S.loc):esc(stageName(a))}</h3>${meter(S.stats.H,'Health',S.stats.H<35?'bad':'')}${meter(S.hap,'Happiness')}${meter((S.m+100)/2,'Morality · '+Math.round(S.m),S.m<-20?'bad':S.m>30?'good':'')}${S.dirty?`<div class="sm warn">Dirty cash ${money(S.dirty)}</div>`:''}</div>
+  ${S.thoughts[0]?`<div class="card"><h3>On your mind</h3><i>${esc(S.thoughts[0])}</i></div>`:''}
+  ${btn('ageUp','',pr?'Next month ▶':'Age up ▶',pr?dateStr():'Year '+(year()+1),'pri')}
+  <div class="card"><h3>Do something (${S.ap} AP)</h3>${Object.values(ACTIONS).filter(x=>['school','good','crime'].includes(x.cat)&&(!x.when||x.when())).map(actionCard).join('')||'<div class="mut sm">Nothing yet.</div>'}</div>
+  <div class="card log"><h3>Recent</h3>${S.log.slice(0,8).map(l=>`<p class="${l.c}">${esc(l.x)}</p>`).join('')||'<span class="mut">Nothing yet.</span>'}</div>`};
+/* ---- work ---- */
+const sliderRow=(g,k,v,label)=>`<div class="lab"><span>${label}</span><span>${Math.round(v)}</span></div><input type="range" min="0" max="${g==='tax'?60:50}" value="${v}" data-i="${g}:${k}" style="width:100%" aria-label="${label}">`;
+VIEW.work=el=>{const a=age(),pr=S.pres;let h='';
+  if(pr){const c=pr.c;h+=`<div class="card"><h3>State of the nation</h3>${meter(pr.app,'Approval',RAT(pr.app))}${[['growth','Economy'],['unemp','Unemployment',1],['infl','Inflation',1],['debt','Debt',1],['crime','Crime',1],['health','Health'],['edu','Education'],['unrest','Unrest',1],['corr','Corruption',1],['rights','Rights']].map(([k,l,inv])=>meter(c[k],l,inv?(c[k]>65?'bad':c[k]>40?'warn':'good'):RAT(c[k]))).join('')}</div>
+   <div class="card"><h3>Who backs you</h3>${Object.entries(pr.grp).map(([k,v])=>meter(v,GROUPS[k],RAT(v))).join('')}</div>
+   <div class="card"><h3>Budget (% of spending)</h3>${Object.keys(pr.bud).map(k=>sliderRow('bud',k,pr.bud[k],k[0].toUpperCase()+k.slice(1))).join('')}<h3 class="mt">Taxes</h3>${sliderRow('tax','inc',pr.tax.inc,'Income tax %')}${sliderRow('tax','corp',pr.tax.corp,'Corporate tax %')}</div>
+   <div class="card"><h3>Policy (${S.ap} AP)</h3>${Object.values(ACTIONS).filter(x=>['econ','social','foreign','power'].includes(x.cat)&&x.when&&x.when()).map(actionCard).join('')}</div>
+   <div class="card"><h3>Cabinet</h3>${pr.cab.map(i=>S.ppl[i]).filter(n=>n&&n.alive).map(n=>`<button class="btn" data-a="chat" data-p="${n.id}">${esc(n.role)}: ${esc(n.name)}<small>Loyalty ${n.loy??'?'} · ${esc(n.trait)}</small></button>`).join('')}</div>`}
+  else{
+   if(a<18)h+=`<div class="card"><h3>${esc(stageName(a))}</h3><div class="mut sm">Study, make friends, stay out of trouble. Next big step at ${a<5?5:a<11?11:a<14?14:18}.</div></div>`;
+   if(S.job==='Student'||a<24&&S.flags.barPassed!==1&&S.job!=='Hustler'&&a>=22)h+=`<div class="card"><h3>${esc(stageName(a))}</h3>${Object.values(ACTIONS).filter(x=>x.cat==='school').map(actionCard).join('')}</div>`;
+   if(a>=24&&!S.flags.barPassed&&S.job!=='Hustler')h+=`<div class="card"><h3>Bar exam</h3>${btn('retakeBar','','Take the bar exam',S.flags.barBanTill>S.t?'Not allowed for '+Math.ceil((S.flags.barBanTill-S.t)/12)+' more year(s)':'Ten questions. Six to pass.')}</div>`;
+   if(S.flags.barPassed){const nx=eligible();h+=`<div class="card"><h3>${esc(S.job)}</h3>${Object.values(ACTIONS).filter(x=>x.cat==='work'&&(!x.when||x.when())).map(actionCard).join('')}${nx?btn('runFor','','Run for '+nx[0],'Age '+nx[1]+'+',''):`<div class="mut sm">${LADDER[S.rank+1]?'Next: '+LADDER[S.rank+1][0]+' at age '+LADDER[S.rank+1][1]:'You reached the top.'}</div>`}</div>`}
+   if(S.flags.formerPres)h+=`<div class="card"><h3>Former President</h3><div class="mut sm">You left office. Write your memoir, mentor, or just live.</div></div>`}
+  if(!pr&&a>=8)h+=CARDS.map(f=>f()).join('');
+  el.innerHTML=h||'<div class="card mut">Nothing here yet.</div>'};
+ACT.setBud=null;
+document.addEventListener('input',e=>{const i=e.target.dataset&&e.target.dataset.i;if(!i||!S||!S.pres)return;const [g,k]=i.split(':'),v=+e.target.value,pr=S.pres;
+  if(g==='tax'){pr.tax[k]=v}else{const keys=Object.keys(pr.bud),rest=keys.filter(x=>x!==k),old=pr.bud[k],others=rest.reduce((s,x)=>s+pr.bud[x],0),nv=Math.min(v,100-0);pr.bud[k]=nv;const room=100-nv;rest.forEach(x=>pr.bud[x]=others?pr.bud[x]*room/others:room/rest.length)}});
+document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.i){save();render()}});
+/* ---- world ---- */
+VIEW.world=el=>{const c=C(S.loc);el.innerHTML=`<div class="tv"><b>📺 NEWS</b>${S.news.slice(0,3).map(n=>`<div style="margin-top:6px">${esc(spin(n,'indep'))}</div>`).join('')||'<div class="mut">A quiet news day.</div>'}${btn('tv','','Open TV','Three channels, three spins')}</div>
+  <div class="card"><h3>${flag(c.iso)} ${esc(c.n)}</h3><div class="sm mut">${GOVLABEL(c)} · ${GDPT[c.gdp]} · ${MILT[c.mil]}</div>${meter(100-c.corr,'Clean government')}${meter(profile(c.n).press,'Press freedom')}</div>${mapSVG(MAPSEL)}${legendHTML()}<div class="sm mut c">Drag, pinch or scroll to explore. Tap a country.</div>`;setTimeout(mapBind,0)};
+/* ---- me ---- */
+VIEW.me=el=>{el.innerHTML=`<div class="card c">${avatarHTML(S,120)}<h2 style="margin:6px 0 0">${esc(S.name)}</h2><div class="mut sm">Looks ${S.looks}/100 · ${LOOKLBL(S.looks)} · born in ${esc(S.country)}</div></div>
+  <div class="card"><h3>Talents</h3>${STATS.map(([k,n])=>meter(S.stats[k],n)).join('')}</div>
+  <div class="card"><h3>Reputation</h3>${Object.entries(RKEYS).map(([k,n])=>meter(S.rep[k],n)).join('')}</div>
+  <div class="card"><h3>Languages</h3>${Object.entries(S.lang).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div class="row sp"><span>${esc(LNAME(c))}${hasPack(c)?'':' <span class="mut sm">(lines coming)</span>'}</span><span class="mut">${Math.round(v)}%</span></div>`).join('')}${btn('learn','','Study a language (1 AP)','Pick the next one from your country’s neighbours')}</div>
+  ${SETTINGS_HTML()}<div class="card"><h3>Account</h3><div class="sm mut">${esc(cloudMsg)}</div>${btn('toMenu','','Back to menu','Your life is saved')}</div>`};
+ACT.learn=()=>{if(S.ap<1){toast('No AP');return}const opts=['en','es','fr','de','zh','ar','ru','hi','ja','pt','tl','sw','ko','id','tr','it'].filter(c=>(S.lang[c]||0)<90);sheet(`<h2>Study a language</h2><div class="mt">${opts.map(c=>btn('learn1',c,LNAME(c),Math.round(S.lang[c]||0)+'% now')).join('')}</div>`)};
+ACT.learn1=c=>{S.ap--;learnLang(c,8+R(6));fx({I:1});logAdd('You studied '+LNAME(c)+'.');save();closeSheet();render()};

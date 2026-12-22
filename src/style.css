@@ -67,3 +67,10 @@ html{font-size:calc(15px*var(--ts,1))}html,body{margin:0;background:var(--bg);co
 .itm b{font-size:13px}.rar{display:inline-block;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:700;color:#fff;background:#7a7a7a}
 .rar.r1{background:#6b7f6b}.rar.r2{background:#3a7bd5}.rar.r3{background:#8a4fd0}.rar.r4{background:#d08a1f}.rar.r5{background:#c0392b}.rar.r6{background:linear-gradient(90deg,#d63384,#6f42c1,#0dcaf0)}
 .rowx{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)}
+
+.honly .av>i:not(.hr){display:none}
+.honly{display:flex;justify-content:center}
+.swatch{width:34px;height:34px;margin:0 4px 4px 0;border-radius:8px;border:1px solid #0003}
+.swatch.on{outline:3px solid var(--acc);outline-offset:1px}
+.fighter{flex:1;text-align:center;min-width:0}.fighter .av{margin:0 auto 4px}
+.boot{padding:40vh 16px;text-align:center}

@@ -1,7 +1,6 @@
 /* ===== activities: playground, part-time jobs, boxing, bank robbery, achievements ===== */
 /* shortcut: prison is a lock on activities and lost job/rank; add a prison life screen when that feature is built */
 const inside=()=>S.flags.inside>S.t;
-const bx=()=>(X().box=X().box||{w:0,l:0,pro:0,title:0});
 const loot=(a,b)=>Math.round(between(a,b)/100)*100;
 Object.assign(SK,{
  hide:{t:'Hide and seek',icon:'🙈',win:'Nobody finds you. You are a legend of the playground.',lose:'Found in seconds. Still fun.',steps:[['The counting starts. Where do you go?',[['Behind the curtain','L'],['Under the stairs','S'],['Trick them with your shoes','I']]],['Footsteps come close.',[['Hold your breath','H'],['Sneak to a new spot','S'],['Make a noise far away','I']]],['Home base is right there.',[['Dash for it','S'],['Wait a little more','L'],['Ask a friend to distract','C']]]],end:w=>(fx(w?{hap:6,S:1}:{hap:3}),'')},
@@ -10,29 +9,20 @@ Object.assign(SK,{
  delivery:{t:'Delivery shift',icon:'🛵',win:'On time, with tips.',lose:'Late twice. No tips.',steps:[['Three orders at once.',[['Plan the route','I'],['Go as fast as you can','S'],['Guess a shortcut','L']]],['The address does not exist.',[['Call the customer','C'],['Ask a shopkeeper','C'],['Search the street','S']]],['It starts to rain.',[['Wrap the food','I'],['Push through','H'],['Wait it out','L']]]],end:w=>pays(w?loot(300,700):loot(100,250))},
  shop:{t:'Shop shift',icon:'🛒',win:'The manager is impressed.',lose:'A long day.',steps:[['A queue builds up.',[['Work fast','S'],['Chat them happy','C'],['Open a second till','I']]],['A customer argues about a price.',[['Explain calmly','C'],['Check the system','I'],['Refuse','P']]],['Closing time.',[['Count carefully','I'],['Clean everything','H'],['Leave early','L']]]],end:w=>pays(w?loot(250,600):loot(150,250))},
  cafe:{t:'Café shift',icon:'☕',win:'Regulars ask for you.',lose:'You spill the large one.',steps:[['The machine hisses.',[['Follow the manual','I'],['Improvise','L'],['Ask for help','C']]],['A tray of six cups.',[['Steady hands','S'],['Two trips','I'],['Show off','P']]],['A complaint.',[['Apologise sincerely','C'],['Offer a pastry','L'],['Stand your ground','P']]]],end:w=>pays(w?loot(250,650):loot(150,250))},
- bout:{t:'Boxing bout',icon:'🥊',win:'Your hand is raised.',lose:'The judges go the other way.',steps:[['Round one.',[['Jab and move','S'],['Press forward','P'],['Study them','I']]],['You take a hard one.',[['Clinch and recover','H'],['Fire back','P'],['Use footwork','S']]],['Final round.',[['Outbox them','I'],['Go for it','L'],['Dig deep','H']]]],end:w=>boutEnd(w)},
  heist:{t:'Bank robbery',icon:'💰',win:'You get away clean.',lose:'Sirens. It is over.',steps:[['Pick your crew.',[['Old friends','C'],['A proven professional','I'],['Go alone','L']]],['Choose a disguise.',[['Maintenance uniforms','I'],['Masks and speed','S'],['Act like customers','C']]],['The getaway.',[['A quiet side street','I'],['Floor it','S'],['Split up and pray','L']]]],end:w=>heistEnd(w)}
 });
 const pays=n=>{earn(n);return '<div>You are paid '+money(n)+'.</div>'};
-function boutEnd(win){const b=bx(),pro=b.pro,hurt=between(1,win?4:9);fx({H:-hurt});let t='';
-  if(win){b.w++;fx({P:2,S:1,fame:pro?4:1});if(pro){const purse=loot(2000,6000)*(1+b.w);earn(purse);t='Purse '+money(purse)+'. ';if(b.w>=12&&!b.title){b.title=1;fx({fame:15});t+='<b>You are the champion.</b> '}}}
-  else{b.l++;fx({hap:-4});if(pro){const purse=loot(1000,2500);earn(purse);t='Purse '+money(purse)+'. '}}
-  return `<div>${t}Record ${b.w}-${b.l}. Health -${hurt}.</div>`}
 function heistEnd(win){if(win){const n=loot(40000,400000);S.dirty=(S.dirty||0)+n;fx({und:10,m:-12});X().heists=(X().heists||0)+1;later('arrest_you',between(3,18),{n},.25);return `<div>${money(n)} in dirty cash.</div>`}
   if(chance(.3)){const h=between(10,30);fx({H:-h,m:-10});return `<div>You are hurt fleeing and get nothing. Health -${h}.</div>`}return jail(between(24,72))}
 function jail(mo){S.flags.inside=S.t+mo;S.job='Unemployed';S.rank=0;fx({pub:-20,und:6,hap:-20,m:-6});S.news.unshift({t:S.t,h:S.name+' sentenced to '+mo+' months',k:'bad'});logAdd('You were sentenced to '+mo+' months.','b');return `<div>Sentenced to ${mo} months. You lose your job.</div>`}
 CQ.arrest_you=it=>inside()?null:{icon:'🚔',title:'They found you',body:'<p>Months later, a serial number gives you away.</p>',choices:[{t:'Turn yourself in',big:1,do:()=>jail(18)},{t:'Buy your way out',sub:money(Math.round(it.pl.n*.6)),off:S.cash+(S.dirty||0)<Math.round(it.pl.n*.6),big:1,do:()=>{pay(Math.round(it.pl.n*.6),true);return 'The file disappears.'}},{t:'Deny everything',big:1,do:()=>chance(.4)?'The evidence is thin. You walk.':jail(48)}]};
 /* each entry: [id, label, note, min age, max age] */
 const ACTV=[['hide','Hide and seek','',3,11],['tower','Build a tower','',3,11],['share','Share toys','',3,9],['delivery','Delivery shift','paid',16,70],['shop','Shop shift','paid',14,70],['cafe','Café shift','paid',14,70],
- ['train','Boxing training','+power, +speed',12,45],['bout','Amateur bout','record matters',12,40],['heist','Rob a bank','prison risk',18,70]];
+ ['heist','Rob a bank','prison risk',18,70]];
 function actvHTML(){if(S.pres)return'';if(inside())return `<div class="card"><h3>Prison</h3><div class="sm">${S.flags.inside-S.t} months left. Age up to serve your time.</div></div>`;
-  const a=age(),b=X().box||{w:0,l:0},l=ACTV.filter(x=>a>=x[3]&&a<=x[4]);if(!l.length)return'';
-  return `<div class="card"><h3>Activities (1 AP each)</h3>${b.w+b.l?`<div class="sm mut">Boxing ${b.pro?'pro':'amateur'} record ${b.w}-${b.l}${b.title?' · champion':''}</div>`:''}${l.map(x=>btn('actv',x[0],x[0]==='bout'&&b.pro?'Pro title fight':x[1],x[2])).join('')}${a>=18&&!b.pro&&b.w>=5?btn('boxPro','','Turn professional','bigger purses, harder hits'):''}${b.pro?btn('boxRetire','','Retire from boxing'):''}</div>`}
+  const a=age(),l=ACTV.filter(x=>a>=x[3]&&a<=x[4]);return l.length?`<div class="card"><h3>Activities (1 AP each)</h3>${l.map(x=>btn('actv',x[0],x[1],x[2])).join('')}</div>`:''}
 ACT.actv=id=>{const x=ACTV.find(v=>v[0]===id);if(!x||inside()||S.pres||age()<x[3]||age()>x[4])return;if(S.ap<1)return toast('No AP left this year');
-  if((id==='bout'||id==='train')&&S.stats.H<25)return toast('Too hurt to box');S.ap--;
-  if(id==='train'){fx({P:2,S:2,H:1});save();render();return toast('Good session')}const sc=scnChain(id);queueScene(sc,sc.re0);save()};
-ACT.boxPro=()=>{const b=bx();if(b.w<5||age()<18)return;b.pro=1;b.w=0;b.l=0;logAdd('You turned professional.','g');save();render()};
-ACT.boxRetire=()=>{X().box={w:0,l:0,pro:0,title:bx().title};save();render()};
+  const sc=scnChain(id);queueScene(sc,sc.re0);save()};
 const ACHV=[['job','First pay packet',()=>(S.log||[]).some(l=>/shift/i.test(l.x))],['bar','Admitted to the bar',()=>S.flags.barPassed],['wed','Married',()=>!!S.spouse],['parent','A child of your own',()=>Object.values(S.ppl).some(n=>n.role==='Child')],
  ['circle','Five friends',()=>Object.values(S.ppl).filter(n=>n.cat==='friend').length>=5],['mil','Millionaire',()=>netWorth()>=1e6],['bil','Billionaire',()=>netWorth()>=1e9],['ring','Boxing champion',()=>X().box&&X().box.title],
  ['heist','The perfect job',()=>X().heists>0],['pres','Head of state',()=>!!S.pres],['clean','Clean president',()=>S.pres&&S.pres.term>=2&&S.m>30],['old','Eighty years',()=>age()>=80]];

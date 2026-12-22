@@ -11,30 +11,37 @@ VIEW.menu=el=>{const sv=loadSave();
   ${SAVEERR?`<div class="card sm bad">${esc(SAVEERR)}</div>`:''}${btn('impOpen','','Import a save')}
   <div class="card mt"><h3>Account</h3><div class="sm mut">${esc(cloudMsg)}</div><input class="field mt" id="acc" value="${esc(ACC)}" maxlength="20" aria-label="Account name">${btn('setAcc','','Switch account')}</div></div>`};
 ACT.setAcc=()=>{const v=$('#acc').value.trim()||'main';ACC=v;try{localStorage.setItem('ll2_acc',v)}catch(e){}S=null;cloudBusy=true;toast('Account: '+v);cloudInit().finally(render);render()};
-ACT.cont=()=>{if(cloudBusy)return;S=loadSave();if(S){render();replayPending()}};
+ACT.cont=()=>{if(cloudBusy)return;S=loadSave();if(S){render();replayPending();if(S.flags.x?.box?.fight&&!_sheetOpen)boxDraw()}};
 ACT.newLife=()=>{const sv=loadSave();if(sv&&!sv.ended)return sheet(`<h2>Replace your current life?</h2><p>${esc(sv.name)}, age ${Math.floor(sv.t/12)}, will be overwritten when you press Begin life.</p>${btn('newLifeGo','','Yes, start over','','warn')}${btn('closeSheet','','Keep my life')}`);ACT.newLifeGo()};
 ACT.newLifeGo=()=>{closeSheet();const g='m',cn=pick(WORLD).n;CR={name:'',g,cn,rolls:draft().rolls,look:null,traits:[],q:''};crRoll(true);crRender()};
 function crRoll(all){const nm=C(CR.cn).nm;if(all||!CR.name)CR.name=makeNameC(nm,CR.g);CR.look=lookRandom(CR.g);const d=draft();CR.looks=d.looks;CR.stats=d.stats;CR.rolls=d.rolls}
 function makeNameC(nm,g){const p=NAMES[nm]||NAMES.en,pickC=a=>a[Math.floor(Math.random()*a.length)];return pickC(g==='f'?p.f:g==='m'?p.m:[...p.m,...p.f])+' '+pickC(p.l)}
 const FEAT=[['s','Skin',()=>AV.skin.length],['e','Eyes',()=>AV.eyes.length],['b','Brows',()=>AV.brow.length],['m','Mouth',()=>AV.mouth.length]];
-function crRender(){const k=CR.look,hairs=hairLook(CR.g==='n'?'b':CR.g).concat(CR.g==='n'?HAIRIDS.filter(i=>HAIR[i].g!=='b'):[]);
+const CRTABS=[['id','Identity'],['hair','Hair'],['face','Face'],['tal','Talents']];
+const crPrev=()=>avatarHTML({look:CR.look,age:25},96);
+function crRender(){const k=CR.look,tab=CR.tab||'id',hairs=hairLook(CR.g==='n'?'b':CR.g).concat(CR.g==='n'?HAIRIDS.filter(i=>HAIR[i].g!=='b'):[]);
+  const body={id:()=>`<div class="card"><h3>Identity</h3><div class="row">${['m','f','n'].map(g=>`<button class="btn ${CR.g===g?'pri':''}" data-a="crG" data-p="${g}" style="text-align:center">${{m:'Male',f:'Female',n:'Other'}[g]}</button>`).join('')}</div>
+   <label class="sm mut">Birth country</label><input class="field" id="crSearch" placeholder="Search countries" value="${esc(CR.q)}" aria-label="Search countries"><div class="grid" style="max-height:150px;overflow:auto">${WORLD.filter(c=>c.n.toLowerCase().includes(CR.q.toLowerCase())).slice(0,40).map(c=>`<button class="tile ${CR.cn===c.n?'on':''}" data-a="crC" data-p="${esc(c.n)}">${flag(c.iso)}<br>${esc(c.n)}</button>`).join('')}</div></div>`,
+   hair:()=>`<div class="card"><h3>Hair</h3><div>${HC.map((c,i)=>`<button class="swatch ${k.c===i?'on':''}" style="background:${c}" data-a="crF" data-p="c|${i}" aria-label="Hair colour ${i+1}"></button>`).join('')}</div>
+   <div class="grid mt"><button class="tile ${!k.h?'on':''}" data-a="crF" data-p="h|">Bald</button>${hairs.map((i,n)=>`<button class="tile honly ${k.h===i?'on':''}" data-a="crF" data-p="h|${i}" aria-label="Hairstyle ${n+1}">${avatarHTML({look:Object.assign({},k,{h:i}),age:25},64)}</button>`).join('')}</div></div>`,
+   face:()=>`<div class="card"><h3>Face</h3>${FEAT.map(f=>`<div class="row sp" style="margin-bottom:6px"><span>${f[1]}</span><span><button class="tile" style="width:44px" data-a="crStep" data-p="${f[0]}|-1">‹</button> <b id="cr_${f[0]}">${k[f[0]]+1}</b>/${f[2]()} <button class="tile" style="width:44px" data-a="crStep" data-p="${f[0]}|1">›</button></span></div>`).join('')}</div>`,
+   tal:()=>`<div class="card"><h3>Starting talents (${CR.rolls} rerolls)</h3>${STATS.map(([c,n])=>meter(CR.stats[c],n)).join('')}${btn('crStats','','🎲 Reroll talents',CR.rolls+' left')}</div>`}[tab];
   sheetFull(`<h2>Create your lawyer</h2>
-  <div class="row" style="align-items:center">${avatarHTML({look:k,age:25},96)}<div style="flex:2"><input class="field" id="crName" value="${esc(CR.name)}" maxlength="30" aria-label="Name"><div class="mut sm">Looks ${CR.looks}/100 · ${LOOKLBL(CR.looks)}</div></div></div>
+  <div class="row" style="align-items:center"><div id="crPrev">${crPrev()}</div><div style="flex:2"><input class="field" id="crName" value="${esc(CR.name)}" maxlength="30" aria-label="Name"><div class="mut sm">Looks ${CR.looks}/100 · ${LOOKLBL(CR.looks)}</div></div></div>
   <div class="row mt">${btn('crReroll','','🎲 Reroll appearance','')}${btn('crName','','🎲 New name','')}</div>
-  <div class="card"><h3>Identity</h3><div class="row">${['m','f','n'].map(g=>`<button class="btn ${CR.g===g?'pri':''}" data-a="crG" data-p="${g}" style="text-align:center">${{m:'Male',f:'Female',n:'Other'}[g]}</button>`).join('')}</div>
-   <label class="sm mut">Birth country</label><input class="field" id="crSearch" placeholder="Search countries" value="${esc(CR.q)}" aria-label="Search countries"><div class="grid" style="max-height:150px;overflow:auto">${WORLD.filter(c=>c.n.toLowerCase().includes(CR.q.toLowerCase())).slice(0,40).map(c=>`<button class="tile ${CR.cn===c.n?'on':''}" data-a="crC" data-p="${esc(c.n)}">${flag(c.iso)}<br>${esc(c.n)}</button>`).join('')}</div></div>
-  <div class="card"><h3>Hair</h3><div class="grid" style="max-height:190px;overflow:auto"><button class="tile ${!k.h?'on':''}" data-a="crF" data-p="h|">Bald</button>${hairs.map(i=>`<button class="tile ${k.h===i?'on':''}" data-a="crF" data-p="h|${i}">${avatarHTML({look:Object.assign({},k,{h:i}),age:25},48)}</button>`).join('')}</div>
-   <div class="mt">${HC.map((c,i)=>`<button class="tile" style="display:inline-block;width:34px;min-height:34px;background:${c};${k.c===i?'outline:2px solid var(--acc)':''}" data-a="crF" data-p="c|${i}" aria-label="Hair colour ${i+1}"></button>`).join(' ')}</div></div>
-  <div class="card"><h3>Face</h3>${FEAT.map(f=>`<div class="row sp" style="margin-bottom:6px"><span>${f[1]}</span><span><button class="tile" style="width:44px" data-a="crStep" data-p="${f[0]}|-1">‹</button> ${k[f[0]]+1}/${f[2]()} <button class="tile" style="width:44px" data-a="crStep" data-p="${f[0]}|1">›</button></span></div>`).join('')}</div>
-  <div class="card"><h3>Starting talents (${CR.rolls} rerolls)</h3>${STATS.map(([c,n])=>meter(CR.stats[c],n)).join('')}${btn('crStats','','🎲 Reroll talents',CR.rolls+' left')}</div>
+  <div class="pills">${CRTABS.map(t=>`<button class="${tab===t[0]?'on':''}" data-a="crTab" data-p="${t[0]}">${t[1]}</button>`).join('')}</div>
+  ${body()}
   ${btn('crGo','','Begin life','Born in '+CR.cn,'pri')}`)}
+ACT.crTab=t=>{CR.tab=t;crRender()};
 function sheetFull(html){const r=$('#app');r.innerHTML=`<div class="body">${html}</div>`;const i=$('#crSearch');if(i)i.addEventListener('input',e=>{CR.q=e.target.value;const p=e.target.selectionStart;crRender();const n=$('#crSearch');n.focus();n.setSelectionRange(p,p)});const nm=$('#crName');if(nm)nm.addEventListener('input',e=>CR.name=e.target.value)}
 ACT.crReroll=()=>{CR.look=lookRandom(CR.g);crRender()};
 ACT.crName=()=>{CR.name=makeNameC(C(CR.cn).nm,CR.g);crRender()};
 ACT.crG=g=>{CR.g=g;CR.look=lookRandom(g==='n'?(Math.random()<.5?'m':'f'):g);CR.name=makeNameC(C(CR.cn).nm,g==='n'?'x':g);crRender()};
 ACT.crC=n=>{CR.cn=n;CR.name=makeNameC(C(n).nm,CR.g==='n'?'x':CR.g);crRender()};
-ACT.crF=p=>{const [k,v]=p.split('|');CR.look[k]=k==='c'?+v:v;crRender()};
-ACT.crStep=p=>{const [k,d]=p.split('|'),f=FEAT.find(x=>x[0]===k),n=f[2]();CR.look[k]=(CR.look[k]+ +d+n)%n;crRender()};
+ACT.crF=p=>{const [k,v]=p.split('|');CR.look[k]=k==='c'?+v:v;$('#crPrev').innerHTML=crPrev();
+  document.querySelectorAll(`[data-a=crF][data-p^="${k}|"]`).forEach(b=>b.classList.toggle('on',b.dataset.p===p));
+  if(k==='c')document.querySelectorAll('.honly [class^=hf_]').forEach(e=>e.style.background=HC[+v])};
+ACT.crStep=p=>{const [k,d]=p.split('|'),f=FEAT.find(x=>x[0]===k),n=f[2]();CR.look[k]=(CR.look[k]+ +d+n)%n;$('#crPrev').innerHTML=crPrev();$('#cr_'+k).textContent=CR.look[k]+1};
 ACT.crStats=()=>{const d=draft();if(d.rolls<1)return;d.rolls--;d.stats=newStats();lsSet(DKEY,JSON.stringify(d));CR.rolls=d.rolls;CR.stats=d.stats;crRender()};
 ACT.crGo=()=>{const nm=(CR.name||'').trim()||makeNameC(C(CR.cn).nm,'x');
   S=newState({name:nm,gender:CR.g,look:CR.look,looks:CR.looks,country:CR.cn,stats:CR.stats});S.lookLocked=true;lsSet(DKEY,'');initLang(CR.cn);seedFamily();S.thoughts.unshift('You were born in '+CR.cn+'.');logAdd('Born in '+CR.cn+'.');save();TAB='life';render()};
@@ -45,7 +52,7 @@ VIEW.life=el=>{const a=age(),pr=S.pres;
   ${!pr&&RECAP?`<div class="card recap"><h3>Age ${RECAP.a}</h3><div>${chips(RECAP.bag)||'<span class="mut sm">A quiet year.</span>'}</div>${RECAP.lines.map(l=>`<p class="${l.c}">${esc(l.x)}</p>`).join('')}</div>`:''}
   ${btn('ageUp','',pr?'Next month ▶':'Age up ▶',pr?dateStr():'Year '+(year()+1),'pri')}
   <div class="card"><h3>Do something (${S.ap} AP)</h3>${Object.values(ACTIONS).filter(x=>['school','good','crime'].includes(x.cat)&&(!x.when||x.when())).map(actionCard).join('')||'<div class="mut sm">Nothing yet.</div>'}</div>
-  ${actvHTML()}
+  ${actvHTML()}${boxCard()}
   <div class="card log"><h3>Recent</h3>${S.log.slice(0,8).map(l=>`<p class="${l.c}">${esc(l.x)}</p>`).join('')||'<span class="mut">Nothing yet.</span>'}</div>`};
 /* ---- work ---- */
 const sliderRow=(g,k,v,label)=>`<div class="lab"><span>${label}</span><span>${Math.round(v)}</span></div><input type="range" min="0" max="${g==='tax'?60:50}" value="${v}" data-i="${g}:${k}" style="width:100%" aria-label="${label}">`;

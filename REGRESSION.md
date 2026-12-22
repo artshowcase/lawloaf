@@ -37,3 +37,5 @@
 | Account names no longer collide; cloud reloads on switch | present |
 | Rewind: death cannot be undone, decision is shown again after a rewind | present |
 | Admin panel (dev build only) | present |
+| Boxing: gym training, ranking ladder, punch-by-punch fights, amateur to champion | present |
+| Appearance picker with tabs and hair-only thumbnails; loading screen | present |

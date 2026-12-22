@@ -1,0 +1,26 @@
+/* asserts the money, save and UI rules; exits 1 on any failure. usage: node tools/check.js $PWD/dist/lawlife.html */
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch(),errs=[];const p=await b.newPage({viewport:{width:390,height:800}});p.setDefaultTimeout(8000);
+p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/ERR_TUNNEL|ERR_FAILED|fonts/.test(m.text()))errs.push(m.text().slice(0,200))});
+await p.route(/fonts\.(googleapis|gstatic)/,r=>r.abort());
+await p.goto('file://'+process.argv[2]);await p.waitForTimeout(500);
+const fails=[];const t=async(name,fn)=>{try{if(!await p.evaluate(fn))fails.push(name)}catch(e){fails.push(name+': '+e.message.split('\n')[0])}};
+await p.evaluate(()=>{ACT.newLife();ACT.crStats();window.__d=[CR.rolls,JSON.stringify(CR.stats),CR.looks];ACT.newLife()});
+await t('talent rerolls and looks persist',()=>CR.rolls===__d[0]&&JSON.stringify(CR.stats)===__d[1]&&CR.looks===__d[2]);
+await t('new life starts',()=>{ACT.crGo();return !!S&&S.lookLocked});
+await t('new life asks before replacing',()=>{const id=S.id;ACT.newLife();const asked=$('#sheetRoot').innerText.includes('Replace your current life');ACT.closeSheet();return asked&&S.id===id});
+await t('baby options only',()=>{const m=Object.values(S.ppl)[0];ACT.chat(m.id);const x=[...document.querySelectorAll('#sheetRoot [data-a=inter]')].map(e=>e.textContent);ACT.closeSheet();return x.includes('Cry')&&!x.some(s=>/Gift|joke|Chat/i.test(s))});
+await t('shortfall counted once',()=>{S.t=30*12;S.job='Unemployed';S.cash=0;S.debt=5000;const c0=S.cash;yearEnd(30);save();const d=S.debt;save();return S.debt===d&&d<5000+200000&&S.cash>=0});
+await t('bankruptcy pays from cash and assets first',()=>{S.cash=200000;S.dirty=0;S.debt=90000;X().inv=[];ACT.hub('bank');ACT.bkBust();ACT.hubClose();return S.debt===0&&S.cash===110000});
+await t('bankruptcy sells property',()=>{S.cash=10000;S.debt=90000;X().inv=[{k:'s',i:0,v:50000,paid:50000,yr:2000},{k:'s',i:1,v:500000,paid:500000,yr:2000}];ACT.hub('bank');ACT.bkBust();ACT.hubClose();return S.debt===0&&X().inv.length===0&&S.cash===470000});
+await t('market history ends at list price, no jump',()=>{const m=MK();return MKA.every(a=>Math.abs(m.px[a[0]][59]-a[7])<a[7]*.01+1e-4&&Math.abs(m.px[a[0]][59]/m.px[a[0]][58]-1)<1.5)});
+await t('stock list searches and opens a chart',()=>{ACT.hub('market');const n=document.querySelectorAll('.mkrow').length;ACT.mkSel('GLD');const ok=!!document.querySelector('#hubRoot svg.chart');ACT.mkBack();ACT.hubClose();return n>=33&&ok});
+await t('asset tabs and owned view render',()=>{ACT.hub('assets');for(const g of ['Apartments','Cars','Tech','Museums','Vault','Exotic cars','Black market'])ACT.hubSub(g);ACT.asAfford();ACT.hubSub('Space');ACT.asAfford();ACT.hubClose();return true});
+await t('export then import round-trips',()=>{ACT.expOpen();const v=$('#expBox').value;ACT.closeSheet();const c=S.cash;S.cash=1;ACT.impOpen();$('#impBox').value=v;ACT.impGo();return S.cash===c});
+await t('unanswered scene is saved',()=>{while(_sheetOpen)ACT.closeSheet();S.pend=[];SCQ=[];later('scam',0);S.cash=1e6;S.t++;tickQ();save();return S.pend.length>=1&&JSON.parse(lsGet(KEY())).pend.length>=1});
+await p.reload();await p.waitForTimeout(800);
+await t('scene returns after reload',()=>{cloudBusy=false;ACT.cont();return _sheetOpen===1&&!!document.querySelector('#sheetRoot [data-a=sc]')});
+await t('answering clears it, rewind brings it back',()=>{const n=S.pend.length;UNDO=JSON.stringify(S);ACT.sc(CUR.choices.length-1);const gone=S.pend.length===n-1;S.undo=3;ACT.undo();return gone&&S.pend.length>=1&&_sheetOpen===1});
+await t('every chat group has 10 lines',()=>Object.values(LINES).length===12&&Object.values(LINES).every(g=>g.length===10));
+await t('broken save is backed up and reported',()=>{lsSet(KEY(),'{broken');return loadSave()===null&&lsGet(KEY()+'_bak')==='{broken'&&!!SAVEERR});
+console.log(fails.length?'FAIL\n- '+fails.join('\n- '):'PASS',errs.length?errs:'');await b.close();process.exit(fails.length||errs.length?1:0)})();

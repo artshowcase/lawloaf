@@ -10,9 +10,13 @@ Needs playwright. Each takes the full path of a built page, e.g. `node tools/che
 
 | Script | What it checks |
 |---|---|
-| `tools/check.js` | Asserts debt, bankruptcy, save/reload, rewind, age limits, stock list, export/import. Exits 1 on failure |
+| `tools/check.js` | Asserts debt, bankruptcy, save/reload, rewind, age limits, stock list, export/import, careers, casino limit, business, treasury, map. Exits 1 on failure |
 | `tools/soak.js <page> 3` | Plays whole lives and reports errors |
 | `tools/smoke.js` | Basic start-up |
 | `tools/extras.js`, `tabs.js`, `social.js`, `defects.js` | Print results for money/war, hub tabs, NPCs and old defects (dev build) |
 
-`tools/hair.py` regenerates `assets/hair.json` from `assets/image2.jpeg` and `image3.jpeg`.
+`tools/map.py` rebuilds the map outlines from Natural Earth (public domain).
+
+`tools/shot.js` takes screenshots.
+
+`tools/hair.py` regenerates `assets/hair.json` from `assets/image2.jpeg` and `image3.jpeg` (it writes PNG; `assets/hair.json` is stored as WebP, so convert after regenerating). `tools/sprites.py` writes PNG atlases; the build uses the WebP versions.

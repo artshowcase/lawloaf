@@ -29,7 +29,7 @@ NAMES2 = {(1,1):("Pompadour Quiff",'m'),(1,2):("Top Knot Undercut",'m'),(2,3):("
 
 
 def _skull():
-    a = json.load(open(A + 'av_old.json'))['skin'][3]
+    a = json.load(open(A + 'av.json'))['skin'][3]
     return np.array(Image.open(io.BytesIO(base64.b64decode(a.split(',', 1)[1]))).convert('RGBA'))[..., 3] > 128
 SKULL = _skull()
 

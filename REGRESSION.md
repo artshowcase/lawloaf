@@ -11,13 +11,13 @@
 | Real estate: haggle, rent out, appreciation, 65 catalog items using every sprite | present |
 | Hypercar dealership, black-market art (50 pieces, 5 rarities), vault / net worth | present |
 | Mortgages / loans (student, auto, mortgage, business) | replaced: Bank-tab loans, not tied to one property |
-| Property inspections (hidden true value), tenants, flipping, rezoning, land development, businesses owned | MISSING |
+| Property inspections (hidden true value), tenants, flipping, rezoning, land development, businesses owned | present: inspections, rent, renovate, rezone/develop, sell (flip), owned businesses |
 | Commodities / gold | present (Gold, Silver, Oil)  |
-| Insurance | partial: health + property only |
+| Insurance | health, property, life, pet |
 | Cash never below 0, debt record, interest, auto-repay, credit score, garnishment, bankruptcy, low-balance warning | present |
 | Taxes: honest 30% / offshore 12% / evade (20% audit) | present |
 | Pets: 150 icons, species, rarity, exotic permits, black market, care, escape, death (non-graphic) | present |
-| Pet news appearances | MISSING |
+| Pet news appearances | present |
 | Heirs (continue as your child) | present |
 | NPCs talk to each other, gossip, ripple consequences, "overheard" scenes | present |
 | Wealth tiers (millionaire/billionaire/trillionaire NPCs, begging, scams, galas, loans, investors) | present |
@@ -39,3 +39,10 @@
 | Admin panel (dev build only) | present |
 | Boxing: gym training, ranking ladder, punch-by-punch fights, amateur to champion | present |
 | Appearance picker with tabs and hair-only thumbnails; loading screen | present |
+| Age limits on scenes: overhearing, crimes, trials, chat answers | present |
+| 35 new features: career ladders, one-off activities, prison life, businesses | present |
+| World map: Natural Earth outlines, views, search, regions, event markers (29 small states are dots) | present |
+| Separate state treasury; budget total moves the national debt | present |
+| Goal card, danger warnings, Money guide, life summary, theme switch | present |
+| Loading: hair stored as WebP, one web font, offline cache on github.io | present |
+| Splitting the game into separately loaded files | not done: single file, so it works as a claude.ai artifact |

@@ -15,6 +15,7 @@ HUBV.bank=()=>{const x=X(),cs=credit(),d=S.debt||0;
   return `<div class="card"><div style="float:right">${spr('assets',70,44)}</div><h3>Accounts</h3><div class="rowx"><span>Cash</span><b>${money(S.cash)}</b></div><div class="rowx"><span>Debt</span><b class="${d?'bad':''}">${money(d)}</b></div><div class="rowx"><span>Credit score</span><b>${cs}</b></div>
    ${S.cash<500&&d>0?'<div class="sm bad">Low balance. Your next payment may fail.</div>':''}${x.garn?'<div class="sm bad">Wages are being garnished.</div>':''}
    <div class="rowx"><span>Auto-repay from income</span>${btn('bkAuto','','<b>'+(x.auto===0?'Off':'On')+'</b>')}</div></div>
+  <div class="card"><h3>Savings (3% a year)</h3><div class="rowx"><span>Balance</span><b>${money(x.sav||0)}</b></div><div class="grid">${[1000,10000,100000].map(n=>btn('bkSave',n,'Save '+money(n))).join('')}${btn('bkSave','all','Save all')}${btn('bkTake','','Withdraw all')}</div></div>
   <div class="card"><h3>Loans</h3>${LOANS.map(l=>`<div class="rowx"><span><b>${l[1]}</b><br><small class="mut">${money(l[2])} at ${(loanRate(l[3])*100).toFixed(1)}%/yr</small></span>${btn('bkLoan',l[0],'Borrow',cs<(l[0]==='mortgage'?640:580)?'Credit too low':'')}</div>`).join('')}</div>
   <div class="card"><h3>Repay</h3><div class="grid">${[1000,10000,100000].map(n=>btn('bkPay',n,'Pay '+money(n))).join('')}${btn('bkPay','all','Pay all')}</div></div>
   <div class="card"><h3>Taxes</h3><div class="sm mut">Applied to what you earned this year.</div>${pillsRow([['honest','Honest 30%'],['offshore','Offshore 12%'],['evade','Evade (20% audit)']],x.tax||'honest','bkTax')}</div>
@@ -28,7 +29,7 @@ ACT.bkTax=v=>{X().tax=v;hr()};
 ACT.bkIns=k=>{const i=X().ins=X().ins||{};if(i[k]){i[k]=0;return hr()}if(!pay(1200))return;i[k]=1;hr()};
 ACT.bkBust=()=>{const x=X(),m=MK();let d=S.debt||0;
   const take=v=>{v=Math.max(0,Math.round(v));const t=Math.min(v,d);d-=t;return v-t};
-  S.cash=take(S.cash);S.dirty=take(S.dirty||0);S.cash+=take(m.acct+holdVal());m.hold={};m.acct=0;m.ord=[];m.pe=[];
+  S.cash=take(S.cash);S.cash+=take(x.sav||0);x.sav=0;S.dirty=take(S.dirty||0);S.cash+=take(m.acct+holdVal());m.hold={};m.acct=0;m.ord=[];m.pe=[];
   const inv=(x.inv||[]).sort((a,b)=>a.v-b.v);while(d>0&&inv.length){S.cash+=take(inv.shift().v)}
   S.debt=0;x.bk=S.t;x.cs=0;x.garn=0;fx({pub:-10,fame:-3});S.news.unshift({t:S.t,h:S.name+' files for bankruptcy',k:'bad'});logAdd('You declared bankruptcy.','b');hr()};
 MONTH_HOOKS.push(()=>{const x=X();let d=S.debt||0;if(!d){x.miss=0;x.garn=0;return}
@@ -77,3 +78,7 @@ ACT.cSue=k=>{const s=SUE.find(e=>e[0]===k);if(!s||S.ap<1||!pay(s[2]))return;S.ap
   const rd=(q)=>({q,o:[['Lead with facts',st=>{const g=(lean==='facts'?2:0)+(S.stats.I>60?1:0)+(rnd()<.4?1:0);st.score+=g;return g>=2?'The judge nods.':'Unmoved.'}],['Appeal to fairness',st=>{const g=(lean==='heart'?2:0)+(S.stats.C>60?1:0)+(rnd()<.4?1:0);st.score+=g;return g>=2?'Heads tilt your way.':'It lands flat.'}],['Cite procedure',st=>{const g=(lean==='rules'?2:0)+(rnd()<.5?1:0)+(S.flags.barPassed?1:0);st.score+=g;return g>=2?'Procedure is on your side.':'The other side objects.'}]]});
   scnGo({title:'Courtroom: you v. '+s[1],steps:[rd('Opening statement. How do you open?'),rd('The evidence is presented. Your move?'),rd('Closing argument. How do you finish?')],end:st=>{const win=st.score>=5||(st.score>=4&&chance(.5));
     if(win){const dm=Math.round(s[2]*between(5,20));earn(dm);fx({pub:2,fame:s[0]==='corp'?2:0});return 'You win. Damages: '+money(dm)+'.'}fx({pub:-2});return 'You lose. The filing fee is gone and word spreads.'}})};
+
+ACT.bkSave=n=>{n=n==='all'?Math.floor(S.cash):+n;if(!(n>0))return;if(S.cash<n)return toast('Need '+money(n));S.cash-=n;X().sav=(X().sav||0)+n;hr()};
+ACT.bkTake=()=>{const x=X();S.cash+=x.sav||0;x.sav=0;hr()};
+MONTH_HOOKS.push(()=>{const x=X();if(x.sav>0)x.sav=Math.round(x.sav*(1+.03/12)*100)/100});

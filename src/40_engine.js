@@ -25,7 +25,7 @@ function later(type,months,payload,p=1){S.q.push({id:S.uid++,type,due:S.t+Math.m
 function tickQ(){MONTH_HOOKS.forEach(h=>h());const due=S.q.filter(x=>x.due<=S.t);S.q=S.q.filter(x=>x.due>S.t);
   for(const it of shuffle(due)){if(it.p<1&&!chance(it.p))continue;const h=CQ[it.type];if(!h)continue;const sc=h(it);if(sc)queueScene(sc,{k:'cq',it})}}
 /* scenes are closures, so the save keeps how to rebuild each unanswered one */
-function replayPending(){const old=S.pend||[];S.pend=[];SCQ=[];CUR=null;for(const r of old){if(r.k==='cq'){const sc=CQ[r.it.type]&&CQ[r.it.type](r.it);if(sc)queueScene(sc,r)}else if(r.k==='ev'){const e=EV.find(x=>x[2]===r.e);if(e)eventScene(e,r.a)}else if(r.k==='elec'&&S.pres)presElection();else if(REDO[r.k])REDO[r.k]()}}
+function replayPending(){const old=S.pend||[];S.pend=[];SCQ=[];CUR=null;for(const r of old){if(r.k==='cq'){const sc=CQ[r.it.type]&&CQ[r.it.type](r.it);if(sc)queueScene(sc,r)}else if(r.k==='ev'){const e=EV.find(x=>x[2]===r.e);if(e)eventScene(e,r.a)}else if(r.k==='elec'&&S.pres)presElection();else if(r.k==='scn'){if(SK[r.sk]){const sc=sceneAt(r.sk,r.i,r.st);queueScene(sc,sc.re0)}}else if(REDO[r.k])REDO[r.k]()}}
 const REDO={};
 /* ---- scenes: a card with choices; results show before the next scene ---- */
 let SCQ=[],CUR=null,UNDO=null;
@@ -34,7 +34,7 @@ function nextScene(){const sc=SCQ.shift();if(!sc){CUR=null;closeSheet();render()
   const ch=sc.choices;
   sheet(`${sc.icon?`<div style="font-size:34px">${sc.icon}</div>`:''}<h2>${esc(sc.title)}</h2><div class="mt">${sc.body||''}</div><div class="mt">${ch.map((c,i)=>`<button class="btn ${c.cls||''}" data-a="sc" data-p="${i}" ${c.off?'disabled':''}>${esc(c.t)}${c.sub?`<small>${esc(c.sub)}</small>`:''}</button>`).join('')}</div>`,{lock:true})}
 ACT.sc=i=>{const c=CUR.choices[+i];if(!c)return;if(c.big)UNDO=JSON.stringify(S);const pi=(S.pend||[]).indexOf(CUR.re);if(pi>=0)S.pend.splice(pi,1);let r=c.do?c.do():'';
-  if(r&&typeof r==='object'){const extra=r.next;r=r.text;if(extra)queueScene(extra)}
+  if(r&&typeof r==='object'){const extra=r.next;r=r.text;if(extra)queueScene(extra,extra.re0)}
   save();if(S.dead){showDeath();return}
   if(!r){nextScene();return}
   sheet(`<h2>${esc(CUR.title)}</h2><div class="card mt">${r}</div>${c.big&&S.undo>0&&UNDO?btn('undo','','↩ Rewind this decision',S.undo+' rewind(s) left'):''}${btn('scNext','','Continue','','pri')}`,{lock:true})}
@@ -43,7 +43,7 @@ ACT.undo=()=>{if(!UNDO||S.undo<1||(S.dead&&S.dead.cause))return;const keep=S.und
 /* ---- death: always telegraphed, always readable afterwards ---- */
 function die(cause,note){if(S.dead)return;UNDO=null;S.dead={cause,note:note||'',age:age(),t:S.t,warned:(S.flags.warn||[]).slice(-6)};S.ended=true;save();showDeath()}
 function showDeath(){const d=S.dead;sheet(`<div class="c" style="font-size:40px">🕯️</div><h2 class="c">${esc(S.name)} died at ${d.age}</h2><div class="card mt"><b>${esc(d.cause)}</b><p>${esc(d.note)}</p>${d.warned.length?`<div class="sm mut">Warnings you got: ${d.warned.map(esc).join(' → ')}</div>`:'<div class="sm mut">There were no warnings. That is a bug if you see this for a murder.</div>'}</div>
-  ${btn('toMenu','','Back to menu','','pri')}`,{lock:true})}
+  ${heirBtns()}${btn('toMenu','','Back to menu','')}`,{lock:true})}
 ACT.toMenu=()=>{S=null;closeSheet();render()};
 const warn=t=>{const w=(S.flags.warn=S.flags.warn||[]);if(w[w.length-1]!==t)w.push(t);if(w.length>12)w.shift()};
 /* ---- actions ---- */

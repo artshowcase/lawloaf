@@ -10,8 +10,9 @@ const SK={
  press:{t:'Press questions',icon:'📰',win:'You come across well.',lose:'Your answers become the headline, and not kindly.',fx:{pub:3,C:1},steps:[['"Is it true that...?"',[['Answer plainly','S'],['Deflect smoothly','C'],['Attack the premise','P']]],['A hard follow-up.',[['Stay on message','S'],['Give specifics','I'],['Make a light joke','C']]],['"One last question."',[['Be gracious','C'],['Be firm','P'],['Give nothing away','S']]]]},
  date:{t:'The date',icon:'🍷',win:'It goes really well.',lose:'It fizzles out politely.',fx:{hap:6,C:1},steps:[['The conversation starts slowly.',[['Ask about them','C'],['Tell a funny story','C'],['Compliment them','L']]],['They share something personal.',[['Listen closely','S'],['Share something back','C'],['Change the subject','P']]],['The evening ends.',[['Ask to see them again','P'],['Suggest a walk','L'],['Say you had a great time','C']]]]}
 };
-function scnChain(k){const d=SK[k],st={s:0};
-  const step=i=>({icon:d.icon,title:d.t+' ('+(i+1)+'/3)',body:'<p>'+d.steps[i][0]+'</p>',choices:d.steps[i][1].map(([l,sk])=>({t:l,do:()=>{const ok=chance(clamp(.35+(S.stats[sk]-50)/150,.1,.85));if(ok)st.s++;const t=ok?'It works.':'It does not land.';
-    if(i<2)return {text:t,next:step(i+1)};const win=st.s>=2;const ef=fx(win?d.fx:{hap:-2});logAdd(d.t+': '+(win?'went well':'went badly')+'.');return t+'<div class="mt"><b>'+(win?d.win:d.lose)+'</b></div><div class="mt">'+chips(ef)+'</div>'}}))});return step(0)}
+function sceneAt(k,i,st){const d=SK[k];return {re0:{k:'scn',sk:k,i,st},icon:d.icon,title:d.t+' ('+(i+1)+'/3)',body:'<p>'+d.steps[i][0]+'</p>',choices:d.steps[i][1].map(([l,sk])=>({t:l,do:()=>{const ok=chance(clamp(.35+(S.stats[sk]-50)/150,.1,.85));if(ok)st.s++;const t=ok?'It works.':'It does not land.';
+    if(i<2)return {text:t,next:sceneAt(k,i+1,st)};const win=st.s>=2;logAdd(d.t+': '+(win?'went well':'went badly')+'.');const head=t+'<div class="mt"><b>'+(win?d.win:d.lose)+'</b></div>';
+    if(d.end)return head+d.end(win);return head+'<div class="mt">'+chips(fx(win?d.fx:{hap:-2}))+'</div>'}}))}}
+const scnChain=k=>sceneAt(k,0,{s:0});
 /* [event id : option index] -> scene. Options that only describe a decision stay plain on purpose. */
 const SCENEMAP={'lunch:1':'fight','bully:2':'fight','debate:0':'debate','debate:1':'debate','cheat1:1':'exam','driving:0':'chase','mentor:0':'interview','summer:1':'interview','scam:0':'negotiate','donor:1':'negotiate','betray:0':'debate','family:0':'speech','protest:0':'speech','media:0':'press','love:0':'date','party:2':'negotiate'};

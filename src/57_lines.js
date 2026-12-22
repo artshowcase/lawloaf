@@ -3,14 +3,18 @@ const LINES={"baby": ["Look who is awake!", "Come here, little one.", "Did you j
 const lineGroup=n=>{if(n.pr)return 'prison';const a=age();if(n.cat==='parent')return a<=3?'baby':a<=11?'child':a<=17?'teen':'grown';if(n.id===S.spouse||n.rel==='dating')return 'partner';
   if(n.cat==='rival')return 'rival';if(a<=11&&n.age<=12)return 'kidmate';if(a<=17&&n.age<=18)return 'teenmate';if(n.cat==='friend')return 'friend';if(n.cat==='work')return 'work';
   return n.age>=18&&a>=18&&(tl()>0||S.fame>=20)?'stranger':null};
-function lineFor(n){const g=lineGroup(n);if(!g)return[];const u=S.used=S.used||{};let seen=u[g]||[];let left=LINES[g].map((t,i)=>i).filter(i=>!seen.includes(i));
-  if(!left.length){seen=[];left=LINES[g].map((t,i)=>i)}const i=pick(left);u[g]=seen.concat(i);
+function lineFor(n){const g=lineGroup(n);if(!g){n.line=null;return[]}const u=S.used=S.used||{};let seen=u[g]||[];let left=LINES[g].map((t,i)=>i).filter(i=>!seen.includes(i));
+  if(!left.length){seen=[];left=LINES[g].map((t,i)=>i)}const i=pick(left);u[g]=seen.concat(i);n.line=[g,i];
   return[npcLine(n,LINES[g][i].replace('{me}',S.name.split(' ')[0]))]}
-/* shortcut: three generic answers for every line; write per-line answer pairs when the chat needs real branching */
-const REPLY=[['Answer warmly',3,'That lands well.'],['Be blunt',0,''],['Brush it off',-3,'They look a little hurt.']];
-const replyBtns=n=>n.said===S.t?'':`<div class="grid mt">${REPLY.map((r,i)=>`<button class="tile" data-a="reply" data-p="${n.id}|${i}">${r[0]}</button>`).join('')}</div>`;
-ACT.reply=p=>{const [id,i]=p.split('|'),n=S.ppl[id],r=REPLY[+i];if(!n||!r||n.said===S.t)return;n.said=S.t;
-  const d=+i===1?(n.trait==='honest'||n.bond>=30?3:-2):r[1];n.bond=clamp(n.bond+d,-100,100);save();chatSheet(n,[],d>0?'They like that.':r[2]||'They did not expect that.')};
+const qaOf=n=>n.line?QA[n.line[0]][n.line[1]].split('~').map(x=>x.split('>')):null;
+const me1=t=>t.replace('{me}',S.name.split(' ')[0]);
+/* answers are shuffled per line so the warm one is not always first; index 0 warm, 1 plain, 2 cold */
+function replyBtns(n){const q=qaOf(n);if(!q||n.said===S.t)return'';const r=hrand(n.id+':'+n.line.join()),o=[0,1,2].map(i=>[r(),i]).sort((a,b)=>a[0]-b[0]);
+  return `<div class="mt">${o.map(([,i])=>btn('reply',n.id+'|'+i,esc(q[i][0]))).join('')}</div>`}
+ACT.reply=p=>{const [id,i]=p.split('|'),n=S.ppl[id],q=n&&qaOf(n);if(!q||!q[+i]||n.said===S.t)return;n.said=S.t;
+  const [mine,theirs]=q[+i],d=+i===0?3:+i===1?(n.trait==='honest'?2:0):-3;n.bond=clamp(n.bond+d,-100,100);if(d)remember(n,d>0?'a good talk':'a sharp answer',d,'talk');save();
+  const html=`<div class="card sm"><b>You:</b> ${esc(me1(mine))}<br><b>${esc(n.first)}:</b> ${esc(me1(theirs))}<div class="mut">${d>0?'Bond +'+d:d<0?'Bond '+d:'No change'}</div></div>`;
+  if(n.pr)prisonSheet(n,html);else chatSheet(n,[npcLine(n,me1(LINES[n.line[0]][n.line[1]]))],html)};
 const AGETH={baby:['Big shapes. Warm voice.','Where did the spoon go?','The floor is very interesting.'],kid:['Is the dark bigger at night?','I want to be first.','Why do adults whisper?'],teen:['Everyone saw that, didn\'t they?','Who am I supposed to be?','One day I\'ll leave this town.'],
   adult:['Rent is due again.','Is this the life I chose?','I should call home.'],old:['The stairs got longer.','Who will remember this?','I\'d do some of it differently.'],poor:['Count it again.','Skip lunch or the bus?'],rich:['Who likes me for me?','Another invitation.'],crime:['Was that a siren?','Act normal.'],sick:['It\'s probably nothing. Probably.'],office:['Every choice makes an enemy.']};
 function thoughtPool(){const a=age(),p=[...AGETH[a<4?'baby':a<12?'kid':a<18?'teen':a<65?'adult':'old']];if(a>=18&&S.cash<500)p.push(...AGETH.poor);if(tl()>0)p.push(...AGETH.rich);if(S.rep.und>20)p.push(...AGETH.crime);if(S.flags.ill)p.push(...AGETH.sick);if(S.pres)p.push(...AGETH.office);return p}

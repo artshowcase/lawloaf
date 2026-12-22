@@ -30,7 +30,7 @@ const GMX=()=>GM[C(S.loc).gdp];
 const itemName=e=>e.k==='h'?HYPER[e.i][0]:e.k==='a'?ART[e.i]:AL[e.i][1];
 const itemSpr=(e,px)=>e.k==='h'?spr('assets',82+e.i,px):e.k==='a'?spr('art',e.i,px):spr('assets',AL[e.i][3],px);
 const worthOf=a=>(X().inv||[]).filter(e=>a?e.k===a:true).reduce((s,e)=>s+e.v,0);
-const netWorth=()=>{const x=X();return Math.round(S.cash+(S.dirty||0)+worthOf()+(typeof stockValue==='function'?stockValue():0)-(S.debt||0))};
+const netWorth=()=>{const x=X();return Math.round(S.cash+(x.sav||0)+(S.dirty||0)+worthOf()+(typeof stockValue==='function'?stockValue():0)-(S.debt||0))};
 const incomeOf=e=>e.k==='s'?e.v*AL[e.i][5]/100*(e.rent===0?0:1):0;
 YEAR_HOOKS.push(a=>{const x=X();x.inv=x.inv||[];let inc=0;
   for(const e of x.inv){inc+=incomeOf(e);if(e.k==='s'){const ap=AL[e.i][6];e.v=Math.round(e.v*(1+(ap+gauss()*2)/100));S.cash-=Math.round(e.v*.004)}

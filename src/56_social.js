@@ -110,8 +110,8 @@ function prisonTick(){for(const n of Object.values(S.ppl)){if(!n.alive)continue;
   else if(n.pr&&(!n.jail||S.t>=n.jail)){n.pr=0;n.jail=0;n.cat=n.cat0&&n.cat0!=='prison'?n.cat0:'contact';if(!isKin(n)&&n.cat==='friend')n.cat='contact';
     n.role=isKin(n)?n.role:'Ex-convict';n.bond=clamp(n.bond-8+n.vis*5,-100,100);n.nw=Math.round(n.nw*.3);if(chance(.5))n.trait=pick(['cruel','proud','paranoid','kind','honest']);remember(n,'came home from prison',-2);
     logAdd(n.name+' is released from prison. They seem changed.','g');S.news.unshift({t:S.t,h:n.name+' released from prison',k:'neutral'})}}}
-function prisonSheet(n){sheet(`<div class="row" style="align-items:center">${avatarHTML(n,54)}<div style="flex:3"><h2>${esc(n.name)}</h2><div class="mut sm">${esc(n.role)} · <span class="rar r1">In prison</span> · ${Math.max(0,n.jail-S.t)} months left</div></div></div>
-  ${lineFor(n).join('')}<div class="grid mt">${btn('prVisit',n.id,'Visit','1 AP')}${btn('prLetter',n.id,'Write a letter','1 AP')}</div>`)}
+function prisonSheet(n,res){sheet(`<div class="row" style="align-items:center">${avatarHTML(n,54)}<div style="flex:3"><h2>${esc(n.name)}</h2><div class="mut sm">${esc(n.role)} · <span class="rar r1">In prison</span> · ${Math.max(0,n.jail-S.t)} months left</div></div></div>
+  ${res||lineFor(n).join('')+replyBtns(n)}<div class="grid mt">${btn('prVisit',n.id,'Visit','1 AP')}${btn('prLetter',n.id,'Write a letter','1 AP')}</div>`)}
 ACT.prVisit=id=>{const n=S.ppl[id];if(!n||S.ap<1)return toast('Not enough AP');S.ap--;n.bond=clamp(n.bond+6,-100,100);n.vis++;remember(n,'visited me in prison',8);fx({m:2});toast('You visit '+n.first);save();render();prisonSheet(n)};
 ACT.prLetter=id=>{const n=S.ppl[id];if(!n||S.ap<1)return toast('Not enough AP');S.ap--;n.bond=clamp(n.bond+3,-100,100);n.vis++;remember(n,'wrote me in prison',4);toast('Letter sent');save();render();prisonSheet(n)};
 

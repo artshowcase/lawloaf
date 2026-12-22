@@ -45,6 +45,7 @@ VIEW.life=el=>{const a=age(),pr=S.pres;
   ${!pr&&RECAP?`<div class="card recap"><h3>Age ${RECAP.a}</h3><div>${chips(RECAP.bag)||'<span class="mut sm">A quiet year.</span>'}</div>${RECAP.lines.map(l=>`<p class="${l.c}">${esc(l.x)}</p>`).join('')}</div>`:''}
   ${btn('ageUp','',pr?'Next month ▶':'Age up ▶',pr?dateStr():'Year '+(year()+1),'pri')}
   <div class="card"><h3>Do something (${S.ap} AP)</h3>${Object.values(ACTIONS).filter(x=>['school','good','crime'].includes(x.cat)&&(!x.when||x.when())).map(actionCard).join('')||'<div class="mut sm">Nothing yet.</div>'}</div>
+  ${actvHTML()}
   <div class="card log"><h3>Recent</h3>${S.log.slice(0,8).map(l=>`<p class="${l.c}">${esc(l.x)}</p>`).join('')||'<span class="mut">Nothing yet.</span>'}</div>`};
 /* ---- work ---- */
 const sliderRow=(g,k,v,label)=>`<div class="lab"><span>${label}</span><span>${Math.round(v)}</span></div><input type="range" min="0" max="${g==='tax'?60:50}" value="${v}" data-i="${g}:${k}" style="width:100%" aria-label="${label}">`;
@@ -72,7 +73,7 @@ VIEW.world=el=>{const c=C(S.loc);el.innerHTML=`<div class="tv"><b>📺 NEWS</b>$
 /* ---- me ---- */
 VIEW.me=el=>{el.innerHTML=`<div class="card c">${avatarHTML(S,120)}<h2 style="margin:6px 0 0">${esc(S.name)}</h2><div class="mut sm">Looks ${S.looks}/100 · ${LOOKLBL(S.looks)} · born in ${esc(S.country)}</div></div>
   <div class="card"><h3>Talents</h3>${STATS.map(([k,n])=>meter(S.stats[k],n)).join('')}</div>
-  <div class="card"><h3>Reputation</h3>${Object.entries(RKEYS).map(([k,n])=>meter(S.rep[k],n)).join('')}</div>
+  ${achHTML()}<div class="card"><h3>Reputation</h3>${Object.entries(RKEYS).map(([k,n])=>meter(S.rep[k],n)).join('')}</div>
   <div class="card"><h3>Languages</h3>${Object.entries(S.lang).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div class="row sp"><span>${esc(LNAME(c))}${hasPack(c)?'':' <span class="mut sm">(lines coming)</span>'}</span><span class="mut">${Math.round(v)}%</span></div>`).join('')}${btn('learn','','Study a language (1 AP)','Pick the next one from your country’s neighbours')}</div>
   ${SETTINGS_HTML()}<div class="card"><h3>Save file</h3>${btn('expOpen','','Export save')}${btn('impOpen','','Import a save')}</div><div class="card"><h3>Account</h3><div class="sm mut">${esc(cloudMsg)}</div>${btn('toMenu','','Back to menu','Your life is saved')}</div>`};
 ACT.learn=()=>{if(S.ap<1){toast('No AP');return}const opts=['en','es','fr','de','zh','ar','ru','hi','ja','pt','tl','sw','ko','id','tr','it'].filter(c=>(S.lang[c]||0)<90);sheet(`<h2>Study a language</h2><div class="mt">${opts.map(c=>btn('learn1',c,LNAME(c),Math.round(S.lang[c]||0)+'% now')).join('')}</div>`)};

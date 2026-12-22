@@ -12,19 +12,22 @@
 | Hypercar dealership, black-market art (50 pieces, 5 rarities), vault / net worth | present |
 | Mortgages / loans (student, auto, mortgage, business) | replaced: Bank-tab loans, not tied to one property |
 | Property inspections (hidden true value), tenants, flipping, rezoning, land development, businesses owned | MISSING |
-| Commodities / gold, savings account | MISSING (bonds present) |
+| Commodities / gold | present (Gold, Silver, Oil)  |
 | Insurance | partial: health + property only |
 | Cash never below 0, debt record, interest, auto-repay, credit score, garnishment, bankruptcy, low-balance warning | present |
 | Taxes: honest 30% / offshore 12% / evade (20% audit) | present |
 | Pets: 150 icons, species, rarity, exotic permits, black market, care, escape, death (non-graphic) | present |
-| Pet news appearances, heirs | MISSING |
+| Pet news appearances | MISSING |
+| Heirs (continue as your child) | present |
 | NPCs talk to each other, gossip, ripple consequences, "overheard" scenes | present |
 | Wealth tiers (millionaire/billionaire/trillionaire NPCs, begging, scams, galas, loans, investors) | present |
 | Prison roster (leave contacts, family badge, visit/write, release changed), dead removed, yearly cleanup | present |
 | Under-18 NPCs get no curse/threat/flirt/bribe; flirt needs adult, non-family | present |
 | Fame meter, world news sim (World / My country / Local / You) | present |
 | Scene runner (debate, fight, exam, negotiation, chase, interview, speech, press, date, courtroom) | present; 16 event options wired |
-| Sport match, interrogation, wired scenes | MISSING (scene defs for sport/interrogation not written) |
+| Sport match and interrogation scenes | present |
+| Activities (playground, part-time jobs, boxing, bank robbery), achievements, heirs, savings account | present |
+| A written answer set for each of the 120 NPC lines | present |
 | Looks lock (roll once per draft, no reroll, lookLocked) | present |
 | Hair re-clean of all 50 sprites | present |
 | Abolish term limits, Emperor, bodyguards (hire + betrayal), second war blocked | present |

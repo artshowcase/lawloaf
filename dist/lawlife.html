@@ -335,7 +335,7 @@ function later(type,months,payload,p=1){S.q.push({id:S.uid++,type,due:S.t+Math.m
 function tickQ(){MONTH_HOOKS.forEach(h=>h());const due=S.q.filter(x=>x.due<=S.t);S.q=S.q.filter(x=>x.due>S.t);
   for(const it of shuffle(due)){if(it.p<1&&!chance(it.p))continue;const h=CQ[it.type];if(!h)continue;const sc=h(it);if(sc)queueScene(sc,{k:'cq',it})}}
 /* scenes are closures, so the save keeps how to rebuild each unanswered one */
-function replayPending(){const old=S.pend||[];S.pend=[];SCQ=[];CUR=null;for(const r of old){if(r.k==='cq'){const sc=CQ[r.it.type]&&CQ[r.it.type](r.it);if(sc)queueScene(sc,r)}else if(r.k==='ev'){const e=EV.find(x=>x[2]===r.e);if(e)eventScene(e,r.a)}else if(r.k==='elec'&&S.pres)presElection();else if(REDO[r.k])REDO[r.k]()}}
+function replayPending(){const old=S.pend||[];S.pend=[];SCQ=[];CUR=null;for(const r of old){if(r.k==='cq'){const sc=CQ[r.it.type]&&CQ[r.it.type](r.it);if(sc)queueScene(sc,r)}else if(r.k==='ev'){const e=EV.find(x=>x[2]===r.e);if(e)eventScene(e,r.a)}else if(r.k==='elec'&&S.pres)presElection();else if(r.k==='scn'){if(SK[r.sk]){const sc=sceneAt(r.sk,r.i,r.st);queueScene(sc,sc.re0)}}else if(REDO[r.k])REDO[r.k]()}}
 const REDO={};
 /* ---- scenes: a card with choices; results show before the next scene ---- */
 let SCQ=[],CUR=null,UNDO=null;
@@ -344,7 +344,7 @@ function nextScene(){const sc=SCQ.shift();if(!sc){CUR=null;closeSheet();render()
   const ch=sc.choices;
   sheet(`${sc.icon?`<div style="font-size:34px">${sc.icon}</div>`:''}<h2>${esc(sc.title)}</h2><div class="mt">${sc.body||''}</div><div class="mt">${ch.map((c,i)=>`<button class="btn ${c.cls||''}" data-a="sc" data-p="${i}" ${c.off?'disabled':''}>${esc(c.t)}${c.sub?`<small>${esc(c.sub)}</small>`:''}</button>`).join('')}</div>`,{lock:true})}
 ACT.sc=i=>{const c=CUR.choices[+i];if(!c)return;if(c.big)UNDO=JSON.stringify(S);const pi=(S.pend||[]).indexOf(CUR.re);if(pi>=0)S.pend.splice(pi,1);let r=c.do?c.do():'';
-  if(r&&typeof r==='object'){const extra=r.next;r=r.text;if(extra)queueScene(extra)}
+  if(r&&typeof r==='object'){const extra=r.next;r=r.text;if(extra)queueScene(extra,extra.re0)}
   save();if(S.dead){showDeath();return}
   if(!r){nextScene();return}
   sheet(`<h2>${esc(CUR.title)}</h2><div class="card mt">${r}</div>${c.big&&S.undo>0&&UNDO?btn('undo','','↩ Rewind this decision',S.undo+' rewind(s) left'):''}${btn('scNext','','Continue','','pri')}`,{lock:true})}
@@ -353,7 +353,7 @@ ACT.undo=()=>{if(!UNDO||S.undo<1||(S.dead&&S.dead.cause))return;const keep=S.und
 /* ---- death: always telegraphed, always readable afterwards ---- */
 function die(cause,note){if(S.dead)return;UNDO=null;S.dead={cause,note:note||'',age:age(),t:S.t,warned:(S.flags.warn||[]).slice(-6)};S.ended=true;save();showDeath()}
 function showDeath(){const d=S.dead;sheet(`<div class="c" style="font-size:40px">🕯️</div><h2 class="c">${esc(S.name)} died at ${d.age}</h2><div class="card mt"><b>${esc(d.cause)}</b><p>${esc(d.note)}</p>${d.warned.length?`<div class="sm mut">Warnings you got: ${d.warned.map(esc).join(' → ')}</div>`:'<div class="sm mut">There were no warnings. That is a bug if you see this for a murder.</div>'}</div>
-  ${btn('toMenu','','Back to menu','','pri')}`,{lock:true})}
+  ${heirBtns()}${btn('toMenu','','Back to menu','')}`,{lock:true})}
 ACT.toMenu=()=>{S=null;closeSheet();render()};
 const warn=t=>{const w=(S.flags.warn=S.flags.warn||[]);if(w[w.length-1]!==t)w.push(t);if(w.length>12)w.shift()};
 /* ---- actions ---- */
@@ -554,8 +554,8 @@ function prisonTick(){for(const n of Object.values(S.ppl)){if(!n.alive)continue;
   else if(n.pr&&(!n.jail||S.t>=n.jail)){n.pr=0;n.jail=0;n.cat=n.cat0&&n.cat0!=='prison'?n.cat0:'contact';if(!isKin(n)&&n.cat==='friend')n.cat='contact';
     n.role=isKin(n)?n.role:'Ex-convict';n.bond=clamp(n.bond-8+n.vis*5,-100,100);n.nw=Math.round(n.nw*.3);if(chance(.5))n.trait=pick(['cruel','proud','paranoid','kind','honest']);remember(n,'came home from prison',-2);
     logAdd(n.name+' is released from prison. They seem changed.','g');S.news.unshift({t:S.t,h:n.name+' released from prison',k:'neutral'})}}}
-function prisonSheet(n){sheet(`<div class="row" style="align-items:center">${avatarHTML(n,54)}<div style="flex:3"><h2>${esc(n.name)}</h2><div class="mut sm">${esc(n.role)} · <span class="rar r1">In prison</span> · ${Math.max(0,n.jail-S.t)} months left</div></div></div>
-  ${lineFor(n).join('')}<div class="grid mt">${btn('prVisit',n.id,'Visit','1 AP')}${btn('prLetter',n.id,'Write a letter','1 AP')}</div>`)}
+function prisonSheet(n,res){sheet(`<div class="row" style="align-items:center">${avatarHTML(n,54)}<div style="flex:3"><h2>${esc(n.name)}</h2><div class="mut sm">${esc(n.role)} · <span class="rar r1">In prison</span> · ${Math.max(0,n.jail-S.t)} months left</div></div></div>
+  ${res||lineFor(n).join('')+replyBtns(n)}<div class="grid mt">${btn('prVisit',n.id,'Visit','1 AP')}${btn('prLetter',n.id,'Write a letter','1 AP')}</div>`)}
 ACT.prVisit=id=>{const n=S.ppl[id];if(!n||S.ap<1)return toast('Not enough AP');S.ap--;n.bond=clamp(n.bond+6,-100,100);n.vis++;remember(n,'visited me in prison',8);fx({m:2});toast('You visit '+n.first);save();render();prisonSheet(n)};
 ACT.prLetter=id=>{const n=S.ppl[id];if(!n||S.ap<1)return toast('Not enough AP');S.ap--;n.bond=clamp(n.bond+3,-100,100);n.vis++;remember(n,'wrote me in prison',4);toast('Letter sent');save();render();prisonSheet(n)};
 
@@ -577,17 +577,156 @@ const LINES={"baby": ["Look who is awake!", "Come here, little one.", "Did you j
 const lineGroup=n=>{if(n.pr)return 'prison';const a=age();if(n.cat==='parent')return a<=3?'baby':a<=11?'child':a<=17?'teen':'grown';if(n.id===S.spouse||n.rel==='dating')return 'partner';
   if(n.cat==='rival')return 'rival';if(a<=11&&n.age<=12)return 'kidmate';if(a<=17&&n.age<=18)return 'teenmate';if(n.cat==='friend')return 'friend';if(n.cat==='work')return 'work';
   return n.age>=18&&a>=18&&(tl()>0||S.fame>=20)?'stranger':null};
-function lineFor(n){const g=lineGroup(n);if(!g)return[];const u=S.used=S.used||{};let seen=u[g]||[];let left=LINES[g].map((t,i)=>i).filter(i=>!seen.includes(i));
-  if(!left.length){seen=[];left=LINES[g].map((t,i)=>i)}const i=pick(left);u[g]=seen.concat(i);
+function lineFor(n){const g=lineGroup(n);if(!g){n.line=null;return[]}const u=S.used=S.used||{};let seen=u[g]||[];let left=LINES[g].map((t,i)=>i).filter(i=>!seen.includes(i));
+  if(!left.length){seen=[];left=LINES[g].map((t,i)=>i)}const i=pick(left);u[g]=seen.concat(i);n.line=[g,i];
   return[npcLine(n,LINES[g][i].replace('{me}',S.name.split(' ')[0]))]}
-/* shortcut: three generic answers for every line; write per-line answer pairs when the chat needs real branching */
-const REPLY=[['Answer warmly',3,'That lands well.'],['Be blunt',0,''],['Brush it off',-3,'They look a little hurt.']];
-const replyBtns=n=>n.said===S.t?'':`<div class="grid mt">${REPLY.map((r,i)=>`<button class="tile" data-a="reply" data-p="${n.id}|${i}">${r[0]}</button>`).join('')}</div>`;
-ACT.reply=p=>{const [id,i]=p.split('|'),n=S.ppl[id],r=REPLY[+i];if(!n||!r||n.said===S.t)return;n.said=S.t;
-  const d=+i===1?(n.trait==='honest'||n.bond>=30?3:-2):r[1];n.bond=clamp(n.bond+d,-100,100);save();chatSheet(n,[],d>0?'They like that.':r[2]||'They did not expect that.')};
+const qaOf=n=>n.line?QA[n.line[0]][n.line[1]].split('~').map(x=>x.split('>')):null;
+const me1=t=>t.replace('{me}',S.name.split(' ')[0]);
+/* answers are shuffled per line so the warm one is not always first; index 0 warm, 1 plain, 2 cold */
+function replyBtns(n){const q=qaOf(n);if(!q||n.said===S.t)return'';const r=hrand(n.id+':'+n.line.join()),o=[0,1,2].map(i=>[r(),i]).sort((a,b)=>a[0]-b[0]);
+  return `<div class="mt">${o.map(([,i])=>btn('reply',n.id+'|'+i,esc(q[i][0]))).join('')}</div>`}
+ACT.reply=p=>{const [id,i]=p.split('|'),n=S.ppl[id],q=n&&qaOf(n);if(!q||!q[+i]||n.said===S.t)return;n.said=S.t;
+  const [mine,theirs]=q[+i],d=+i===0?3:+i===1?(n.trait==='honest'?2:0):-3;n.bond=clamp(n.bond+d,-100,100);if(d)remember(n,d>0?'a good talk':'a sharp answer',d,'talk');save();
+  const html=`<div class="card sm"><b>You:</b> ${esc(me1(mine))}<br><b>${esc(n.first)}:</b> ${esc(me1(theirs))}<div class="mut">${d>0?'Bond +'+d:d<0?'Bond '+d:'No change'}</div></div>`;
+  if(n.pr)prisonSheet(n,html);else chatSheet(n,[npcLine(n,me1(LINES[n.line[0]][n.line[1]]))],html)};
 const AGETH={baby:['Big shapes. Warm voice.','Where did the spoon go?','The floor is very interesting.'],kid:['Is the dark bigger at night?','I want to be first.','Why do adults whisper?'],teen:['Everyone saw that, didn\'t they?','Who am I supposed to be?','One day I\'ll leave this town.'],
   adult:['Rent is due again.','Is this the life I chose?','I should call home.'],old:['The stairs got longer.','Who will remember this?','I\'d do some of it differently.'],poor:['Count it again.','Skip lunch or the bus?'],rich:['Who likes me for me?','Another invitation.'],crime:['Was that a siren?','Act normal.'],sick:['It\'s probably nothing. Probably.'],office:['Every choice makes an enemy.']};
 function thoughtPool(){const a=age(),p=[...AGETH[a<4?'baby':a<12?'kid':a<18?'teen':a<65?'adult':'old']];if(a>=18&&S.cash<500)p.push(...AGETH.poor);if(tl()>0)p.push(...AGETH.rich);if(S.rep.und>20)p.push(...AGETH.crime);if(S.flags.ill)p.push(...AGETH.sick);if(S.pres)p.push(...AGETH.office);return p}
+
+/* each line has its own three answers and reactions: warm ~ plain ~ cold, written as answer>reaction */
+const QA={
+baby:[
+'Giggle>There is that smile!~Stare back>You are very serious today.~Cry>Oh no, too loud? Sorry, sorry.',
+'Crawl over>Look at you go!~Watch from there>Shy today, are we?~Turn away>Fine, I will come to you.',
+'Babble proudly>Yes! Tell me all about it!~Blink>Hm. Maybe I imagined it.~Blow a raspberry>Charming. Truly.',
+'Drop it and laugh>Good. Thank you.~Chew it anyway>Give that here, please.~Scream for it>No amount of yelling makes it food.',
+'Open wide>Best baby in the world.~Hold it in your cheeks>Swallow. I can see it.~Throw the spoon>That was my clean shirt.',
+'Gaze up at them>And you have my whole heart.~Grab their nose>Ow. Strong little hand.~Wriggle away>Just like her, too. Never still.',
+'Snuggle closer>That is it. I have got you.~Listen to the rain>You like it, do you?~Wail at the sky>I cannot turn it off, love.',
+'Look innocent>You are lucky you are cute.~Point at the cat>We do not even have a cat today.~Fling more food>Oh, you did not.',
+'Take a wobbly step>You did it! Did everyone see?~Sit down with a bump>Close! We try again tomorrow.~Refuse entirely>All right, I will carry you. Again.',
+'Yawn and curl up>Perfect. Do not move.~Hold a toy>One minute, then eyes closed.~Stand up in the crib>So neither of us sleeps. Wonderful.'],
+child:[
+'Tell them everything>I love hearing that. What else?~A few things>A few is a good start.~Nothing>Six hours of nothing. Impressive.',
+'Sorry, here I go>Thank you for hearing me.~Kick them off>They landed somewhere. Good enough.~Walk in anyway>Back. Outside. Now.',
+'Share a secret>I am glad you told me. It stays with us.~Okay, I know>Just so you know it.~You would not get it>Try me someday.',
+'Homework now>Who are you and where is my child?~Five more minutes>Five. I am counting.~Play first>Then there is no play at all.',
+'I made it for you>Then it goes right in the middle.~It is just a horse>A very fine horse.~Take it down>Never. It is staying.',
+'Then we should save>Clever answer. I will get a jar.~But I want it>I know. Wanting is free.~Your wallet has some>And it will keep having some.',
+'I helped someone>That matters more than any grade.~I think so>Think about one tomorrow.~They did not deserve it>Kindness is not a prize. Think about that.',
+'Can I have a story?>One. All right, two.~Okay>That was too easy. Are you ill?~I object!>Overruled. Bed.',
+'Take the heavy one>So strong! Thank you.~Carry the small one>Every bit helps.~Do I have to?>No. But I will remember.',
+'I will keep trying>That is all I ever ask.~I wanted to win>Next time, maybe. I am still proud.~It does not matter>It matters to me.'],
+teen:[
+'A friend. I will show you>You do not have to. But thank you.~Just a friend>Midnight is late for just anyone.~That is private>Private is fine. Sleeping is not optional.',
+'I will be there>Good. I will leave the light on.~Half past?>Ten fifteen. Final offer.~You cannot make me>I can change the lock.',
+'I will clean today>I will believe it when I see the floor.~It has character>It has a smell.~Stay out of it>Then keep the door shut.',
+'I have some ideas>Tell me one over dinner.~Still thinking>Think out loud with me sometime.~Why does it matter?>Because you matter.',
+'What were you like?>Worse than you. Do not tell anyone.~Hard to picture>I had hair and opinions.~Times changed>Some things did not.',
+'I will cook tonight>Now I am worried and delighted.~I had an apple>One apple. A feast.~Leave me alone>Fine, but the fridge is open.',
+'Neither do you>That is fair. Thank you.~I know>Good. Try believing it.~I do, though>Who told you that? Sit down.',
+'Let us talk now>Thank you. We will fix it together.~They will improve>Show me by next term.~They are my grades>And my worry. Both.',
+'Thank you, I will>That is all I needed to hear.~I can take the bus>The offer stands.~I will not need it>You might. Keep your phone charged.',
+'Is that so bad?>Some days it is the best thing.~A little>You will notice more of it.~Please no>Too late. It has started.'],
+grown:[
+'I will call Sunday>I will be by the phone.~Work has been a lot>Two minutes is still a call.~The phone works both ways>So it does. I did not want to bother you.',
+'I will try harder>Please do. You only get one body.~Enough to get by>Getting by is not sleeping.~That is my business>You were my business first.',
+'I will try to deserve it>You already do.~Which big deal?>All of them. I improvised.~Please stop that>No. It is my only hobby.',
+'Good advice>I learned it the expensive way.~Depends who is asking>I am not asking. I am telling.~It is my money>Yes. Watch it anyway.',
+'This month>I will cook your favorite.~When things calm down>They never do. Come anyway.~Not for a while>I see. Well. The door is open.',
+'Let me tell you all of it>Good. Start with the worst part.~Do not believe the news>Then tell me yourself sometime.~No comment>Do not use that voice on me.',
+'I might use it>Clean sheets are waiting.~Turn it into something>Absolutely not.~I have my own place>Of course you do. It is still there.',
+'I will not forget home>Then I will not worry. Much.~I am careful>Careful people also change.~You do not know my job>I know you.',
+'You kept it? Show me>Third drawer. It says you talk too much.~Why keep that?>Because you were small once.~Throw it away>Never. Get your own parent.',
+'Mostly. And you?>Now that you ask, yes.~I am working on it>Do not work so hard you miss it.~Does it matter?>It is the only thing I ever wanted for you.'],
+kidmate:[
+'Share the whole box>You are the best!~Just the blue one>Blue is okay.~They are mine>Fine. Mine are better anyway.',
+'Roar loudly>That is the best dragon ever!~Do I have to?>Just a little fire?~No, you do it>Then nobody is the knight.',
+'Show me!>Look, right here! I can whistle through it.~Did it hurt?>Only a tiny bit.~That is gross>You will lose one too.',
+'Run together>Tie! We are both fastest.~Ready, go>No fair, you started first!~That is babyish>Then you just lose.',
+'Can I pet him?>Yes! Gently on the ears.~Cool>He can almost roll over too.~My dog is better>You do not even have one.',
+'Save me a spot>I saved it already!~If there is room>I will squeeze over.~I sit somewhere else>Oh. Okay.',
+'You can have a turn>Let us take turns forever.~Count to fifty>Forty-eight, forty-nine, mine!~It is mine now>I am telling!',
+'Wear it right away>Now you are the king.~It is nice>It only tore a little.~It is just paper>I made it for you.',
+'Tell one of mine>I will never ever tell.~Maybe one>Whisper it!~Secrets are silly>You just do not have any good ones.',
+'Let us make it huge>Higher than the teacher!~I get the top block>Only if you do not knock it over.~Knock it down>Why would you do that?'],
+teenmate:[
+'Want to check together?>Lifesaver. Library at four.~I got something>Something is better than my nothing.~Do your own>Wow. Noted.',
+'I doubt that. What happened?>I talked in class. Once. Okay, five times.~Maybe a little>Great. Very comforting.~They have a point>Whose side are you on?',
+'I am in>Yes! Wear something that is not that.~I will see>That means no, does it not?~Parties are dumb>Enjoy your evening with yourself.',
+'Smile back anyway>Look at you, brave.~Who is?>Too late. Act casual.~I do not care>You are blushing.',
+'We can study for the retake>You would do that? Thanks.~That is rough>Yeah. Pray for me.~Should have studied>Thanks, genius.',
+'Always. Where were we?>The library. You are a legend.~If it is small>It is medium.~Not lying for you>Good to know who my friends are.',
+'I will try out>Practice is Tuesday. Do not be late.~When is it?>Saturday. Think about it.~Not my thing>We will lose, then. Thanks.',
+'Want to practice against me?>Oh, you are on.~Word travels>Good luck. You will need some.~Is that a problem?>Relax, I was only asking.',
+'I will walk you through it>That is actually more useful.~Only the headings>Deal.~That is cheating>It is formatting. Mostly.',
+'Somewhere I am proud of. You?>I want a house with a red door.~No idea>Good, me neither.~Far from here>Do not forget us, then.'],
+friend:[
+'I was about to call you>See? We are the same person.~All good things, I hope>Mostly.~Why?>No reason. Forget it.',
+'Next one is mine>I will hold you to it.~I will take it>Eat. Before I change my mind.~I can pay my own way>Fine. Ruin a nice gesture.',
+'That is huge! Tell me>I knew you would get it.~Congratulations>Thanks. I can hardly believe it.~Which one now?>The one I talked about for a month.',
+'I have been struggling>Thank you for saying so. I am here.~Long week>Rest, would you?~You look worse>Ouch. I was trying to help.',
+'We agreed never to mention it>I have photos.~It was fashion>It was a crime.~That was your fault>I held the scissors. You asked.',
+'I will bring boxes>You are a saint.~Morning only>I will take the morning.~Hire someone>Right. Thanks a lot.',
+'Sorry. I miss you too>Then fix it. Friday.~Things got busy>Busy is not a reason.~I needed space>You could have said.',
+'I would not ask you to lie>That is why I trust you.~Good to know>Now you know the price.~Then you are not much help>That hurts, honestly.',
+'You first. What is it?>I am happy. Really happy.~Go on>Okay, sit down for this.~Is there bad news?>Why do you always go there?',
+'Especially then>Good. I will hold you to it.~If you keep up>Very funny.~We will see>Will we. I see.'],
+partner:[
+'Hard. Stay with me?>Always. Come here.~Fine. Yours?>Long. Better now.~Do not start>I only asked about your day.',
+'I did, and I am sorry>Thank you for not inventing an excuse.~Remind me?>It was important to me.~You never said>I said it twice.',
+'Pick the place>Somewhere with water. I will pack.~Maybe next month>I will mark it. In pen.~I need my phone>Of course you do.',
+'You are too good to me>I know. Eat it.~Thanks>You are welcome.~I ate already>Oh. All right.',
+'I will make time this week>That is all I want.~It is a busy season>Every season is busy.~It pays the bills>I did not marry a bill.',
+'Me too>Then let us not lose it.~It is nice>Just nice? I will take it.~It could be better>What would better look like?',
+'Toward something lasting>I hoped you would say that.~Where do you want it to?>Forward. With you.~Do we have to decide?>One day, yes.',
+'I would love to>They will adore you. Probably.~Soon>You said soon last time.~Not a good idea>Are you ashamed of me?',
+'Take their hand>You are stepping on me. Perfect.~One minute>I will take one minute.~Not now>There is never a now with you.',
+'I will stay out of it>Keep that promise.~Not the kind you mean>There are kinds?~Ask me no questions>That is not an answer. I am scared.'],
+work:[
+'Then we prepare twice>Smart. I will take the case law.~I will keep my head down>Wise.~That is your problem>You are up after me.',
+'Yes. Page six is trouble>Good catch. I missed that.~Skimmed it>Read it properly before two.~Not my case>It is now. Check your email.',
+'Thank you. Name the price>Coffee for a week.~I appreciate it>Do not make it a habit.~I did not ask>Fine. Next time you are on your own.',
+'I will fetch two>You are the only good one here.~Try the machine upstairs>Those people stare.~Not my job>Noted for when you need something.',
+'What did you notice?>The dates do not match. Look.~Clients do that>Not this much.~As long as they pay>That is how people get disbarred.',
+'Then I will give them good work>Good attitude.~Which partner?>All of them.~Let them watch>Careful. They remember that tone.',
+'Lunch is on me>You have earned a long list of complaints.~Ten minutes>I can complain fast.~I eat at my desk>Of course you do.',
+'Yours helped me prepare>Did it? That is kind.~Thanks>Do it again tomorrow.~I know>Modest, too.',
+'Good call, thanks>You owe me your career.~It is harmless>Nothing in writing is harmless.~I write what I like>Do not copy me on it.',
+'Would you back me?>Yes. Apply this week.~I might look>Do not look too long.~Not interested>Someone else will be.'],
+rival:[
+'I intend to>Confident. I almost like it.~We will see>We will.~Jealous?>Of you? Keep dreaming.',
+'Then you know I fixed it>Hm. So you did.~Do you now?>Every page.~Careful with threats>Who is threatening?',
+'Luck helps the prepared>Spare me the fortune cookie.~Maybe it was>At least you admit it.~Cry about it>Enjoy that one. It is your last.',
+'Then I have nothing to hide>Everyone has something.~Let them decide>They will.~They already saw through you>That was low.',
+'Loser buys dinner>Done. Pick a cheap place, you will pay.~What did you have in mind?>Same case, opposite sides.~I have no time for games>Scared. Understandable.',
+'So are you>Do not make this friendly.~Sorry to disappoint>You will be.~You expected little>I expected nothing. You exceeded it.',
+'Tell them hello back>Civil. How irritating.~Noted>Keep noting.~Mine bill less and win more>We will test that in court.',
+'Once. I am listening>The judge. We both want a fair one.~What is in it for me?>Survival.~Never>You will wish you had said yes.',
+'Then remember the favor>I will. Both columns.~Good memory>Perfect memory.~Neither do I>Then we understand each other.',
+'May the better one win>Oh, I will.~Looking forward to it>So am I, oddly.~You will lose>Big words. Bring them.'],
+stranger:[
+'Guilty. Nice to meet you>You are nicer than they say.~Maybe>It is you. I knew it.~No>You are clearly lying.',
+'Of course>My mother will not believe this.~Quickly>Got it. Thank you.~No photos>Wow. All right.',
+'Two minutes, go>Solar umbrellas. Hear me out.~Email my office>Do you have an office? Great.~Not interested>Your loss. Truly.',
+'Tell me more>Third grade. You shared a ruler.~Small world>I will tell him you remember.~I doubt it>He did say you would say that.',
+'I will wait with you>Oh. That is unexpected. Thank you.~Not always>Must be nice sometimes.~That is right>Charming.',
+'I am glad it helped>It did. My kids can walk to school.~You are welcome>Keep it up.~That was my staff>Then thank them for me.',
+'Give what you can>Bless you.~Not today>All right. Another day.~Get a job>I had one.',
+'I will not. Watch me>I will be watching.~Thank you>Do not thank me. Deliver.~Too late to take it back>Then I will not vote twice.',
+'TV adds drama>And height, apparently.~So I hear>You are doing fine.~You look ruder in person>Fair. I started it.',
+'What is their name?>Ana. She wants to be a lawyer.~Sure>Thank you so much.~No>She is right there, you know.'],
+prison:[
+'I said I would>I did not believe you. Thank you.~I had the time>I will take whatever time you have.~Just this once>Then make it count.',
+'I will add to your account>That means real soup.~I believe you>Do not test it.~You get used to it>You have no idea.',
+'They are fine. They ask about you>I needed that.~Mostly>Mostly? Tell me the rest.~Ask them yourself>They do not pick up.',
+'Tell me your side>Nobody has asked that in months.~Does that matter now?>It matters to me.~That is what they all say>Then why did you come?',
+'I am counting with you>It helps, knowing that.~Hang in there>There is not much else to do.~It goes fast out here>Good for you.',
+'I will send novels>Long ones. Very long.~I will see>That usually means no.~You could use advice>Get out.',
+'Your things are safe>Thank you. I was losing sleep.~I will check>Please do. Soon.~Someone else>So it is all gone.',
+'I will be in the room>Sit where I can see you.~Good luck>I will need it.~Do not expect much>I stopped expecting.',
+'I will be careful>Promise me properly. Good.~Not planning to>Nobody plans it.~I am not like you>No. Not yet.',
+'Every week>I will watch the mail.~When I can>That is something.~Probably not>Then this was goodbye.']};
 
 /* ===== content tables ===== */
 const BAR=[["A contract requires offer, acceptance and what else?",["Consideration","A notary","A witness","A written deed"],0],["Which standard of proof applies in a criminal trial?",["Beyond a reasonable doubt","Preponderance of evidence","Probable cause","Clear and convincing"],0],["A tort is best described as…",["A civil wrong causing harm","A criminal sentence","A type of contract","A court fee"],0],["Hearsay is generally…",["An out-of-court statement offered for its truth","A lie under oath","A judge's opinion","A written contract"],0],["Who bears the burden of proof in a criminal case?",["The prosecution","The defendant","The judge","The jury"],0],["Negligence requires duty, breach, causation and…",["Damages","Intent","A contract","A witness"],0],["What does 'habeas corpus' protect against?",["Unlawful detention","Double taxation","Libel","Trespass"],0],["Double jeopardy bars…",["Being tried twice for the same offense","Appealing a verdict","Calling a witness twice","Two lawyers on one case"],0],["A void contract is…",["Unenforceable from the start","Enforceable only in writing","Valid until challenged","Always oral"],0],["An injunction is a court order to…",["Do or stop doing something","Pay damages","Release a prisoner","Seal a record"],0],["Mens rea refers to…",["The guilty mind","The guilty act","The jury","The sentence"],0],["Actus reus refers to…",["The guilty act","The guilty mind","The verdict","The appeal"],0],["Stare decisis means courts should…",["Follow precedent","Ignore the past","Always settle","Hear all appeals"],0],["Which is a civil remedy?",["Damages","Imprisonment","Probation","Parole"],0],["A deposition is…",["Sworn testimony taken before trial","A final verdict","A plea deal","A search warrant"],0],["Probable cause is needed for…",["A search warrant","A civil suit","A contract","A will"],0],["Voir dire is the process of…",["Questioning potential jurors","Sentencing","Reading the verdict","Cross-examining experts"],0],["A plaintiff is the party who…",["Brings the lawsuit","Defends it","Judges it","Records it"],0],["Libel is…",["Defamation in written form","Spoken defamation","Fraud","Perjury"],0],["What is perjury?",["Lying under oath","Stealing","Assault","Trespass"],0],["Strict liability means liability without proof of…",["Fault","Harm","Causation","Ownership"],0],["A statute of limitations sets…",["A deadline to sue or prosecute","A maximum fine","A jury size","A court's location"],0],["An affidavit is…",["A written sworn statement","A court clerk","A lawyer's fee","A verdict form"],0],["Appeals courts mainly review…",["Errors of law","New witnesses","Jury selection only","Police reports"],0],["A fiduciary duty is a duty of…",["Loyalty and care","Silence","Payment","Travel"],0],["Consideration in a contract is…",["Something of value exchanged","A courtesy","A deadline","A signature"],0],["The exclusionary rule bars…",["Illegally obtained evidence","All hearsay","Expert testimony","Character witnesses"],0],["Subpoena orders a person to…",["Appear or produce evidence","Pay a debt","Leave the country","Plead guilty"],0],["A misdemeanor is generally…",["A less serious crime","The gravest crime","A civil dispute","A tax issue"],0],["Res judicata prevents…",["Relitigating a decided matter","Filing any appeal","Settling cases","Calling experts"],0],["An easement grants…",["A right to use another's land","Ownership of land","A tax break","A mortgage"],0],["Sovereign immunity shields…",["The state from certain suits","Lawyers from fees","Judges from appeal","Juries from duty"],0],["The Miranda warning informs suspects of…",["Their right to silence","Their bail amount","Their charges' penalty","The judge's name"],0],["Mitigating factors tend to…",["Reduce a sentence","Raise a sentence","Void a trial","Move a venue"],0],["A class action is…",["A suit on behalf of many similarly harmed people","A school lawsuit","A criminal appeal","A tax filing"],0],["Consent is a defense to…",["Many assault claims in limited contexts","Murder","Treason","Perjury"],0],["Venue refers to…",["The proper place for a trial","The jury's size","The judge's rank","The verdict's date"],0],["Discovery in litigation is…",["Exchange of evidence between parties","Sentencing","Jury duty","Bail review"],0],["Burden of proof in most civil cases is…",["Preponderance of the evidence","Beyond all doubt","Unanimous consent","Probable cause"],0],["Pro bono work is…",["Legal work done free for the public good","A billing code","A court rank","A plea type"],0]];
@@ -736,9 +875,10 @@ const SK={
  press:{t:'Press questions',icon:'📰',win:'You come across well.',lose:'Your answers become the headline, and not kindly.',fx:{pub:3,C:1},steps:[['"Is it true that...?"',[['Answer plainly','S'],['Deflect smoothly','C'],['Attack the premise','P']]],['A hard follow-up.',[['Stay on message','S'],['Give specifics','I'],['Make a light joke','C']]],['"One last question."',[['Be gracious','C'],['Be firm','P'],['Give nothing away','S']]]]},
  date:{t:'The date',icon:'🍷',win:'It goes really well.',lose:'It fizzles out politely.',fx:{hap:6,C:1},steps:[['The conversation starts slowly.',[['Ask about them','C'],['Tell a funny story','C'],['Compliment them','L']]],['They share something personal.',[['Listen closely','S'],['Share something back','C'],['Change the subject','P']]],['The evening ends.',[['Ask to see them again','P'],['Suggest a walk','L'],['Say you had a great time','C']]]]}
 };
-function scnChain(k){const d=SK[k],st={s:0};
-  const step=i=>({icon:d.icon,title:d.t+' ('+(i+1)+'/3)',body:'<p>'+d.steps[i][0]+'</p>',choices:d.steps[i][1].map(([l,sk])=>({t:l,do:()=>{const ok=chance(clamp(.35+(S.stats[sk]-50)/150,.1,.85));if(ok)st.s++;const t=ok?'It works.':'It does not land.';
-    if(i<2)return {text:t,next:step(i+1)};const win=st.s>=2;const ef=fx(win?d.fx:{hap:-2});logAdd(d.t+': '+(win?'went well':'went badly')+'.');return t+'<div class="mt"><b>'+(win?d.win:d.lose)+'</b></div><div class="mt">'+chips(ef)+'</div>'}}))});return step(0)}
+function sceneAt(k,i,st){const d=SK[k];return {re0:{k:'scn',sk:k,i,st},icon:d.icon,title:d.t+' ('+(i+1)+'/3)',body:'<p>'+d.steps[i][0]+'</p>',choices:d.steps[i][1].map(([l,sk])=>({t:l,do:()=>{const ok=chance(clamp(.35+(S.stats[sk]-50)/150,.1,.85));if(ok)st.s++;const t=ok?'It works.':'It does not land.';
+    if(i<2)return {text:t,next:sceneAt(k,i+1,st)};const win=st.s>=2;logAdd(d.t+': '+(win?'went well':'went badly')+'.');const head=t+'<div class="mt"><b>'+(win?d.win:d.lose)+'</b></div>';
+    if(d.end)return head+d.end(win);return head+'<div class="mt">'+chips(fx(win?d.fx:{hap:-2}))+'</div>'}}))}}
+const scnChain=k=>sceneAt(k,0,{s:0});
 /* [event id : option index] -> scene. Options that only describe a decision stay plain on purpose. */
 const SCENEMAP={'lunch:1':'fight','bully:2':'fight','debate:0':'debate','debate:1':'debate','cheat1:1':'exam','driving:0':'chase','mentor:0':'interview','summer:1':'interview','scam:0':'negotiate','donor:1':'negotiate','betray:0':'debate','family:0':'speech','protest:0':'speech','media:0':'press','love:0':'date','party:2':'negotiate'};
 
@@ -756,7 +896,7 @@ CQ.crimeSeen=it=>{const c=S.court&&S.court[it.pl.cid],n=c&&S.ppl[c.who];if(!c||!
    {t:'Stay silent',do:()=>{fx({m:-2});if(chance(.3))later('complicit',between(4,18),{cid:c.id});return 'You say nothing. It may not stay quiet.'}},
    {t:'Help cover it up',sub:money(2000),off:S.cash<2000,big:1,do:()=>{S.cash-=2000;c.ev=Math.max(0,c.ev-30);n.bond+=18;n.fear-=5;remember(n,'covered for you',20);fx({m:-6,und:3});later('complicit',between(3,14),{cid:c.id},.5);return 'The evidence goes missing.'}},
    {t:'Blackmail them',big:1,do:()=>{if(chance(.6)){const g=between(2000,9000);S.cash+=g;fx({m:-8,und:4});n.bond-=30;n.fear+=25;remember(n,'blackmailed you',-30);return 'They pay '+money(g)+'. They will remember it.'}fx({m:-6,pub:-3});n.bond-=40;later('reported',2,{who:n.id},.8);return 'They refuse, and threaten to report you.'}}]}};
-CQ.complicit=it=>{const c=S.court[it.pl.cid];if(!c)return;return {icon:'⚖️',title:'Questions about what you knew',body:`<p>Investigators ask why you never came forward about the ${esc(c.crime)}.</p>`,choices:[{t:'Admit it and cooperate',do:()=>{fx({pub:-3,m:3});return 'A reprimand and a warning.'}},{t:'Lie',big:1,do:()=>{if(chance(.5)){return 'They buy it.'}fx({pub:-9,pol:-6,m:-3});return 'The lie unravels in public.'}}]}};
+CQ.complicit=it=>{const c=S.court[it.pl.cid];if(!c)return;return {icon:'⚖️',title:'Questions about what you knew',body:`<p>Investigators ask why you never came forward about the ${esc(c.crime)}.</p>`,choices:[{t:'Sit for a full interview',sub:'three questions',do:()=>({text:'They start the recorder.',next:sceneAt('grill',0,{s:0})})},{t:'Admit it and cooperate',do:()=>{fx({pub:-3,m:3});return 'A reprimand and a warning.'}},{t:'Lie',big:1,do:()=>{if(chance(.5)){return 'They buy it.'}fx({pub:-9,pol:-6,m:-3});return 'The lie unravels in public.'}}]}};
 CQ.arrest=it=>{const c=S.court[it.pl.cid],n=c&&S.ppl[c.who];if(!c||!n)return;c.st=1;S.news.unshift({t:S.t,h:n.name+' arrested over '+c.crime,k:'bad'});logAdd(n.name+' was arrested for '+c.crime+'.','b');
   later('trial',between(2,6),{cid:c.id});return null};
 CQ.trial=it=>{const c=S.court[it.pl.cid],n=c&&S.ppl[c.who];if(!c||!n)return;c.st=2;const lawyer=S.flags.barPassed&&!S.pres;
@@ -797,6 +937,64 @@ function tvSheet(){const nm=S.name;let items;
 ACT.tv=()=>tvSheet();ACT.tvTab=t=>{TVTAB=t;tvSheet()};ACT.tvCh=c=>{TVCH=c;tvSheet()};
 /* fame: rises with office, wealth and scandal, fades without them */
 YEAR_HOOKS.push(()=>{const base=[0,6,16,32][S.rank]||0,w=[0,6,14,22][tl()];S.fame=clamp((S.fame||0)*.88+base+w*.4+(S.pres?25:0));});
+
+/* ===== activities: playground, part-time jobs, boxing, bank robbery, achievements ===== */
+/* shortcut: prison is a lock on activities and lost job/rank; add a prison life screen when that feature is built */
+const inside=()=>S.flags.inside>S.t;
+const bx=()=>(X().box=X().box||{w:0,l:0,pro:0,title:0});
+const loot=(a,b)=>Math.round(between(a,b)/100)*100;
+Object.assign(SK,{
+ hide:{t:'Hide and seek',icon:'🙈',win:'Nobody finds you. You are a legend of the playground.',lose:'Found in seconds. Still fun.',steps:[['The counting starts. Where do you go?',[['Behind the curtain','L'],['Under the stairs','S'],['Trick them with your shoes','I']]],['Footsteps come close.',[['Hold your breath','H'],['Sneak to a new spot','S'],['Make a noise far away','I']]],['Home base is right there.',[['Dash for it','S'],['Wait a little more','L'],['Ask a friend to distract','C']]]],end:w=>(fx(w?{hap:6,S:1}:{hap:3}),'')},
+ tower:{t:'Build a tower',icon:'🧱',win:'It is taller than you.',lose:'It falls. The noise is magnificent.',steps:[['First blocks.',[['Wide base','I'],['Favourite colours first','C'],['Just stack','L']]],['It starts to lean.',[['Straighten it','S'],['Add support','I'],['Ignore it','L']]],['One block left.',[['Place it gently','S'],['Stand on a box','P'],['Let a friend do it','C']]]],end:w=>(fx(w?{I:2,hap:4}:{hap:2}),'')},
+ share:{t:'Sharing toys',icon:'🧸',win:'You made a friend.',lose:'Tears, then snacks.',steps:[['Someone wants your toy.',[['Offer a turn','C'],['Offer a different toy','I'],['Hold tight','P']]],['They look sad.',[['Play together','C'],['Count turns','I'],['Walk away','S']]],['Tidy-up time.',[['Help them','C'],['Race to finish','S'],['Hide the best one','L']]]],end:w=>(fx(w?{C:2,hap:4}:{hap:1}),'')},
+ delivery:{t:'Delivery shift',icon:'🛵',win:'On time, with tips.',lose:'Late twice. No tips.',steps:[['Three orders at once.',[['Plan the route','I'],['Go as fast as you can','S'],['Guess a shortcut','L']]],['The address does not exist.',[['Call the customer','C'],['Ask a shopkeeper','C'],['Search the street','S']]],['It starts to rain.',[['Wrap the food','I'],['Push through','H'],['Wait it out','L']]]],end:w=>pays(w?loot(300,700):loot(100,250))},
+ shop:{t:'Shop shift',icon:'🛒',win:'The manager is impressed.',lose:'A long day.',steps:[['A queue builds up.',[['Work fast','S'],['Chat them happy','C'],['Open a second till','I']]],['A customer argues about a price.',[['Explain calmly','C'],['Check the system','I'],['Refuse','P']]],['Closing time.',[['Count carefully','I'],['Clean everything','H'],['Leave early','L']]]],end:w=>pays(w?loot(250,600):loot(150,250))},
+ cafe:{t:'Café shift',icon:'☕',win:'Regulars ask for you.',lose:'You spill the large one.',steps:[['The machine hisses.',[['Follow the manual','I'],['Improvise','L'],['Ask for help','C']]],['A tray of six cups.',[['Steady hands','S'],['Two trips','I'],['Show off','P']]],['A complaint.',[['Apologise sincerely','C'],['Offer a pastry','L'],['Stand your ground','P']]]],end:w=>pays(w?loot(250,650):loot(150,250))},
+ bout:{t:'Boxing bout',icon:'🥊',win:'Your hand is raised.',lose:'The judges go the other way.',steps:[['Round one.',[['Jab and move','S'],['Press forward','P'],['Study them','I']]],['You take a hard one.',[['Clinch and recover','H'],['Fire back','P'],['Use footwork','S']]],['Final round.',[['Outbox them','I'],['Go for it','L'],['Dig deep','H']]]],end:w=>boutEnd(w)},
+ heist:{t:'Bank robbery',icon:'💰',win:'You get away clean.',lose:'Sirens. It is over.',steps:[['Pick your crew.',[['Old friends','C'],['A proven professional','I'],['Go alone','L']]],['Choose a disguise.',[['Maintenance uniforms','I'],['Masks and speed','S'],['Act like customers','C']]],['The getaway.',[['A quiet side street','I'],['Floor it','S'],['Split up and pray','L']]]],end:w=>heistEnd(w)}
+});
+const pays=n=>{earn(n);return '<div>You are paid '+money(n)+'.</div>'};
+function boutEnd(win){const b=bx(),pro=b.pro,hurt=between(1,win?4:9);fx({H:-hurt});let t='';
+  if(win){b.w++;fx({P:2,S:1,fame:pro?4:1});if(pro){const purse=loot(2000,6000)*(1+b.w);earn(purse);t='Purse '+money(purse)+'. ';if(b.w>=12&&!b.title){b.title=1;fx({fame:15});t+='<b>You are the champion.</b> '}}}
+  else{b.l++;fx({hap:-4});if(pro){const purse=loot(1000,2500);earn(purse);t='Purse '+money(purse)+'. '}}
+  return `<div>${t}Record ${b.w}-${b.l}. Health -${hurt}.</div>`}
+function heistEnd(win){if(win){const n=loot(40000,400000);S.dirty=(S.dirty||0)+n;fx({und:10,m:-12});X().heists=(X().heists||0)+1;later('arrest_you',between(3,18),{n},.25);return `<div>${money(n)} in dirty cash.</div>`}
+  if(chance(.3)){const h=between(10,30);fx({H:-h,m:-10});return `<div>You are hurt fleeing and get nothing. Health -${h}.</div>`}return jail(between(24,72))}
+function jail(mo){S.flags.inside=S.t+mo;S.job='Unemployed';S.rank=0;fx({pub:-20,und:6,hap:-20,m:-6});S.news.unshift({t:S.t,h:S.name+' sentenced to '+mo+' months',k:'bad'});logAdd('You were sentenced to '+mo+' months.','b');return `<div>Sentenced to ${mo} months. You lose your job.</div>`}
+CQ.arrest_you=it=>inside()?null:{icon:'🚔',title:'They found you',body:'<p>Months later, a serial number gives you away.</p>',choices:[{t:'Turn yourself in',big:1,do:()=>jail(18)},{t:'Buy your way out',sub:money(Math.round(it.pl.n*.6)),off:S.cash+(S.dirty||0)<Math.round(it.pl.n*.6),big:1,do:()=>{pay(Math.round(it.pl.n*.6),true);return 'The file disappears.'}},{t:'Deny everything',big:1,do:()=>chance(.4)?'The evidence is thin. You walk.':jail(48)}]};
+/* each entry: [id, label, note, min age, max age] */
+const ACTV=[['hide','Hide and seek','',3,11],['tower','Build a tower','',3,11],['share','Share toys','',3,9],['delivery','Delivery shift','paid',16,70],['shop','Shop shift','paid',14,70],['cafe','Café shift','paid',14,70],
+ ['train','Boxing training','+power, +speed',12,45],['bout','Amateur bout','record matters',12,40],['heist','Rob a bank','prison risk',18,70]];
+function actvHTML(){if(S.pres)return'';if(inside())return `<div class="card"><h3>Prison</h3><div class="sm">${S.flags.inside-S.t} months left. Age up to serve your time.</div></div>`;
+  const a=age(),b=X().box||{w:0,l:0},l=ACTV.filter(x=>a>=x[3]&&a<=x[4]);if(!l.length)return'';
+  return `<div class="card"><h3>Activities (1 AP each)</h3>${b.w+b.l?`<div class="sm mut">Boxing ${b.pro?'pro':'amateur'} record ${b.w}-${b.l}${b.title?' · champion':''}</div>`:''}${l.map(x=>btn('actv',x[0],x[0]==='bout'&&b.pro?'Pro title fight':x[1],x[2])).join('')}${a>=18&&!b.pro&&b.w>=5?btn('boxPro','','Turn professional','bigger purses, harder hits'):''}${b.pro?btn('boxRetire','','Retire from boxing'):''}</div>`}
+ACT.actv=id=>{const x=ACTV.find(v=>v[0]===id);if(!x||inside()||S.pres||age()<x[3]||age()>x[4])return;if(S.ap<1)return toast('No AP left this year');
+  if((id==='bout'||id==='train')&&S.stats.H<25)return toast('Too hurt to box');S.ap--;
+  if(id==='train'){fx({P:2,S:2,H:1});save();render();return toast('Good session')}const sc=scnChain(id);queueScene(sc,sc.re0);save()};
+ACT.boxPro=()=>{const b=bx();if(b.w<5||age()<18)return;b.pro=1;b.w=0;b.l=0;logAdd('You turned professional.','g');save();render()};
+ACT.boxRetire=()=>{X().box={w:0,l:0,pro:0,title:bx().title};save();render()};
+const ACHV=[['job','First pay packet',()=>(S.log||[]).some(l=>/shift/i.test(l.x))],['bar','Admitted to the bar',()=>S.flags.barPassed],['wed','Married',()=>!!S.spouse],['parent','A child of your own',()=>Object.values(S.ppl).some(n=>n.role==='Child')],
+ ['circle','Five friends',()=>Object.values(S.ppl).filter(n=>n.cat==='friend').length>=5],['mil','Millionaire',()=>netWorth()>=1e6],['bil','Billionaire',()=>netWorth()>=1e9],['ring','Boxing champion',()=>X().box&&X().box.title],
+ ['heist','The perfect job',()=>X().heists>0],['pres','Head of state',()=>!!S.pres],['clean','Clean president',()=>S.pres&&S.pres.term>=2&&S.m>30],['old','Eighty years',()=>age()>=80]];
+function achTick(){const got=S.ach=S.ach||{};for(const [id,l,f] of ACHV)if(!got[id]&&f()){got[id]=age();toast('Achievement: '+l);logAdd('Achievement: '+l+'.','g')}}
+MONTH_HOOKS.push(()=>{if(!S.ended)achTick()});
+function achHTML(){const g=S.ach||{};return `<div class="card"><h3>Achievements ${Object.keys(g).length}/${ACHV.length}</h3>${ACHV.map(([id,l])=>`<div class="rowx"><span class="${id in g?'':'mut'}">${id in g?'🏆':'🔒'} ${l}</span><small class="mut">${id in g?'age '+g[id]:''}</small></div>`).join('')}</div>`}
+
+Object.assign(SK,{
+ sport:{t:'Sports match',icon:'⚽',win:'Your side wins and you are carried off.',lose:'A narrow loss. Next week.',steps:[['Kick-off.',[['Attack early','P'],['Hold the shape','I'],['Run at them','S']]],['Level at half time.',[['Rally the team','C'],['Push harder','H'],['Try something odd','L']]],['Last minute, the ball is yours.',[['Shoot','P'],['Pass','I'],['Dribble through','S']]]],end:w=>(fx(w?{P:2,S:2,hap:6}:{S:1,hap:-1}),'')},
+ grill:{t:'Interrogation',icon:'🔦',win:'They have nothing that sticks. You walk out.',lose:'They catch a contradiction.',steps:[['"Where were you that week?"',[['Answer exactly','I'],['Keep it vague','S'],['Charm them','C']]],['"Someone says you knew."',[['Ask who','I'],['Stay calm','S'],['Get angry','P']]],['"Last chance to add anything."',[['Say nothing','S'],['Tell your side','C'],['Gamble on a bluff','L']]]],end:w=>(fx(w?{m:-2}:{pub:-10,und:3}),'')}
+});
+ACTV.push(['sport','Sports match','team game',6,35]);
+/* ---- heirs: a living child can carry the family on ---- */
+const heirs=()=>Object.values(S.ppl).filter(n=>n.alive&&!n.pr&&n.role==='Child');
+const heirBtns=()=>heirs().map(k=>btn('heir',k.id,'Continue as '+esc(k.name),'age '+k.age+' · inherits what is left','pri')).join('');
+ACT.heir=id=>{const old=S,k=old.ppl[id];if(!k||!old.dead||!k.alive)return;const x=old.flags.x||{};
+  const estate=Math.max(0,Math.round((old.cash+(x.sav||0)-(old.debt||0))*.8)),inv=x.inv||[],sp=old.spouse&&old.ppl[old.spouse];
+  S=newState({name:k.name,gender:k.g,look:k.look,looks:clamp(40+between(0,40)),country:old.loc});S.lookLocked=true;S.y0=old.y0+Math.max(0,Math.floor(old.t/12)-k.age);S.t=k.age*12;initLang(old.loc);
+  const late=mkNpc({cn:old.loc,age:old.dead.age,role:old.gender==='f'?'Mother':'Father',cat:'memorial',bond:70});late.name=old.name;late.alive=false;S.fam=[late.id];
+  if(sp&&sp.alive){const m=mkNpc({cn:old.loc,age:sp.age,g:sp.g,role:sp.g==='f'?'Mother':'Father',cat:'parent',bond:60});m.name=sp.name;m.look=sp.look;S.fam.push(m.id)}
+  S.cash=estate;X().inv=inv;S.job=k.age<18?'Student':'Unemployed';logAdd('You carry on after '+old.name+'. Estate after tax: '+money(estate)+'.','g');
+  closeSheet();TAB='life';save();render()};
 
 /* ===== presidency: monthly country sim, policy actions, crisis chains, elections, coups ===== */
 const GROUPS={workers:'Workers',business:'Business',youth:'Youth',elders:'Elders',rural:'Rural',urban:'Urban'};
@@ -1009,6 +1207,7 @@ HUBV.bank=()=>{const x=X(),cs=credit(),d=S.debt||0;
   return `<div class="card"><div style="float:right">${spr('assets',70,44)}</div><h3>Accounts</h3><div class="rowx"><span>Cash</span><b>${money(S.cash)}</b></div><div class="rowx"><span>Debt</span><b class="${d?'bad':''}">${money(d)}</b></div><div class="rowx"><span>Credit score</span><b>${cs}</b></div>
    ${S.cash<500&&d>0?'<div class="sm bad">Low balance. Your next payment may fail.</div>':''}${x.garn?'<div class="sm bad">Wages are being garnished.</div>':''}
    <div class="rowx"><span>Auto-repay from income</span>${btn('bkAuto','','<b>'+(x.auto===0?'Off':'On')+'</b>')}</div></div>
+  <div class="card"><h3>Savings (3% a year)</h3><div class="rowx"><span>Balance</span><b>${money(x.sav||0)}</b></div><div class="grid">${[1000,10000,100000].map(n=>btn('bkSave',n,'Save '+money(n))).join('')}${btn('bkSave','all','Save all')}${btn('bkTake','','Withdraw all')}</div></div>
   <div class="card"><h3>Loans</h3>${LOANS.map(l=>`<div class="rowx"><span><b>${l[1]}</b><br><small class="mut">${money(l[2])} at ${(loanRate(l[3])*100).toFixed(1)}%/yr</small></span>${btn('bkLoan',l[0],'Borrow',cs<(l[0]==='mortgage'?640:580)?'Credit too low':'')}</div>`).join('')}</div>
   <div class="card"><h3>Repay</h3><div class="grid">${[1000,10000,100000].map(n=>btn('bkPay',n,'Pay '+money(n))).join('')}${btn('bkPay','all','Pay all')}</div></div>
   <div class="card"><h3>Taxes</h3><div class="sm mut">Applied to what you earned this year.</div>${pillsRow([['honest','Honest 30%'],['offshore','Offshore 12%'],['evade','Evade (20% audit)']],x.tax||'honest','bkTax')}</div>
@@ -1022,7 +1221,7 @@ ACT.bkTax=v=>{X().tax=v;hr()};
 ACT.bkIns=k=>{const i=X().ins=X().ins||{};if(i[k]){i[k]=0;return hr()}if(!pay(1200))return;i[k]=1;hr()};
 ACT.bkBust=()=>{const x=X(),m=MK();let d=S.debt||0;
   const take=v=>{v=Math.max(0,Math.round(v));const t=Math.min(v,d);d-=t;return v-t};
-  S.cash=take(S.cash);S.dirty=take(S.dirty||0);S.cash+=take(m.acct+holdVal());m.hold={};m.acct=0;m.ord=[];m.pe=[];
+  S.cash=take(S.cash);S.cash+=take(x.sav||0);x.sav=0;S.dirty=take(S.dirty||0);S.cash+=take(m.acct+holdVal());m.hold={};m.acct=0;m.ord=[];m.pe=[];
   const inv=(x.inv||[]).sort((a,b)=>a.v-b.v);while(d>0&&inv.length){S.cash+=take(inv.shift().v)}
   S.debt=0;x.bk=S.t;x.cs=0;x.garn=0;fx({pub:-10,fame:-3});S.news.unshift({t:S.t,h:S.name+' files for bankruptcy',k:'bad'});logAdd('You declared bankruptcy.','b');hr()};
 MONTH_HOOKS.push(()=>{const x=X();let d=S.debt||0;if(!d){x.miss=0;x.garn=0;return}
@@ -1072,6 +1271,10 @@ ACT.cSue=k=>{const s=SUE.find(e=>e[0]===k);if(!s||S.ap<1||!pay(s[2]))return;S.ap
   scnGo({title:'Courtroom: you v. '+s[1],steps:[rd('Opening statement. How do you open?'),rd('The evidence is presented. Your move?'),rd('Closing argument. How do you finish?')],end:st=>{const win=st.score>=5||(st.score>=4&&chance(.5));
     if(win){const dm=Math.round(s[2]*between(5,20));earn(dm);fx({pub:2,fame:s[0]==='corp'?2:0});return 'You win. Damages: '+money(dm)+'.'}fx({pub:-2});return 'You lose. The filing fee is gone and word spreads.'}})};
 
+ACT.bkSave=n=>{n=n==='all'?Math.floor(S.cash):+n;if(!(n>0))return;if(S.cash<n)return toast('Need '+money(n));S.cash-=n;X().sav=(X().sav||0)+n;hr()};
+ACT.bkTake=()=>{const x=X();S.cash+=x.sav||0;x.sav=0;hr()};
+MONTH_HOOKS.push(()=>{const x=X();if(x.sav>0)x.sav=Math.round(x.sav*(1+.03/12)*100)/100});
+
 /* ===== Assets terminal: standard assets, hypercar dealership, black-market art, vault, net worth ===== */
 /* catalog row: [category, name, atlas, index, basePrice(mid-income country), yield%/yr, appreciation%/yr] */
 const A_CATS=['Apartments','Houses','Mansions','Commercial','Tech','Casinos','Nightclubs','Museums','Offshore','Cars','Yachts','Jets','Islands','Skyscrapers','Military','Space'];
@@ -1104,7 +1307,7 @@ const GMX=()=>GM[C(S.loc).gdp];
 const itemName=e=>e.k==='h'?HYPER[e.i][0]:e.k==='a'?ART[e.i]:AL[e.i][1];
 const itemSpr=(e,px)=>e.k==='h'?spr('assets',82+e.i,px):e.k==='a'?spr('art',e.i,px):spr('assets',AL[e.i][3],px);
 const worthOf=a=>(X().inv||[]).filter(e=>a?e.k===a:true).reduce((s,e)=>s+e.v,0);
-const netWorth=()=>{const x=X();return Math.round(S.cash+(S.dirty||0)+worthOf()+(typeof stockValue==='function'?stockValue():0)-(S.debt||0))};
+const netWorth=()=>{const x=X();return Math.round(S.cash+(x.sav||0)+(S.dirty||0)+worthOf()+(typeof stockValue==='function'?stockValue():0)-(S.debt||0))};
 const incomeOf=e=>e.k==='s'?e.v*AL[e.i][5]/100*(e.rent===0?0:1):0;
 YEAR_HOOKS.push(a=>{const x=X();x.inv=x.inv||[];let inc=0;
   for(const e of x.inv){inc+=incomeOf(e);if(e.k==='s'){const ap=AL[e.i][6];e.v=Math.round(e.v*(1+(ap+gauss()*2)/100));S.cash-=Math.round(e.v*.004)}
@@ -1382,6 +1585,7 @@ VIEW.life=el=>{const a=age(),pr=S.pres;
   ${!pr&&RECAP?`<div class="card recap"><h3>Age ${RECAP.a}</h3><div>${chips(RECAP.bag)||'<span class="mut sm">A quiet year.</span>'}</div>${RECAP.lines.map(l=>`<p class="${l.c}">${esc(l.x)}</p>`).join('')}</div>`:''}
   ${btn('ageUp','',pr?'Next month ▶':'Age up ▶',pr?dateStr():'Year '+(year()+1),'pri')}
   <div class="card"><h3>Do something (${S.ap} AP)</h3>${Object.values(ACTIONS).filter(x=>['school','good','crime'].includes(x.cat)&&(!x.when||x.when())).map(actionCard).join('')||'<div class="mut sm">Nothing yet.</div>'}</div>
+  ${actvHTML()}
   <div class="card log"><h3>Recent</h3>${S.log.slice(0,8).map(l=>`<p class="${l.c}">${esc(l.x)}</p>`).join('')||'<span class="mut">Nothing yet.</span>'}</div>`};
 /* ---- work ---- */
 const sliderRow=(g,k,v,label)=>`<div class="lab"><span>${label}</span><span>${Math.round(v)}</span></div><input type="range" min="0" max="${g==='tax'?60:50}" value="${v}" data-i="${g}:${k}" style="width:100%" aria-label="${label}">`;
@@ -1409,7 +1613,7 @@ VIEW.world=el=>{const c=C(S.loc);el.innerHTML=`<div class="tv"><b>📺 NEWS</b>$
 /* ---- me ---- */
 VIEW.me=el=>{el.innerHTML=`<div class="card c">${avatarHTML(S,120)}<h2 style="margin:6px 0 0">${esc(S.name)}</h2><div class="mut sm">Looks ${S.looks}/100 · ${LOOKLBL(S.looks)} · born in ${esc(S.country)}</div></div>
   <div class="card"><h3>Talents</h3>${STATS.map(([k,n])=>meter(S.stats[k],n)).join('')}</div>
-  <div class="card"><h3>Reputation</h3>${Object.entries(RKEYS).map(([k,n])=>meter(S.rep[k],n)).join('')}</div>
+  ${achHTML()}<div class="card"><h3>Reputation</h3>${Object.entries(RKEYS).map(([k,n])=>meter(S.rep[k],n)).join('')}</div>
   <div class="card"><h3>Languages</h3>${Object.entries(S.lang).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div class="row sp"><span>${esc(LNAME(c))}${hasPack(c)?'':' <span class="mut sm">(lines coming)</span>'}</span><span class="mut">${Math.round(v)}%</span></div>`).join('')}${btn('learn','','Study a language (1 AP)','Pick the next one from your country’s neighbours')}</div>
   ${SETTINGS_HTML()}<div class="card"><h3>Save file</h3>${btn('expOpen','','Export save')}${btn('impOpen','','Import a save')}</div><div class="card"><h3>Account</h3><div class="sm mut">${esc(cloudMsg)}</div>${btn('toMenu','','Back to menu','Your life is saved')}</div>`};
 ACT.learn=()=>{if(S.ap<1){toast('No AP');return}const opts=['en','es','fr','de','zh','ar','ru','hi','ja','pt','tl','sw','ko','id','tr','it'].filter(c=>(S.lang[c]||0)<90);sheet(`<h2>Study a language</h2><div class="mt">${opts.map(c=>btn('learn1',c,LNAME(c),Math.round(S.lang[c]||0)+'% now')).join('')}</div>`)};

@@ -65,6 +65,39 @@ if (location.protocol === 'https:' && location.hostname.endsWith('github.io') &&
   navigator.serviceWorker.register('sw.js').catch(() => {});
 cloudInit().finally(() => render());
 render();
+/* the loading page stays until the pictures are decoded, and long enough to be seen */
+(async () => {
+  const bar = $('#bootBar'),
+    tip = $('#bootTip'),
+    keys = Object.keys(ATL);
+  let done = 0;
+  const step = () => (bar.style.width = Math.round((++done / (keys.length + 1)) * 100) + '%');
+  const least = new Promise(r => setTimeout(r, 1800));
+  const art = keys.map(k => {
+    const d = document.createElement('div');
+    d.className = 'atl-' + k;
+    document.body.appendChild(d);
+    const u = getComputedStyle(d).backgroundImage.slice(5, -2),
+      im = new Image();
+    d.remove();
+    im.src = u;
+    return im
+      .decode()
+      .catch(() => {})
+      .then(() => {
+        step();
+        tip.textContent = ['Sharpening the pencils…', 'Ironing the suits…', 'Feeding the pets…', 'Printing the newspaper…'][
+          done % 4
+        ];
+      });
+  });
+  await Promise.race([Promise.all(art), new Promise(r => setTimeout(r, 6000))]);
+  step();
+  await least;
+  const b = $('#boot');
+  b.classList.add('out');
+  setTimeout(() => b.remove(), 400);
+})();
 setTimeout(() => {
   if (cloudBusy) {
     cloudBusy = false;

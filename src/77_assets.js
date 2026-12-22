@@ -290,7 +290,6 @@ ACT.buyAsset = i => {
   if (!pay(p, true)) return;
   addInv({ k: 's', i, paid: p, v: p, yr: year() });
   if (S.dirty < 0) S.dirty = 0;
-  sfx && sfx('ok');
   hr();
   toast('Bought ' + AL[i][1]);
 };

@@ -408,14 +408,6 @@ function makeRecap(o, a) {
   }
   return { a, bag, lines: S.log.filter(x => x.t > o.t).slice(0, 5) };
 }
-function yearFx(a0, a) {
-  const e = document.createElement('div');
-  e.className = 'yfx';
-  e.setAttribute('aria-hidden', 'true');
-  e.innerHTML = `<b>${a}</b><small>${year()}</small>`;
-  document.body.appendChild(e);
-  setTimeout(() => e.remove(), 1200);
-}
 ACT.ageUp = () => {
   if (S.ended || _sheetOpen) return;
   if (S.pres) {

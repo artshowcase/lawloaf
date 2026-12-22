@@ -3,7 +3,7 @@ const {chromium}=require('playwright');
 (async()=>{const b=await chromium.launch(),errs=[];const p=await b.newPage({viewport:{width:390,height:800}});p.setDefaultTimeout(8000);
 p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/ERR_TUNNEL|ERR_FAILED|fonts/.test(m.text()))errs.push(m.text().slice(0,200))});
 await p.route(/fonts\.(googleapis|gstatic)/,r=>r.abort());
-await p.goto('file://'+process.argv[2]);await p.waitForTimeout(500);
+await p.goto('file://'+process.argv[2]);await p.waitForSelector('#boot',{state:'detached'});
 const fails=[];const t=async(name,fn)=>{try{if(!await p.evaluate(fn))fails.push(name)}catch(e){fails.push(name+': '+e.message.split('\n')[0])}};
 await p.evaluate(()=>{ACT.newLife();ACT.crStats();window.__d=[CR.rolls,JSON.stringify(CR.stats),CR.looks];ACT.newLife()});
 await t('talent rerolls and looks persist',()=>CR.rolls===__d[0]&&JSON.stringify(CR.stats)===__d[1]&&CR.looks===__d[2]);
@@ -54,5 +54,9 @@ await t('president spends the treasury, not the wallet',()=>{S.t=45*12;S.flags.b
 await clr();
 await t('map draws country shapes and every view',()=>{TAB='world';render();const n=document.querySelectorAll('#mapsvg path.cty').length;for(const [v] of MAPVIEWS)ACT.mapView(v);ACT.mapReg('Europe');mapGo('France');ACT.closeSheet();TAB='life';render();return n>150});
 await t('death shows the life summary',()=>{die('Test','x');const ok=/your life/i.test($('#sheetRoot').innerText);closeSheet();S.dead=null;S.ended=false;return ok});
+await clr();
+await t('loading page leaves and every kind of sound plays',()=>{SET.mute=false;let ok=!document.querySelector('#boot')&&Object.values(KIND).every(([s])=>SOUNDS[s]);for(const k in SOUNDS){audio();SOUNDS[k](AC.currentTime)}return ok});
+await t('buying sounds like a till, a refusal like crumpled paper',()=>{S.t=30*12;const heard=[],real=sfx;sfx=k=>heard.push(k);S.cash=100;S.dirty=0;TAB='life';render();const b=document.createElement('button');document.body.appendChild(b);ACT.tSpend=()=>{S.cash-=5};ACT.tNo=()=>toast('Need $1');b.dataset.a='tSpend';b.click();b.dataset.a='tNo';b.click();b.remove();sfx=real;return heard.join()==='cash,crumple'});
+await t('age up shows the loading page',()=>{S.t=20*12;S.ended=false;S.dead=null;ACT.ageUp();const ok=!!document.querySelector('.yfx .load');document.querySelectorAll('.yfx').forEach(e=>e.remove());while(_sheetOpen)ACT.closeSheet();return ok});
 await t('broken save is backed up and reported',()=>{lsSet(KEY(),'{broken');return loadSave()===null&&lsGet(KEY()+'_bak')==='{broken'&&!!SAVEERR});
 console.log(fails.length?'FAIL\n- '+fails.join('\n- '):'PASS',errs.length?errs:'');await b.close();process.exit(fails.length||errs.length?1:0)})();

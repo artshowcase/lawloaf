@@ -44,5 +44,6 @@
 | World map: Natural Earth outlines, views, search, regions, event markers (29 small states are dots) | present |
 | Separate state treasury; budget total moves the national debt | present |
 | Goal card, danger warnings, Money guide, life summary, theme switch | present |
+| Loading screen at start and on age up; paper sound effects and a burst per kind of button | present |
 | Loading: hair stored as WebP, one web font, offline cache on github.io | present |
 | Splitting the game into separately loaded files | not done: single file, so it works as a claude.ai artifact |

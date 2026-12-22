@@ -55,10 +55,7 @@ html{font-size:calc(15px*var(--ts,1))}html,body{margin:0;background:var(--bg);co
 .tabs button.on .ic{color:var(--gold)}
 
 /* age-up moment */
-.yfx{position:fixed;inset:0;z-index:40;display:grid;place-content:center;text-align:center;background:color-mix(in srgb,var(--bg) 86%,transparent);pointer-events:none;animation:yfx 1.15s ease both}
-.yfx b{font-size:84px;line-height:1;color:var(--ink);animation:ypop .5s .35s ease both}.yfx small{display:block;color:var(--mut);margin-top:6px;letter-spacing:.12em}
-@keyframes yfx{0%{opacity:0}15%{opacity:1}80%{opacity:1}100%{opacity:0}}@keyframes ypop{0%{transform:scale(.8)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
-@media(prefers-reduced-motion:reduce){.yfx,.yfx b{animation-duration:.01s}}
+
 .recap h3{display:flex;justify-content:space-between}.recap p{margin:.25em 0;font-size:14px}
 .sp{display:inline-block;background-repeat:no-repeat;flex:none;vertical-align:middle}
 .hub{position:fixed;inset:0;z-index:30;background:var(--bg);overflow:auto;padding:12px 12px 80px;max-width:480px;margin:0 auto}
@@ -74,7 +71,7 @@ html{font-size:calc(15px*var(--ts,1))}html,body{margin:0;background:var(--bg);co
 .swatch{width:34px;height:34px;margin:0 4px 4px 0;border-radius:8px;border:1px solid #0003}
 .swatch.on{outline:3px solid var(--acc);outline-offset:1px}
 .fighter{flex:1;text-align:center;min-width:0}.fighter .av{margin:0 auto 4px}
-.boot{padding:40vh 16px;text-align:center}
+
 
 /* ---- motion and layout: short, directional, off when the system asks ---- */
 :root{--ease:cubic-bezier(.2,.8,.2,1)}
@@ -120,3 +117,17 @@ h3.grp{margin:14px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:
 .rowx.own{flex-wrap:wrap}.rowx.own>.btn{width:auto;flex:1 1 30%;margin:0}
 .biz{padding:8px 0;border-bottom:1px solid var(--line)}.biz .grid2{margin-top:8px}
 .warnc{border-color:var(--bad)}.warnc .btn{margin:8px 0 0}.goal b{display:block}
+/* loading pages: first start and ageing up */
+#boot,.yfx{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;background:var(--bg);transition:opacity .35s}
+#boot.out{opacity:0;pointer-events:none}#boot .logo{font-size:56px}#boot b{font-size:26px}#boot small,.yfx small{color:var(--mut);letter-spacing:.06em}
+.yfx{z-index:40;animation:f .2s}.yfx.out{animation:yout .8s forwards;pointer-events:none}
+.yfx b{font-size:84px;line-height:1;animation:ypop .4s var(--ease)}
+@keyframes yout{55%{opacity:1}to{opacity:0}}@keyframes ypop{from{transform:scale(.6);opacity:0}}
+.load{width:200px;height:8px;border-radius:8px;background:var(--line);overflow:hidden}.load i{display:block;height:100%;background:var(--gold)}
+#bootBar{width:8%;transition:width .3s}.yfx .load i{animation:fill linear both}@keyframes fill{from{width:0}to{width:100%}}
+.book{position:relative;width:96px;height:64px;perspective:300px;border-radius:6px;background:var(--card);border:2px solid var(--gold)}
+.book i{position:absolute;left:50%;top:4px;width:calc(50% - 5px);height:calc(100% - 8px);transform-origin:left;border-radius:0 4px 4px 0;background:repeating-linear-gradient(#fffdf6 0 7px,#d8d0bd 7px 8px);animation:turn 1.2s ease-in-out infinite}
+.book i:nth-child(2){animation-delay:.2s}.book i:nth-child(3){animation-delay:.4s}
+@keyframes turn{0%{transform:rotateY(0)}70%,100%{transform:rotateY(-180deg)}}
+.bit{position:fixed;z-index:70;pointer-events:none;font-style:normal;font-size:18px;line-height:1}
+.bit.scrap{width:8px;height:11px;border-radius:1px;background:#f6efdd;box-shadow:0 1px 2px rgba(0,0,0,.4)}

@@ -15,56 +15,6 @@ const saveSet = () => {
   SET.theme === 'auto' ? d.removeAttribute('data-theme') : d.setAttribute('data-theme', SET.theme);
 };
 saveSet();
-let AC = null;
-function sfx(k) {
-  if (SET.mute) return;
-  try {
-    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
-    const t = AC.currentTime,
-      o = AC.createOscillator(),
-      g = AC.createGain();
-    const P = {
-      tap: [[520, 0.03]],
-      gavel: [
-        [140, 0.12],
-        [90, 0.18],
-      ],
-      chime: [
-        [660, 0.08],
-        [880, 0.2],
-      ],
-      cash: [
-        [880, 0.05],
-        [1320, 0.12],
-      ],
-      notif: [
-        [740, 0.07],
-        [600, 0.1],
-      ],
-      err: [[200, 0.15]],
-    }[k] || [[500, 0.05]];
-    o.type = k === 'gavel' ? 'square' : 'sine';
-    g.gain.value = 0;
-    o.connect(g);
-    g.connect(AC.destination);
-    let at = t;
-    P.forEach(([f, d]) => {
-      o.frequency.setValueAtTime(f, at);
-      at += d;
-    });
-    g.gain.setValueAtTime(SET.vol, t);
-    g.gain.exponentialRampToValueAtTime(0.0001, at + 0.05);
-    o.start(t);
-    o.stop(at + 0.06);
-  } catch (e) {}
-}
-document.addEventListener(
-  'click',
-  e => {
-    if (e.target.closest('.btn,.tile,.tabs button')) sfx('tap');
-  },
-  true,
-);
 ACT.setMute = () => {
   SET.mute = !SET.mute;
   saveSet();

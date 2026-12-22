@@ -327,7 +327,9 @@ addEventListener('visibilitychange', () => {
   }
 });
 /* --- ui primitives --- */
+let lastToast = '';
 function toast(t) {
+  lastToast = String(t);
   const e = document.createElement('div');
   e.className = 'toast';
   e.textContent = t;

@@ -378,6 +378,16 @@ ACT.mkWd = () => {
   earn(n);
   hr();
 };
+ACT.mkAll = () => {
+  const m = MK();
+  for (const s in m.hold) tradeAt(s, m.hold[s].q > 0 ? 'sell' : 'cover', Math.abs(m.hold[s].q * pxOf(s)), pxOf(s));
+  const n = Math.max(0, Math.floor(m.acct));
+  m.acct -= n;
+  m.ord = [];
+  earn(n);
+  toast(money(n) + ' is now in your wallet');
+  hr();
+};
 ACT.mkDepD = () => {
   const m = MK(),
     n = S.dirty || 0;
@@ -475,6 +485,7 @@ HUBV.market = () => {
     return (
       tabs +
       sumCard() +
+      btn('mkAll', '', '💵 Sell everything and cash out', money(mkEq()) + ' in the account', 'pri') +
       `<div class="card"><h3>Account value</h3>${spark(m.eq)}<div class="rowx"><span>Realized profit</span><b class="${m.rp >= 0 ? 'good' : 'bad'}">${money(m.rp)}</b></div><div class="rowx"><span>Yearly interest on cash</span><b>${money(Math.max(0, m.acct) * 0.02)}</b></div><div class="rowx"><span>Margin account</span>${btn('mkLev', '', m.lev > 1 ? 'On (up to 3x). Turn off' : 'Off. Turn on (3x)')}</div></div><div class="card"><h3>Holdings</h3>${
         h
           .map(k => {

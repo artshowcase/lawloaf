@@ -55,10 +55,13 @@ function mkNpc(o) {
     nw: npcNW(ag, o),
   };
   S.ppl[n.id] = n;
-  if (n.cat !== 'parent' && n.cat !== 'family' && S.name && n.first === S.name.split(' ')[0]) rename(n);
+  for (let i = 0; i < 25 && taken(n); i++) rename(n);
   linkUp(n);
   return n;
 }
+/* a first name already used by you or anyone living you know */
+const taken = n =>
+  (S.name && n.first === S.name.split(' ')[0]) || Object.values(S.ppl).some(o => o !== n && o.alive && o.first === n.first);
 function remember(n, k, w, txt) {
   n.mem.push({ k, t: S.t, w, x: txt || '' });
   if (n.mem.length > 30) n.mem.shift();

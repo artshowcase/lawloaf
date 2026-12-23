@@ -112,7 +112,7 @@ function mapSVG(sel) {
     .filter(isIsle)
     .map(e => {
       const [x, y] = islePos(e);
-      return `<g class="isle" data-a="isle" data-p="${assetId(e)}"><circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="7" fill="#8e44ec" stroke="#fff" stroke-width="1.5"/><text x="${x.toFixed(0)}" y="${(y - 10).toFixed(0)}" text-anchor="middle" fill="#8e44ec" style="font-size:11px;font-weight:700">${esc(AL[e.i][1])} (yours)</text></g>`;
+      return `<g class="isle" data-a="isle" data-p="${assetId(e)}"><circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="11" fill="#8e44ec" stroke="#fff" stroke-width="1.5"/><text x="${x.toFixed(0)}" y="${(y - 15).toFixed(0)}" text-anchor="middle" fill="#8e44ec" style="font-size:15px;font-weight:700">${esc(AL[e.i][1])} (yours)</text></g>`;
     })
     .join('')}</svg>`;
 }

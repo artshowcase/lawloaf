@@ -732,7 +732,7 @@ function mapSVG(sel) {
     .filter(isIsle)
     .map(e => {
       const [x, y] = islePos(e);
-      return `<g class="isle" data-a="isle" data-p="${assetId(e)}"><circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="7" fill="#8e44ec" stroke="#fff" stroke-width="1.5"/><text x="${x.toFixed(0)}" y="${(y - 10).toFixed(0)}" text-anchor="middle" fill="#8e44ec" style="font-size:11px;font-weight:700">${esc(AL[e.i][1])} (yours)</text></g>`;
+      return `<g class="isle" data-a="isle" data-p="${assetId(e)}"><circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="11" fill="#8e44ec" stroke="#fff" stroke-width="1.5"/><text x="${x.toFixed(0)}" y="${(y - 15).toFixed(0)}" text-anchor="middle" fill="#8e44ec" style="font-size:15px;font-weight:700">${esc(AL[e.i][1])} (yours)</text></g>`;
     })
     .join('')}</svg>`;
 }
@@ -4682,8 +4682,8 @@ Shipping costs leap {n}% overnight
   rep: ['Amal Diaz', 'Kofi Brandt', 'Mei Tanaka', 'Lucia Moreau', 'Ravi Okafor', 'Nadia Petrova', 'Tomas Reyes', 'Ingrid Sato'],
 };
 const fill = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k] ?? '');
-function worldStory() {
-  const c = pick(WORLD).n;
+function worldStory(at) {
+  const c = at || pick(WORLD).n;
   return fill(fresh('n_who', PRESS.who), { c }) + ' ' + fresh('n_did', PRESS.did);
 }
 function marketStory() {
@@ -4697,6 +4697,7 @@ MONTH_HOOKS.push(() => {
   if (age() < 6) return;
   if (S.pres || chance(0.6)) publish(worldStory(), 'world');
   if (chance(0.35)) publish(marketStory(), 'market');
+  if (chance(0.2)) publish(worldStory(S.loc), 'home');
 });
 const NEWSTABS = [
   ['home', 'Home'],
@@ -4707,6 +4708,7 @@ let TVCH = 'home';
 function tvSheet() {
   if (!S.news.some(n => n.sec === 'world')) for (let i = 0; i < 4; i++) publish(worldStory(), 'world');
   if (!S.news.some(n => n.sec === 'market')) for (let i = 0; i < 3; i++) publish(marketStory(), 'market');
+  if (!S.news.some(n => (n.sec || 'home') === 'home')) for (let i = 0; i < 3; i++) publish(worldStory(S.loc), 'home');
   const items = S.news.filter(n => (n.sec || 'home') === TVCH).slice(0, 8),
     anchor = PRESS.rep[(S.t + TVCH.length) % PRESS.rep.length];
   const card = (n, i) => {

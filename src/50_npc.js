@@ -55,6 +55,7 @@ function mkNpc(o) {
     nw: npcNW(ag, o),
   };
   S.ppl[n.id] = n;
+  if (n.cat !== 'parent' && n.cat !== 'family' && S.name && n.first === S.name.split(' ')[0]) rename(n);
   linkUp(n);
   return n;
 }

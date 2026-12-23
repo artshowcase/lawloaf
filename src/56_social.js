@@ -30,7 +30,22 @@ function npcLine(n, text, me) {
   if (me || n.lang[0] === 'en' || fluent(n.lang[0]) >= 85) return bubbleHTML({ t: text, en: text, lang: 'en' }, me);
   return `<div class="bub"><small>translated from ${esc(LNAME(n.lang[0]))}</small>${esc(text)}</div>`;
 }
-const feed = () => (X().feed = X().feed || []);
+/* saves made before fv 2 hold retired lines and may hold strangers sharing your first name: clear and rename once */
+const feed = () => {
+  const x = X();
+  if (x.fv !== 2) {
+    x.fv = 2;
+    x.feed = [];
+    for (const n of Object.values(S.ppl)) if (!isKin(n) && !n.castId && n.first === S.name.split(' ')[0]) rename(n);
+  }
+  return (x.feed = x.feed || []);
+};
+function rename(n) {
+  const nm = makeName(C(n.cn).nm, n.g);
+  if (nm.first === S.name.split(' ')[0]) return rename(n);
+  n.first = nm.first;
+  n.name = nm.full;
+}
 function pushFeed(c) {
   const f = feed();
   c.id = S.uid++;
@@ -47,25 +62,14 @@ function convo(a, b) {
     op = moodOf(a);
   let c, t;
   if (r < 0.4 && age() < 12) {
-    const t =
-      age() < 4
-        ? pick([me + ' is the sweetest baby.', me + ' kept me up half the night.', 'Look how much ' + me + ' has grown.'])
-        : pick([me + ' asks a hundred questions a day.', me + ' was very kind today.', me + ' is growing up fast.']);
+    const t = (age() < 4 ? fresh('t_baby', TALK.baby) : fresh('t_kid', TALK.kid)).replace('{me}', me);
     c = {
       topic: 'me',
       d: 1,
       kid: 1,
       lines: [
         [a.id, t],
-        [
-          b.id,
-          pick([
-            'Yesterday I found a sock in the fridge. Coincidence?',
-            'Wait till it learns the word “no”.',
-            'Better you than me. I need sleep.',
-            'Takes after nobody I know. Suspicious.',
-          ]),
-        ],
+        [b.id, fresh('t_kre', TALK.kre)],
       ],
       s: a.first + ' and ' + b.first + ' talked about how you are growing',
     };
@@ -96,21 +100,7 @@ function convo(a, b) {
     c = {
       topic: 'bond',
       d: up ? 1 : -1,
-      lines: pick(
-        up
-          ? [
-              ['We should hang out more.', 'Bring food and I’ll pretend to be free.'],
-              ['I owe you one, you know.', 'You owe me nine. I keep a spreadsheet.'],
-              ['That haircut actually works.', 'Who are you and what did you do with my friend?'],
-              ['I saved you a slice.', 'Marry me. Kidding. Give me the slice.'],
-            ]
-          : [
-              ['You never listen to me.', 'Sorry, what?'],
-              ['You borrowed my umbrella in March.', 'And it has a good home now.'],
-              ['Did you eat my yogurt?', 'Define “your”.'],
-              ['You said you’d call.', 'I thought about it really hard. Counts.'],
-            ],
-      ).map((t, i) => [i ? b.id : a.id, t]),
+      lines: fresh(up ? 't_up' : 't_down', up ? TALK.up : TALK.down).map((t, i) => [i ? b.id : a.id, t]),
       s: a.first + ' and ' + b.first + (up ? ' grew closer' : ' had an argument'),
     };
   } else if (r < 0.8) {
@@ -125,14 +115,7 @@ function convo(a, b) {
         d: -1,
         lines: [
           [a.id, 'Do not tell anyone, but ' + x.first + ' ' + x.secret + '.'],
-          [
-            b.id,
-            pick([
-              'Holy shit. I’m telling one person. Maybe nine.',
-              'I knew it! I mean, I didn’t. But I knew it.',
-              'Why would you tell me that before lunch?',
-            ]),
-          ],
+          [b.id, fresh('t_secret', TALK.secret)],
         ],
         s: a.first + ' shared a secret about ' + x.first + ' with ' + b.first,
       };
@@ -141,14 +124,7 @@ function convo(a, b) {
         topic: 'chat',
         lines: [
           [a.id, 'Did you see ' + x.first + ' today?'],
-          [
-            b.id,
-            pick([
-              'Yeah, wearing two different shoes.',
-              'I hid behind a mailbox, so no.',
-              'Unfortunately. Still talking about crypto.',
-            ]),
-          ],
+          [b.id, fresh('t_saw', TALK.saw)],
         ],
         s: a.first + ' and ' + b.first + ' talked about ' + x.first,
       };
@@ -165,15 +141,7 @@ function convo(a, b) {
       topic: 'chat',
       lines: [
         [a.id, 'Can you believe it? ' + wk[0].toUpperCase() + wk.slice(1) + '.'],
-        [
-          b.id,
-          pick([
-            'I blame pigeons.',
-            'Cool. Anyway, look at this mole.',
-            'Don’t start, I just calmed down.',
-            'You said that yesterday, with more spit.',
-          ]),
-        ],
+        [b.id, fresh('t_news', TALK.news)],
       ],
       s: a.first + ' and ' + b.first + ' chatted (' + wk + ')',
     };

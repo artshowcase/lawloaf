@@ -292,7 +292,7 @@ function chatSheet(n, lines, res, ask) {
       (x.ap || 0) <= S.ap &&
       (!x.cash || S.cash >= x.cash),
   );
-  sheet(`<div class="row" style="align-items:center">${avatarHTML(n, 54)}<div style="flex:3"><h2>${esc(n.name)}</h2><div class="mut sm">${esc(n.role)} · ${n.age} · ${mood} · speaks ${n.lang.map(LNAME).join(', ')}</div></div></div>${age() >= 4 ? `<div class="sm thinks">${esc(thinks(n))}</div>` : ''}
+  sheet(`<div class="c">${avatarHTML(n, 150)}<h2>${esc(n.first)}${age() >= 4 ? ' felt ' + FELT[opinion(n)] : ''}</h2><div class="mut sm">${esc(n.name)} · ${esc(n.role)} · ${n.age} · ${mood} · speaks ${n.lang.map(LNAME).join(', ')}</div></div>${age() >= 4 ? `<div class="c sm thinks">${esc(thinks(n))}</div>` : ''}
   <div class="mt">${lines.map(l => (typeof l === 'string' ? l : bubbleHTML(l.me ? l.sp : l, l.me))).join('')}</div>${res ? `<div class="card sm">${res}</div>` : ''}
   ${ask ? replyBtns(n) : ''}
   <div class="grid mt">${opts.map(([k, x]) => `<button class="tile" data-a="inter" data-p="${n.id}|${k}">${x.l}</button>`).join('')}</div>

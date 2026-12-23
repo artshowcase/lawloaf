@@ -138,3 +138,10 @@ h3.grp{margin:14px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:
 .ach1 small{font-size:12px;line-height:1.25;text-align:center}.ach1.locked .sp,.sp.greyed{filter:grayscale(1);opacity:.35}
 .toast.ach{display:flex;align-items:center;gap:10px;text-align:left;border-radius:16px;padding:8px 14px}.toast.ach small,.toast.ach b{display:block}
 .pills.achtabs{flex-wrap:wrap;overflow:visible}
+/* banter and swipe */
+.thinks{display:block;font-style:italic;opacity:.8;margin-top:4px}
+.swipe{touch-action:pan-y;user-select:none;cursor:grab;text-align:center;border:2px solid var(--line);border-radius:18px;background:var(--card);padding:14px;margin:10px 0;transition:transform .18s ease,border-color .18s}
+.swipe:active{transition:none;cursor:grabbing}.swipe>.av,.swipe>svg,.swipe>div:first-child{margin-inline:auto}
+.swipe[data-lean=yes]{border-color:#2e7d4f}.swipe[data-lean=no]{border-color:#a33}
+.toast.shout{display:flex;gap:10px;align-items:center;text-align:left;border-radius:16px;padding:8px 14px}.toast.shout b{display:block}
+@media(prefers-reduced-motion:reduce){.swipe{transition:none}}

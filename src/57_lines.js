@@ -73,7 +73,7 @@ const LINES = {
     'Where do you see yourself in ten years?',
   ],
   friend: [
-    'I was just thinking about you.',
+    'I had a dream you owed me money. Explain yourself.',
     'Food is on me. Don’t get used to it.',
     'I got the job!',
     'Can I be honest? You look tired.',

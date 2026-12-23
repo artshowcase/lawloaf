@@ -76,8 +76,8 @@ Shipping costs leap {n}% overnight
   rep: ['Amal Diaz', 'Kofi Brandt', 'Mei Tanaka', 'Lucia Moreau', 'Ravi Okafor', 'Nadia Petrova', 'Tomas Reyes', 'Ingrid Sato'],
 };
 const fill = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k] ?? '');
-function worldStory() {
-  const c = pick(WORLD).n;
+function worldStory(at) {
+  const c = at || pick(WORLD).n;
   return fill(fresh('n_who', PRESS.who), { c }) + ' ' + fresh('n_did', PRESS.did);
 }
 function marketStory() {
@@ -91,6 +91,7 @@ MONTH_HOOKS.push(() => {
   if (age() < 6) return;
   if (S.pres || chance(0.6)) publish(worldStory(), 'world');
   if (chance(0.35)) publish(marketStory(), 'market');
+  if (chance(0.2)) publish(worldStory(S.loc), 'home');
 });
 const NEWSTABS = [
   ['home', 'Home'],
@@ -101,6 +102,7 @@ let TVCH = 'home';
 function tvSheet() {
   if (!S.news.some(n => n.sec === 'world')) for (let i = 0; i < 4; i++) publish(worldStory(), 'world');
   if (!S.news.some(n => n.sec === 'market')) for (let i = 0; i < 3; i++) publish(marketStory(), 'market');
+  if (!S.news.some(n => (n.sec || 'home') === 'home')) for (let i = 0; i < 3; i++) publish(worldStory(S.loc), 'home');
   const items = S.news.filter(n => (n.sec || 'home') === TVCH).slice(0, 8),
     anchor = PRESS.rep[(S.t + TVCH.length) % PRESS.rep.length];
   const card = (n, i) => {

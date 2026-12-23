@@ -12574,6 +12574,516 @@ ACT.crowdKeep = i => {
   render();
 };
 
+/* ===== the investigation script (written by the player) ===== */
+const PSC = {
+  thought: [
+    [10, 'He watches the courtroom doors like a hound that already caught a scent.'],
+    [15, "She didn't even look at my trophy cases—her eyes went straight to my cuffs."],
+    [20, 'Everyone in this precinct takes a cut, except the one man assigned to my file.'],
+    [25, "He looks at my suit like he's already measuring me for an orange jumpsuit."],
+    [30, "She didn't blink when my witness lied; she was already three moves ahead."],
+    [35, 'He reads bank statements like bloodstains, and mine are soaking through the page.'],
+    [40, 'She smiles like she already wrote my conviction speech in her head.'],
+    [45, 'I look down from my penthouse window and see his sedan still idling across the street.'],
+    [50, "He doesn't chase noise or rumors—he chases the quiet gaps between my wires."],
+    [55, 'She treats me like an unbalanced equation she intends to zero out.'],
+    [60, 'I check my rearview mirror and see his headlights—he never sleeps, and neither do I.'],
+    [65, "He didn't buy my men; he scared them into remembering their conscience."],
+    [68, "He's been listening to my voice for months, waiting for one sloppy breath."],
+    [70, 'Watching him piece together my torn memos feels like watching someone strip off my armor.'],
+    [72, "He didn't kick the door down—he unlocked it quietly and dismantled years of work."],
+    [75, 'Every secret I buried under shell companies is sitting in plastic bags on his desk.'],
+    [78, 'She cut off my foreign accounts without even raising her voice in chambers.'],
+    [80, 'She catalogs my hidden vault like a scholar translating a dead language.'],
+    [82, "I built a fortress out of loopholes, and he's walking right through the front gate."],
+    [85, "She's using my own past legal precedents to lock me behind the rail."],
+    [88, "I always wondered who would finally corner me—I didn't expect someone I actually respect."],
+    [90, 'Under the fluorescent lights, he looks just as exhausted by this war as I am.'],
+    [92, "Across this metal table sits the only person in the city I couldn't buy."],
+    [94, 'He spent months living inside my shadow just to prove what everyone else ignored.'],
+    [96, 'She lays the charges down with zero gloating—to her, my fall was always inevitable.'],
+    [98, 'He looks at me with quiet pity, like catching me took a piece of his soul too.'],
+  ],
+  court: [
+    [100, 'I thought I owned the law until I met the one woman who refused to bend it.'],
+    [100, "They didn't beat me with luck; they simply outlasted every lie I ever told."],
+    [100, 'I spent my life standing above the rules, undone by two people who never blinked.'],
+    [100, 'If I had to fall, at least it took the sharpest minds in the state to bring me down.'],
+  ],
+  spoken: [
+    ['Office Audit — Dismissive', 'Take your time with the books, Detective—boredom is a terrible excuse to bother a busy man.'],
+    ['Courthouse Steps — Confident', 'You bring theories to court, Prosecutor; I bring reasonable doubt.'],
+    ['Motion Granted — Smug', 'Another case dismissed. Tell the state to send someone sharper next time.'],
+    ['Bribe Attempt — Cold', 'Everyone has a number, Detective. Tell me yours so we can both go home.'],
+    ['Bribe Rejected — Unfazed', "Keep your pride, then. It won't pay your mortgage when the city cuts your pension."],
+    ['Evidence Seized — Composed', 'Paper proves nothing without context, and context is what I get paid to invent.'],
+    ['Shredded Files Found — Mockery', 'Congratulations, you rescued my trash. Let me know if you find anything worth framing.'],
+    ['Hidden Drive Found — Calm', 'Good luck cracking military-grade encryption before my appeal hits the docket.'],
+    ['Offshore Trace — Defiant', "If my name isn't on the account, it's just a fairy tale with good math."],
+    ['Witness Flipped — Bitter', 'Funny how memory improves the moment the state threatens a prison sentence.'],
+    ['Wiretap Confronted — Cold', 'You recorded a lawyer talking about hypotheticals—good luck playing that for a judge.'],
+    ['Subpoena Served — Arrogant', 'Send a truck for the documents; my associates love watching the state waste overtime.'],
+    ['Bail Denied — Unbroken', "Keep me in a cell for the weekend; I'll still walk out cleaner than your star witness."],
+    ['Interrogation — Lean Forward', "You spent a year chasing my shadow, Detective, and you still don't have a confession."],
+    ['Interrogation — Psychological', 'Admit it—catching me is the only thing keeping you awake at night.'],
+    ['Interrogation — Silence', 'Ask whatever you want. My lawyer gets paid by the hour to watch you sweat.'],
+    ['Prosecutor Confrontation', "You want me in chains because I win the cases you're too rigid to fight."],
+    ['Prosecutor — Hallway', 'Careful, Counselor—ambition makes people sloppy when they stare at one target too long.'],
+    ['Indictment Hearing', "Forty counts? Sounds like you're throwing the whole library hoping one book hits."],
+    ['Asset Freeze — Defiant', 'Freeze my banks all you want; I keep enough liquidity in vaults to buy this courthouse.'],
+    ['Raid Scene — Hands Up', "Careful with the mahogany desk, officer—it costs more than your precinct's annual budget."],
+    ['Arrest Scene — Cuffs On', "Don't scratch the watch. I'll be wearing it again before your ink dries on the report."],
+    [
+      'Closing Statement — Defiant',
+      "You can lock the doors, Your Honor, but you can't convict a man for knowing the rules better than you.",
+    ],
+    ['Game Over — Final Line', 'Enjoy the headline today, Counselor. Tomorrow, another wolf takes my seat.'],
+  ],
+  det: [
+    [
+      'File Found — Double Ledger',
+      'Two sets of books, counselor—one for the tax bureau, and one that puts you away for twenty years.',
+    ],
+    ['File Found — Shredder Bin', 'You shredded the contracts, but forgot to empty the bin before we arrived.'],
+    ['File Found — False Wall', 'Hollowed-out law books behind a mahogany shelf—classic place to hide dirty ledgers.'],
+    ['File Found — Cloud Backup', 'Your IT guy wiped the local drive, counselor, not the automatic cloud backup.'],
+    ['File Found — Forged Signature', 'Every backdated deed still carries the exact slant of your wrist.'],
+    ['Evidence — Burner Phones', 'Six prepaid phones in your safe deposit box, and every call traces back to your desk.'],
+    ['Evidence — Offshore IP', 'Seven shell companies, four countries, and one IP address logging in from your study.'],
+    ['Evidence — Marked Cash', "We found your marked bills inside the star witness's mattress this morning."],
+    ['Evidence — Decoy Car', 'Nice trick with the decoy sedan, counselor, but we tagged your watch GPS three days ago.'],
+    ['Evidence — informant Tape', 'Your favorite clerk wore a wire to lunch yesterday—want to hear your own voice?'],
+    ['Heat 70% — Office Visit', 'Your alibi is watertight, counselor. Almost too watertight. Real life leaves stains.'],
+    ['Heat 85% — Warning', "Pack a bag—by sunrise your name won't be on a firm door, it'll be on a docket."],
+    ['Arrest — Bribe Failed', "Keep your cash. You couldn't afford what my integrity costs."],
+    ['Arrest — Cuffs On', "Game over, counselor. Let's see you talk your way out of steel handcuffs."],
+  ],
+  pro: [
+    ['File Found — Bank Subpoena', 'Your offshore bank honored our subpoena this morning; every transfer has your name on it.'],
+    ['File Found — Tax Return', 'You live like a billionaire on a modest tax return—explain that math to the jury.'],
+    ['File Found — Cufflink Drive', 'A thumb drive disguised as a cufflink—clever, until our lab decrypted every folder.'],
+    ['Evidence — Wiretap Audio', "That's your voice offering a witness fifty grand to forget his own name."],
+    ['Evidence — Forged Deeds', 'Three backdated deeds and a fake notary stamp—you were running a syndicate with a bar license.'],
+    ['Evidence — Black-Market Art', 'Unregistered bearer bonds and stolen paintings in your vault—Exhibit A through Z.'],
+    ['Evidence — Chain of Custody', 'Every file is sealed and initialed; these folders alone will bury you for thirty years.'],
+    ['Court — Motion Denied', 'Nice try with the technicality. Try arguing the actual facts next time.'],
+    ['Court — Bail Denied', 'No bail, no delays—for once, the clock belongs to the state.'],
+    ['Court — Indictment', 'Every loophole you ever crawled through just became an exhibit for the prosecution.'],
+    ['Verdict — Closing Line', 'The law is slow and patient, ladies and gentlemen—and today, it finally opens its eyes.'],
+    ['Verdict — Takedown', 'You spent years bending the law, counselor—now you get to live under it.'],
+  ],
+  hand: [
+    [
+      25,
+      "Revenue bureau just pulled your firm's filings from three years ago. They're sniffing around, Mr. President.",
+      'Let them dig. Everything on paper was scrubbed before they learned how to spell my name.',
+    ],
+    [
+      35,
+      'Someone ran a background check on your holding directors this morning. Watch your step, Mr. President.',
+      'Dissolve the shell entities by noon and shift the titles to the offshore trust.',
+    ],
+    [
+      45,
+      "Central compliance just flagged two of your wire transfers. They're trying to find you, Mr. President.",
+      'Freeze the secondary accounts and route the rest through the Manila holding group.',
+    ],
+    [
+      50,
+      "Unmarked sedan parked two blocks from your penthouse since midnight. They're hunting you, Mr. President.",
+      "Send my driver out the front gate in the decoy car. I'll take the service lift.",
+    ],
+    [
+      55,
+      "Detectives cornered your junior paralegal outside his apartment. They're closing in, Mr. President.",
+      'Pay his tuition, book him a flight out of the country, and tell him to lose his phone.',
+    ],
+    [
+      60,
+      "One of your runners took a plea deal an hour ago. They're building a map to you, Mr. President.",
+      'Cut his retainer, wipe his building access, and leak his own dirty records to the press.',
+    ],
+    [
+      65,
+      'Burn this line after reading—federal task force tapped your office switchboard, Mr. President.',
+      "Good. I'll call my partner in five minutes and feed them a fake trail to chase all week.",
+    ],
+    [
+      68,
+      "Cyber unit subpoenaed your encrypted cloud host ten minutes ago. They're coming for you, Mr. President.",
+      'Trigger the remote wipe and flood the server logs with junk packets.',
+    ],
+    [
+      72,
+      "Tactical unit just breached the dockside warehouse. They're trying to find you, Mr. President.",
+      'Tell me the hard drives were incinerated before they cut through the steel door.',
+    ],
+    [
+      75,
+      'Your Swiss liaison cracked under pressure. They have the ledger keys, Mr. President.',
+      'Move the liquid assets into cold crypto wallets before the markets open at dawn.',
+    ],
+    [
+      78,
+      'Star witness entered protective custody tonight. The prosecutor has him, Mr. President.',
+      "Find out which hotel they hid him in and remind him who pays his family's bills.",
+    ],
+    [
+      82,
+      'Customs agents are outside your private storage unit with bolt cutters. They found the trail, Mr. President.',
+      'Write off the paintings as a loss and burn the bills of sale immediately.',
+    ],
+    [
+      85,
+      'Private jet is fueled at the private hangar with clean passports. Say the word, Mr. President.',
+      "Cancel the flight. If I run now, I admit they beat me—and I'm not done in court.",
+    ],
+    [
+      88,
+      "Prosecutor just convened an emergency grand jury against you. It's happening fast, Mr. President.",
+      'Leak the jury list to our fixers and dig up dirt on every alternate.',
+    ],
+    [
+      90,
+      'Judge just signed a no-knock warrant for your residence. Get out now, Mr. President.',
+      'Too late to run. Tell my defense team to meet me at the precinct in twenty minutes.',
+    ],
+    [
+      94,
+      "SWAT vans just blocked both ends of your avenue. They've got you cornered, Mr. President.",
+      'Wipe the burner servers and go dark. Nobody takes the fall except me.',
+    ],
+    [
+      101,
+      'Say the word and we hit the transport van before you reach county jail, Mr. President.',
+      "Stand down. Keep the empire breathing—I'll beat them from inside the courtroom.",
+    ],
+    [
+      101,
+      'The guilty verdict just hit the headlines. What are your orders now, Mr. President?',
+      "Prepare the appeal, buy the warden, and tell the Prosecutor I'll see her next season.",
+    ],
+  ],
+};
+
+/* ===== investigators, the handler, a plotter who wants you gone, and the people you owe back ===== */
+const bub = (t, me) => bubbleHTML({ t, en: t, lang: 'en' }, me);
+const grown = () => age() >= 18;
+const probe = () => (X().probe = X().probe || { heat: 0, seen: 0, hand: 0 });
+function caseNames() {
+  const p = probe();
+  if (!p.det) {
+    const nm = C(S.loc).nm;
+    p.det = makeName(nm, 'm').full;
+    p.pro = makeName(nm, 'f').full;
+  }
+  return p;
+}
+function addHeat(n) {
+  const p = probe();
+  p.heat = clamp(p.heat + n);
+}
+function dirtySigns() {
+  const x = X(),
+    p = probe(),
+    crimes = (x.c || {}).crimes || 0;
+  let h = (crimes - (p.crimes || 0)) * 12;
+  p.crimes = crimes;
+  if ((S.dirty || 0) > 0) h += 8;
+  if (S.rep.und >= 30) h += 6;
+  if (x.tax === 'evade') h += 12;
+  if (x.tax === 'offshore') h += 3;
+  return h;
+}
+YEAR_HOOKS.push(a => {
+  if (a < 18 || inside()) return;
+  const p = probe(),
+    h = dirtySigns();
+  addHeat(h > 0 ? h : -6);
+  if (p.heat < p.seen) p.seen = p.heat;
+  if (p.heat >= 100) later('indict', 1, {});
+  else if (p.heat >= 10 && p.heat > p.seen) later('probeBeat', between(1, 10), {});
+});
+/* the next unheard popout at or below the current heat */
+const nextAt = (list, from, to) => {
+  const c = list.filter(l => l[0] > from && l[0] <= to);
+  return c.length ? c[c.length - 1] : null;
+};
+CQ.probeBeat = () => {
+  const p = caseNames();
+  if (inside() || p.heat < 10) return;
+  const th = nextAt(PSC.thought, p.seen, p.heat) || PSC.thought.filter(l => l[0] <= p.heat).pop(),
+    hd = nextAt(PSC.hand, p.hand, p.heat),
+    det = chance(0.5),
+    bark = pick(det ? PSC.det : PSC.pro),
+    say = fresh('pr_say', PSC.spoken);
+  p.seen = p.heat;
+  const face = `<p class="mut sm">Heat ${Math.round(p.heat)}%</p><div class="meter bad"><i style="width:${p.heat}%"></i></div>${th ? `<p><i>(${esc(th[1])})</i></p>` : ''}<div class="sm mut">${det ? 'Detective ' + esc(p.det) : 'Prosecutor ' + esc(p.pro)} · ${esc(bark[0])}</div>${bub(bark[1])}`;
+  if (hd) {
+    p.hand = hd[0];
+    return {
+      icon: '📟',
+      title: 'Burner phone',
+      body: `<div class="sm mut">HANDLER</div>${bub(hd[1])}`,
+      choices: [
+        {
+          t: 'Reply',
+          sub: hd[2],
+          do: () => {
+            addHeat(-between(4, 9));
+            S.dirty = Math.round((S.dirty || 0) * 0.9);
+            return bub(hd[2], 1) + '<p class="mut">The trail cools a little. It costs you some of the dirty money.</p>';
+          },
+        },
+        { t: 'Ignore the message', do: () => (addHeat(5), 'You put the phone face down. They keep digging.') },
+      ],
+    };
+  }
+  return {
+    icon: '🕵️',
+    title: 'They are looking at you',
+    body: face,
+    choices: [
+      { t: 'Answer back', sub: say[1], do: () => (addHeat(3), fx({ fame: 1 }), bub(say[1], 1)) },
+      {
+        t: 'Lie low this year',
+        sub: money(3000),
+        off: S.cash < 3000,
+        do: () => ((S.cash -= 3000), addHeat(-12), 'Quiet suits, quiet phone, quiet bank. It works.'),
+      },
+      { t: 'Say nothing', do: () => 'Silence is also an answer. They write it down.' },
+    ],
+  };
+};
+CQ.indict = () => {
+  const p = caseNames();
+  if (inside() || p.heat < 100 || S.pres) return;
+  const pro = fresh('pr_pro', PSC.pro),
+    court = PSC.court[0];
+  const finish = defence => {
+    const win = chance(clamp(defence + S.stats.I / 400, 0.05, 0.8));
+    p.heat = win ? 35 : 0;
+    p.seen = p.hand = 0;
+    if (win) {
+      fx({ fame: 6, pub: -4 });
+      publish(S.name + ' walks free after sensational trial', 'home', 'neutral');
+      return bub(fresh('pr_say', PSC.spoken)[1], 1) + '<p class="good">Not guilty. This time.</p>';
+    }
+    const mo = between(24, 96);
+    addFoe(p.pro, 'put you in prison');
+    addFoe(p.det, 'built the case against you');
+    publish(S.name + ' convicted and led away', 'home', 'bad');
+    return (
+      `<p><i>(${esc(PSC.court[1][1])})</i></p>` +
+      bub(PSC.pro[PSC.pro.length - 1][1]) +
+      jail(mo) +
+      `<p><i>(${esc(PSC.court[3][1])})</i></p>`
+    );
+  };
+  return {
+    icon: '⚖️',
+    title: 'Indictment',
+    body: `<p><i>(${esc(court[1])})</i></p><div class="sm mut">Prosecutor ${esc(p.pro)}</div>${bub(pro[1])}`,
+    choices: [
+      {
+        t: 'Best defence money buys',
+        sub: money(100000),
+        off: S.cash < 100000,
+        big: 1,
+        do: () => ((S.cash -= 100000), finish(0.6)),
+      },
+      { t: 'Defend yourself', sub: 'your Intellect decides', big: 1, do: () => finish(0.2) },
+    ],
+  };
+};
+
+/* ---- the plotter ---- */
+const VILLAIN = L(`God damn it! This is not over yet, you corrupted tyrant!
+You think that crown of yours is screwed on? I brought a screwdriver!
+I will be back, and I will bring a better speech!
+Laugh now, your highness of parking tickets!
+You looked DOWN on me? From THAT height?
+My mother said you were trouble. My mother is never right, until today!
+I spent three years on this plan. THREE. I have a binder!
+Curse you and your reasonably priced lawyers!
+The people will hear of this! Two of them. Possibly three.
+You haven't won. You've only delayed my magnificent entrance.
+I had you! I had you right there! The printer jammed!
+Enjoy your throne of paperwork, you fraud!
+One day your own shadow will file against you!
+I am not crying. This is the rage leaking out.
+You fiend! You absolute velvet-gloved fiend!
+Kneel? I will sooner kiss a tax auditor!
+Your reign ends the day I find my other shoe!
+I know what you did in the spring of that year! ...Which year was it?
+You bought the judge, the jury and the good chairs!
+History will call you a villain. I will write that history. In pen!
+Smirk all you like. Smirks age badly!
+I have friends in low places, and they are VERY low!
+You call me trash? Trash that will haunt your recycling!
+I'll burn your name off every door in this city!
+This is why nobody invites you to anything!
+You tyrant! You peacock! You... notary!
+Every king has a last morning. Set your alarm!
+I will sell my house to ruin yours!
+You may have the law, but I have spite, and spite never sleeps!
+Do you know how long I practised in the mirror for this?
+The mirror agreed with me!
+Fine! FINE! But my cousin is coming, and he's worse!
+You cannot silence a man who never knew when to shut up!
+I curse your coffee to be lukewarm forever!
+You'll see me again. In court, in the papers, in your dreams!
+I trusted you once. That was a Tuesday. Never again!
+All that power and still no heart. Disgusting.
+You think fear is loyalty? Ask your own guards!
+Strike me down and three interns rise in my place!
+I'm not finished! I haven't even done my gesture!
+You'll regret leaving me breathing!
+May every one of your pens run dry!
+I saw the real you. It was smaller than the statue!
+The city was mine before you learned to spell it!
+Keep your mercy. It smells like cheap cologne!
+Today you win. Tomorrow I learn accounting!
+You monster. You calm, well-dressed monster.
+I rehearsed losing too. It went better than this!
+Remember my face. No, the other side, it's better.
+This isn't surrender. I'm relocating my revenge!`);
+const LOOKDOWN = L(`I looked down on him and realised he's trash.
+I looked at him the way you look at a receipt you don't need.
+So this is the great threat. I've had worse headaches.
+I studied his shoes and knew the whole story.
+He wanted a war. He brought a folding chair.
+I didn't even stand up. He wasn't worth the knees.`);
+function plotter() {
+  return X().plot;
+}
+YEAR_HOOKS.push(a => {
+  const x = X();
+  if (a < 20 || x.plot || inside() || !(S.pres || S.fame >= 20 || tl() > 0) || !chance(0.3)) return;
+  x.plot = { name: makeName(C(S.loc).nm, 'm').full, power: between(20, 45), known: 0, lk: lookRandom('m') };
+});
+YEAR_HOOKS.push(() => {
+  const p = plotter();
+  if (!p) return;
+  p.power += between(8, 20);
+  if (p.power < 100) return later('omen', between(1, 8), {});
+  const loss = Math.round(Math.max(0, S.cash) * 0.4);
+  S.cash -= loss;
+  fx({ pub: -18, pol: -12, hap: -10 });
+  publish(p.name + ' brings down ' + S.name + ' in a public scandal', 'home', 'bad');
+  logAdd(p.name + ' struck. You lost ' + money(loss) + ' and much of your name.', 'b');
+  addFoe(p.name, 'ruined your name');
+  delete X().plot;
+});
+CQ.omen = () => {
+  const p = plotter();
+  if (!p || inside()) return;
+  p.known = 1;
+  const face = avatarHTML({ look: p.lk, age: 44, g: 'm' }, 80);
+  return {
+    icon: '👁️',
+    title: 'You sense someone moving against you',
+    body: `<div class="c">${face}</div><p>${esc(p.name)} has been asking about your money, your friends and your sleep.</p><p class="mut sm">Their plot: ${Math.min(99, p.power)}% ready.</p>`,
+    choices: [
+      {
+        t: 'Look down on him',
+        big: 1,
+        do: () => {
+          p.power = Math.max(5, p.power - between(15, 35));
+          fx({ P: 2, fame: 1 });
+          return bub(fresh('v_me', LOOKDOWN), 1) + bub(fresh('v_him', VILLAIN));
+        },
+      },
+      {
+        t: 'Crush him with money',
+        sub: money(50000),
+        off: S.cash < 50000,
+        big: 1,
+        do: () => {
+          S.cash -= 50000;
+          delete X().plot;
+          fx({ und: 4, pol: 2 });
+          return bub(fresh('v_him', VILLAIN)) + '<p class="good">His backers vanish. He is finished.</p>';
+        },
+      },
+      { t: 'Watch and wait', do: () => 'You let him think you have not noticed.' },
+    ],
+  };
+};
+
+/* ---- grudges: track down whoever did you dirty ---- */
+const foes = () => (X().foes = X().foes || []);
+function addFoe(name, why) {
+  if (!foes().some(f => f.name === name)) foes().push({ id: S.uid++, name, why, found: 0, done: '' });
+}
+const PAYBACK = [
+  ['shout', 'Tell them exactly what you think', 0],
+  ['expose', 'Leak their secrets to the press', 2000],
+  ['drain', 'Ruin them financially', 10000],
+  ['frame', 'Frame them', 20000],
+  ['beat', 'Send people to rough them up', 8000],
+  ['vanish', 'Make them disappear', 75000],
+];
+function grudgeSheet(note) {
+  const l = foes();
+  sheet(
+    `<h2>🗡️ Grudges</h2>${note || ''}${
+      l
+        .map(
+          f =>
+            `<div class="card"><b>${esc(f.name)}</b><div class="sm mut">${esc(f.why)}</div>${f.done ? `<div class="sm good">${esc(f.done)}</div>` : !f.found ? btn('hunt', f.id, 'Track them down', money(2000) + ' · 1 AP') : PAYBACK.map(p => btn('payback', f.id + '|' + p[0], p[1], p[2] ? money(p[2]) : '', p[0] === 'vanish' ? 'warn' : '')).join('')}</div>`,
+        )
+        .join('') || '<p class="mut">Nobody has crossed you. Yet.</p>'
+    }${btn('closeSheet', '', 'Close')}`,
+  );
+}
+ACT.grudges = () => grudgeSheet();
+ACT.hunt = id => {
+  const f = foes().find(f => f.id === +id);
+  if (!f || f.found || !grown() || inside()) return;
+  if (S.ap < 1) return toast('No AP left this year');
+  if (!pay(2000)) return;
+  S.ap--;
+  f.found = chance(clamp(0.45 + S.rep.und / 200 + S.stats.L / 500, 0.3, 0.9)) ? 1 : 0;
+  save();
+  grudgeSheet(f.found ? `<p class="good">Found ${esc(f.name)}.</p>` : '<p class="bad">The trail goes cold. Try again.</p>');
+};
+ACT.payback = v => {
+  const [id, k] = v.split('|'),
+    f = foes().find(f => f.id === +id),
+    p = PAYBACK.find(p => p[0] === k);
+  if (!f || !f.found || f.done || !p || !grown() || inside() || (p[2] && !pay(p[2]))) return;
+  let m;
+  if (k === 'shout') {
+    m = bub('You did me dirty. I want you to remember my face.', 1) + bub(fresh('v_him', VILLAIN));
+    fx({ hap: 3 });
+  } else if (k === 'expose') {
+    publish(f.name + ' exposed: secrets all over the front page', 'home', 'neutral');
+    fx({ pub: 2, hap: 6 });
+    m = '<p>By morning everyone knows. They move towns.</p>';
+  } else if (k === 'drain') {
+    fx({ und: 4, m: -6, hap: 6 });
+    m = '<p>Accounts frozen, loans called in, car gone.</p>';
+  } else if (k === 'frame') {
+    fx({ und: 8, m: -14, hap: 4 });
+    addHeat(18);
+    m = '<p>The police find exactly what you left for them.</p>';
+  } else if (k === 'beat') {
+    fx({ und: 8, m: -12 });
+    addHeat(14);
+    m = bub('Please! Tell your boss I get the message!') + '<p>It is done. You do not feel as good as you expected.</p>';
+  } else {
+    fx({ und: 16, m: -35, hap: -6 });
+    addHeat(35);
+    S.flags.kills = (S.flags.kills || 0) + 1;
+    m = '<p>Nobody ever finds them. Somebody will ask, though.</p>';
+  }
+  f.done = p[1] + ': done.';
+  logAdd('You settled a score with ' + f.name + '.', 'w');
+  save();
+  grudgeSheet(m);
+};
+
 /* ===== anything you cannot take back asks first ===== */
 function askFirst(name, msg) {
   const run = ACT[name];
@@ -12618,6 +13128,7 @@ askFirst('mkTrade', side => {
     : '';
 });
 askFirst('mkAll', () => 'Sell every share and coin and move it all to your wallet? Open orders are cancelled.');
+askFirst('payback', v => (/frame|beat|vanish|drain/.test(v) ? 'There is no taking this back. Go through with it?' : ''));
 
 
 

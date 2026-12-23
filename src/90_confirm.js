@@ -42,3 +42,4 @@ askFirst('mkTrade', side => {
     : '';
 });
 askFirst('mkAll', () => 'Sell every share and coin and move it all to your wallet? Open orders are cancelled.');
+askFirst('payback', v => (/frame|beat|vanish|drain/.test(v) ? 'There is no taking this back. Go through with it?' : ''));

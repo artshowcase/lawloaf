@@ -151,3 +151,5 @@ h3.grp{margin:14px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:
 .bub.me{background:var(--acc2);color:#fff;border-color:transparent;border-right:5px solid var(--gold);border-bottom-right-radius:4px}
 .bub.me::before{content:'You';display:block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.75}
 :root[data-theme=dark] .bub.me{color:#10202b}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .bub.me{color:#10202b}}
+
+.who{display:flex;gap:10px;align-items:center;text-align:left}.who span{flex:1;min-width:0}.who .av{flex:none}.story b{display:block;margin-bottom:4px}

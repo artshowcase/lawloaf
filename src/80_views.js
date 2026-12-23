@@ -206,6 +206,7 @@ VIEW.life = el => {
     pr = S.pres;
   el.innerHTML = `${warnHTML()}<div class="card"><h3>${pr ? (S.flags.emperor ? 'Emperor of ' : 'President of ') + esc(S.loc) : esc(stageName(a))}</h3>${meter(S.stats.H, 'Health', S.stats.H < 35 ? 'bad' : '')}${meter(S.hap, 'Happiness')}${meter((S.m + 100) / 2, 'Morality · ' + Math.round(S.m), S.m < -20 ? 'bad' : S.m > 30 ? 'good' : '')}${S.fame >= 1 ? meter(S.fame, 'Fame · ' + Math.round(S.fame)) : ''}${S.dirty ? `<div class="sm warn">Dirty cash ${money(S.dirty)}</div>` : ''}</div>
   <div class="card"><h3>On your mind</h3><i>${esc(S.t ? mindNow() : S.thoughts[0] || 'Big shapes. Warm voice.')}</i></div>
+  ${inside() ? '' : crowdCard()}
   ${goalHTML()}
   ${!pr && RECAP ? `<div class="card recap"><h3>Age ${RECAP.a}</h3><div>${chips(RECAP.bag) || '<span class="mut sm">A quiet year.</span>'}</div>${RECAP.lines.map(l => `<p class="${l.c}">${esc(l.x)}</p>`).join('')}</div>` : ''}
   ${btn('ageUp', '', pr ? 'Next month ▶' : 'Age up ▶', pr ? dateStr() : 'Year ' + (year() + 1), 'pri')}
@@ -316,9 +317,9 @@ VIEW.world = el => {
   el.innerHTML = `<div class="tv"><b>📺 NEWS</b>${
     S.news
       .slice(0, 3)
-      .map(n => `<div style="margin-top:6px">${esc(spin(n, 'indep'))}</div>`)
+      .map(n => `<div style="margin-top:6px">${esc(String(n.h).replace('{S}', S.name))}</div>`)
       .join('') || '<div class="mut">A quiet news day.</div>'
-  }${btn('tv', '', 'Open TV', 'Three channels, three spins')}</div>
+  }${btn('tv', '', 'Open TV', 'Home, world and market reporters')}</div>
   <div class="card"><h3>${flag(c.iso)} ${esc(c.n)}</h3><div class="sm mut">${GOVLABEL(c)} · ${GDPT[c.gdp]} · ${MILT[c.mil]}</div>${meter(100 - c.corr, 'Clean government')}${meter(profile(c.n).press, 'Press freedom')}</div>${mapHTML()}`;
   setTimeout(mapBind, 0);
 };

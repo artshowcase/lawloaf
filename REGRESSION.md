@@ -50,3 +50,4 @@
 | Loading: hair stored as WebP, one web font, offline cache on github.io | present |
 | Splitting the game into separately loaded files | not done: single file, so it works as a claude.ai artifact |
 | Dating filter (women, men, everyone); GitHub rebuilds the hosted page when sources change | present |
+| No parroting: each action has its own exchange; outraged card with Kill, Ignore, Fuck (adults only); Vi | present |

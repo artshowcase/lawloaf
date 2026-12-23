@@ -72,6 +72,13 @@ await t('children never get the swearing pool',()=>{S.t=10*12;const n=mkNpc({age
 await t('good looks are rare and harder to match',()=>{let hi=0;for(let i=0;i<4000;i++)if(rollLooks()>=70)hi++;S.looks=50;return hi<700&&hi>300&&matchOdds(20)>matchOdds(60)&&matchOdds(60)>matchOdds(95)});
 await t('swiping left skips, swiping right opens a chat',()=>{S.ap=3;S.flags.deck=null;ACT.lvSwipe();const c=document.querySelectorAll('#sheetRoot [data-a=swipe]').length;ACT.swipe('0');const left=deck().left;let ok=false;for(let i=0;i<9&&!ok;i++){deck().card.looks=8;ACT.swipe('1');ok=!!document.querySelector('#sheetRoot [data-a=bx]')}ACT.closeSheet();return c===2&&left===9&&ok});
 await t('the dating filter shows only who was asked for and costs the swapped card',()=>{S.ap=3;S.flags.deck=null;ACT.lvSwipe();const d=deck();d.card.g='m';ACT.want('f');let ok=d.card.g==='f'&&d.left===9;for(let i=0;i<8;i++){ACT.swipe('0');ok=ok&&d.card.g==='f'}ACT.closeSheet();return ok});
+await clr();
+await t('nobody parrots you back',()=>{S.t=30*12;S.flags.xs={};for(const k in X_TALK)for(const g of Object.values(X_TALK[k]))for(const [a,b] of g)if(a===b)return false;return Object.keys(INTER).every(k=>X_TALK[k])});
+await t('an insult brings up the outraged card with the three choices',()=>{S.t=30*12;const n=mkNpc({age:30,cat:'friend'});ACT.chat(n.id);ACT.inter(n.id+'|insult');const s=$('#sheetRoot').innerText,ok=/felt outraged/i.test(s)&&/Kill/.test(s)&&/Ignore/.test(s)&&/Fuck (him|her)/.test(s);ACT.sc(1);return ok});
+await clr();
+await t('a minor never gets the adult choices',()=>{S.t=30*12;const n=mkNpc({age:15,cat:'contact'});const c=outScene(n).choices.map(x=>x.t).join();return c==='Ignore,Yell back'&&hookUp(n)===''&&killNpc(n)===''&&n.alive});
+await t('killing removes them and counts as a crime',()=>{const n=mkNpc({age:30,cat:'contact'}),before=cnt().crimes||0;for(let i=0;i<60&&n.alive;i++){S.flags.inside=0;killNpc(n)}S.flags.inside=0;return !n.alive&&cnt().crimes===before+1});
+await t('Vi shows up with the drawn portrait',()=>{S.t=30*12;S.flags.inside=0;const sc=CQ.vi();return /Vi felt outraged/.test(sc.body)&&sc.body.includes('atl-vi')});
 await t('a robbery gets a reaction',()=>{S.t=30*12;mkNpc({age:30,cat:'friend'});reactCheck();X().heists=(X().heists||0)+1;reactCheck();return !!document.querySelector('.toast.shout')});
 await t('broken save is backed up and reported',()=>{lsSet(KEY(),'{broken');return loadSave()===null&&lsGet(KEY()+'_bak')==='{broken'&&!!SAVEERR});
 console.log(fails.length?'FAIL\n- '+fails.join('\n- '):'PASS',errs.length?errs:'');await b.close();process.exit(fails.length||errs.length?1:0)})();

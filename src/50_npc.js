@@ -274,7 +274,8 @@ ACT.chat = id => {
   /* from six up people hold a real conversation; babies keep the simple lines */
   if (age() >= 6 && n.age >= 6) {
     n.bxk = n.said === S.t ? null : n.bxk || pickBanter(banterPool(n));
-    chatSheet(n, n.bxk ? [npcLine(n, bxSay(n.bxk))] : [], '', false);
+    const hello = n.bxk && n.lang[0] !== 'en' && fluent(n.lang[0]) < 85 ? [bubbleHTML(speak(n, 'greet'))] : [];
+    chatSheet(n, n.bxk ? [...hello, npcLine(n, bxSay(n.bxk))] : [], '', false);
     if (n.bxk) $('#sheetRoot .grid').insertAdjacentHTML('beforebegin', banterBtns(n));
     return;
   }
@@ -305,32 +306,29 @@ ACT.inter = p => {
   if (x.ap) S.ap -= x.ap;
   if (x.cash) S.cash -= x.cash;
   if (x.dirty) S.dirty += 0;
-  const babble = { cry: 'Waaah!', hug: '*reaches up*', play: 'Goo!' }[k];
-  const mine =
-    age() < 3 && babble
-      ? { t: babble, en: babble, lang: 'en' }
-      : speak(
-          Object.assign({}, S, {
-            lang: [Object.keys(S.lang).sort((a, b) => S.lang[b] - S.lang[a])[0]],
-            dial: 'neutral',
-            mood: 0,
-          }),
-          x.say,
-        );
   const ok = chance(clamp(x.p(n), 0.02, 0.98));
   let r = (ok ? x.ok : x.no)(n) || '';
   r += ripple(n, k, ok);
   n.mood = moodOf(n);
+  /* a minor never answers the adult actions in kind */
   const said = safeI(n, ok ? x.sayOk : x.sayNo),
-    reply = speak(n, said);
+    [mine, theirs] = exchange(n, k, said === 'refuse' ? false : ok);
   if (said === 'curse' || said === 'insult') {
     const sw = (cnt().swore = cnt().swore || []);
     if (!sw.includes(n.id)) sw.push(n.id);
   }
   logAdd(`${x.l} → ${n.name}: ${ok ? 'it worked' : 'it did not'}.`, ok ? 'g' : 'b');
   save();
-  chatSheet(n, [{ me: 1, sp: mine }, reply], (ok ? '' : '⚠️ ') + r);
   render0();
+  const furious = age() >= 6 && (k === 'insult' || (!ok && ['threat', 'flirt', 'joke'].includes(k) && chance(0.6)));
+  if (furious) {
+    const sc = outScene(n, theirs);
+    sc.body =
+      npcLine(n, mine, true) + sc.body + ((ok ? '' : '⚠️ ') + r ? `<div class="card sm">${(ok ? '' : '⚠️ ') + r}</div>` : '');
+    closeSheet();
+    return queueScene(sc);
+  }
+  chatSheet(n, [npcLine(n, mine, true), npcLine(n, theirs)], (ok ? '' : '⚠️ ') + r);
 };
 function render0() {
   const t = $('.top');

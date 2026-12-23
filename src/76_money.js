@@ -95,7 +95,7 @@ const THGEN = [
 ];
 CARDS.push(() => {
   const c = C(S.loc);
-  return ` ${age() >= 16 ? `<div class="card"><h3>Money and real life</h3><div class="sm mut">Market, bank, assets, love, health and court.</div>${btn('hub', 'market', 'Open', wealthTier() !== '—' ? wealthTier() : '')}</div>` : ''}
+  return ` ${age() >= 16 ? `<div class="card"><h3>Money and real life</h3><div class="sm mut">Market, bank, assets, health and court.</div>${btn('hub', 'market', 'Open', wealthTier() !== '—' ? wealthTier() : '')}</div>` : ''}
  <div class="card"><h3>Life extras</h3>${['experiment', 'readbook', 'writebook', 'insider']
    .map(i => ACTIONS[i])
    .filter(a => a && (!a.when || a.when()))

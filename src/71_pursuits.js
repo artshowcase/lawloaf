@@ -529,7 +529,10 @@ function casinoSheet(msg) {
           return (
             btn('casinoBet', 'card|' + bet, 'Cards: bet ' + money(bet), 'near even odds') +
             btn('casinoBet', 'red|' + bet, 'Roulette red: bet ' + money(bet), 'pays 2x') +
-            btn('casinoBet', 'num|' + bet, 'Roulette number: bet ' + money(bet), 'pays 36x')
+            btn('casinoBet', 'num|' + bet, 'Roulette number: bet ' + money(bet), 'pays 36x') +
+            btn('casinoBet', 'slot|' + bet, 'Slots: pull for ' + money(bet), '3 match pays 10x, 2 match pays 1.5x') +
+            btn('casinoBet', 'dice|' + bet, 'Dice over 7: bet ' + money(bet), 'pays 2.3x') +
+            btn('casinoBet', 'horse|' + bet, 'Horse race: bet ' + money(bet), 'long shot, pays 6x')
           );
         })()
   }`);
@@ -545,14 +548,30 @@ ACT.casinoBet = p => {
     c = X().casino,
     bet = +b;
   if (!c || c.y !== age() || age() < 18 || c.lim + c.net < bet || !pay(bet)) return casinoSheet('Not enough cash.');
-  const [odds, mult] =
-      g === 'num' ? [1 / 37, 36] : g === 'red' ? [18 / 37, 2] : [clamp(0.46 + (S.stats.I - 50) / 1000, 0.4, 0.49), 2],
-    win = chance(odds);
+  let odds,
+    mult,
+    show = '';
+  if (g === 'slot') {
+    const r = [0, 1, 2].map(() => pick(['🍒', '🍋', '🔔', '⭐', '7️⃣', '🍇']));
+    const same = new Set(r).size;
+    [odds, mult] = [same < 3 ? 1 : 0, same === 1 ? 10 : 1.5];
+    show = r.join(' ') + ' · ';
+  } else if (g === 'dice') {
+    const d = between(1, 6) + between(1, 6);
+    [odds, mult] = [d > 7 ? 1 : 0, 2.3];
+    show = 'You roll ' + d + ' · ';
+  } else if (g === 'horse') {
+    [odds, mult] = [0.15, 6];
+    show = pick(['Thunder Biscuit', 'Lazy Legend', 'Court Summons', 'Auntie Fury']) + ' · ';
+  } else
+    [odds, mult] =
+      g === 'num' ? [1 / 37, 36] : g === 'red' ? [18 / 37, 2] : [clamp(0.46 + (S.stats.I - 50) / 1000, 0.4, 0.49), 2];
+  const win = chance(odds);
   if (win) S.cash += bet * mult;
   c.net += win ? bet * (mult - 1) : -bet;
   save();
   render();
-  casinoSheet(win ? 'You win ' + money(bet * (mult - 1)) + '.' : 'The house takes it.');
+  casinoSheet(show + (win ? 'You win ' + money(bet * (mult - 1)) + '.' : 'The house takes it.'));
 };
 
 /* ---- life inside ---- */

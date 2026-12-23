@@ -9,7 +9,7 @@ ACT.admOpen = () =>
  ]
    .map(([v, l]) => btn('admWealth', v, l))
    .join('')}${btn('admDebt', '', 'Clear debt')}${btn('admCash', '', '+$1M cash')}</div>
- <h3>Self</h3><div class="grid">${btn('admStat', '', 'All stats 90')}${btn('admFame', '', 'Fame +30')}${btn('admAge', '', 'Age +1')}${btn('admAP', '', 'AP 9')}${btn('admHeal', '', 'Full health')}</div>
+ <h3>Self</h3><div class="grid">${btn('admStat', '', 'All stats 90')}${btn('admFame', '', 'Fame +30')}${btn('admAge', '', 'Age +1')}${btn('admAP', '', 'AP 9')}${btn('admHeal', '', 'Full health')}${btn('admTax', '', 'Tax evasion: ' + (X().tax === 'evade' ? 'ON' : 'off'))}${btn('admHeat', '', 'Heat +30')}</div>
  <h3>People</h3><div class="grid">${btn('admTier', '1', 'Spawn millionaire')}${btn('admTier', '2', 'Spawn billionaire')}${btn('admTier', '3', 'Spawn trillionaire')}${btn('admJail', '', 'Jail a random NPC')}${btn('admBuzz', '', 'Run 6 months of gossip')}${btn('admBeg', '', 'Force: beg')}${btn('admGala', '', 'Force: gala')}${btn('admOver', '', 'Force: overheard')}</div>
  <h3>World</h3><div class="grid">${btn('admWar', '', 'Declare war (random)')}${btn('admNews', '', 'Open news')}${btn('admRoster', '', 'Prison roster')}</div>
  <h3>Save</h3><div class="grid">${btn('admExport', '', 'Copy save JSON')}${btn('admWipe', '', 'Wipe this account')}</div>`);
@@ -49,6 +49,13 @@ ACT.admAP = adm(() => {
 ACT.admHeal = adm(() => {
   S.stats.H = 100;
   S.flags.ill = 0;
+});
+ACT.admTax = adm(() => {
+  X().tax = X().tax === 'evade' ? 'honest' : 'evade';
+});
+ACT.admHeat = adm(() => {
+  addHeat(30);
+  later('probeBeat', 1, {});
 });
 ACT.admTier = t => adm(() => spawnTier(+t))();
 ACT.admJail = adm(() => {

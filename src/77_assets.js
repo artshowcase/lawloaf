@@ -394,7 +394,7 @@ function vaultHTML() {
     .sort((a, b) => b[0].v - a[0].v)
     .map(
       ([e, i]) =>
-        `<div class="rowx own"><span>${itemSpr(e, 56)}</span><span style="flex:1;margin-left:8px"><b>${esc(itemName(e))}</b><br><small class="mut">${e.yr} · paid ${money(e.paid)} · now <span class="${e.v >= e.paid ? 'good' : 'bad'}">${money(e.v)} (${e.v >= e.paid ? '+' : '-'}${money(Math.abs(e.v - e.paid))})</span>${e.k === 's' && incomeOf(e) ? ' · ' + money(incomeOf(e)) + '/yr' : ''}${e.k === 'a' ? ` · ${RARS[e.r][0]}` : ''}</small></span>${e.k === 'a' ? btn('fence', i + '', 'Fence') : btn('sellInv', i + '', 'Sell')}${e.k === 's' && RE.includes(AL[e.i][0]) ? btn('rentToggle', i + '', e.rent === 0 ? 'Rent out' : 'Stop rent') : ''}${workBtns(e, i)}</div>`,
+        `<div class="rowx own"><span>${itemSpr(e, 56)}</span><span style="flex:1;margin-left:8px"><b>${esc(itemName(e))}</b><br><small class="mut">${e.yr} · paid ${money(e.paid)} · now <span class="${e.v >= e.paid ? 'good' : 'bad'}">${money(e.v)} (${e.v >= e.paid ? '+' : '-'}${money(Math.abs(e.v - e.paid))})</span>${e.k === 's' && incomeOf(e) ? ' · ' + money(incomeOf(e)) + '/yr' : ''}${e.k === 'a' ? ` · ${RARS[e.r][0]}` : ''}</small></span>${e.k === 'a' ? btn('fence', i + '', 'Fence') : btn('sellInv', i + '', 'Sell')}${isIsle(e) ? btn('isle', assetId(e), 'Island plans') : usesOf(e).length ? btn('uses', assetId(e), 'Use') : ''}${e.k === 's' && RE.includes(AL[e.i][0]) ? btn('rentToggle', i + '', e.rent === 0 ? 'Rent out' : 'Stop rent') : ''}${workBtns(e, i)}</div>`,
     )
     .join('');
   const nw = [

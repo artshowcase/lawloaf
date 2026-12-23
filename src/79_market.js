@@ -486,6 +486,7 @@ HUBV.market = () => {
       tabs +
       sumCard() +
       btn('mkAll', '', '💵 Sell everything and cash out', money(mkEq()) + ' in the account', 'pri') +
+      investorCard() +
       `<div class="card"><h3>Account value</h3>${spark(m.eq)}<div class="rowx"><span>Realized profit</span><b class="${m.rp >= 0 ? 'good' : 'bad'}">${money(m.rp)}</b></div><div class="rowx"><span>Yearly interest on cash</span><b>${money(Math.max(0, m.acct) * 0.02)}</b></div><div class="rowx"><span>Margin account</span>${btn('mkLev', '', m.lev > 1 ? 'On (up to 3x). Turn off' : 'Off. Turn on (3x)')}</div></div><div class="card"><h3>Holdings</h3>${
         h
           .map(k => {

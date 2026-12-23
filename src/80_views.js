@@ -206,7 +206,7 @@ VIEW.life = el => {
     pr = S.pres;
   el.innerHTML = `${warnHTML()}<div class="card"><h3>${pr ? (S.flags.emperor ? 'Emperor of ' : 'President of ') + esc(S.loc) : esc(stageName(a))}</h3>${meter(S.stats.H, 'Health', S.stats.H < 35 ? 'bad' : '')}${meter(S.hap, 'Happiness')}${meter((S.m + 100) / 2, 'Morality · ' + Math.round(S.m), S.m < -20 ? 'bad' : S.m > 30 ? 'good' : '')}${S.fame >= 1 ? meter(S.fame, 'Fame · ' + Math.round(S.fame)) : ''}${S.dirty ? `<div class="sm warn">Dirty cash ${money(S.dirty)}</div>` : ''}</div>
   <div class="card"><h3>On your mind</h3><i>${esc(S.t ? mindNow() : S.thoughts[0] || 'Big shapes. Warm voice.')}</i></div>
-  ${inside() ? '' : crowdCard()}
+  ${inside() ? '' : (a >= 8 ? btn('phone', '', '📱 Phone', 'social, dating, news, grudges') : '') + crowdCard()}
   ${goalHTML()}
   ${!pr && RECAP ? `<div class="card recap"><h3>Age ${RECAP.a}</h3><div>${chips(RECAP.bag) || '<span class="mut sm">A quiet year.</span>'}</div>${RECAP.lines.map(l => `<p class="${l.c}">${esc(l.x)}</p>`).join('')}</div>` : ''}
   ${btn('ageUp', '', pr ? 'Next month ▶' : 'Age up ▶', pr ? dateStr() : 'Year ' + (year() + 1), 'pri')}
@@ -235,7 +235,7 @@ VIEW.work = el => {
   if (pr) {
     const c = pr.c;
     h +=
-      btn('hub', 'market', '💼 Wealth, pets and life', 'Market, bank, assets, love, health') +
+      btn('hub', 'market', '💼 Wealth, pets and life', 'Market, bank, assets, health') +
       `<div class="card"><h3>State of the nation</h3>${meter(pr.app, 'Approval', RAT(pr.app))}${[
         ['growth', 'Economy'],
         ['unemp', 'Unemployment', 1],
@@ -320,12 +320,17 @@ VIEW.world = el => {
       .map(n => `<div style="margin-top:6px">${esc(String(n.h).replace('{S}', S.name))}</div>`)
       .join('') || '<div class="mut">A quiet news day.</div>'
   }${btn('tv', '', 'Open TV', 'Home, world and market reporters')}</div>
-  <div class="card"><h3>${flag(c.iso)} ${esc(c.n)}</h3><div class="sm mut">${GOVLABEL(c)} · ${GDPT[c.gdp]} · ${MILT[c.mil]}</div>${meter(100 - c.corr, 'Clean government')}${meter(profile(c.n).press, 'Press freedom')}</div>${mapHTML()}`;
+  <div class="card"><h3>${flag(c.iso)} ${esc(c.n)}</h3><div class="sm mut">${GOVLABEL(c)} · ${GDPT[c.gdp]} · ${MILT[c.mil]}</div>${meter(100 - c.corr, 'Clean government')}${meter(profile(c.n).press, 'Press freedom')}</div>${(
+    X().inv || []
+  )
+    .filter(isIsle)
+    .map(e => btn('isle', assetId(e), '🏝️ ' + AL[e.i][1], 'your island · purple on the map'))
+    .join('')}${mapHTML()}`;
   setTimeout(mapBind, 0);
 };
 /* ---- me ---- */
 VIEW.me = el => {
-  el.innerHTML = `<div class="card c">${avatarHTML(S, 120)}<h2 style="margin:6px 0 0">${esc(S.name)}</h2><div class="mut sm">Looks ${S.looks}/100 · ${LOOKLBL(S.looks)} · born in ${esc(S.country)}</div></div>
+  el.innerHTML = `<div class="card c">${avatarHTML(S, 120)}<h2 style="margin:6px 0 0">${esc(S.name)}</h2><div class="mut sm">Looks ${S.looks}/100 · ${LOOKLBL(S.looks)} · born in ${esc(S.country)}</div>${S.flags.kills ? `<div class="sm bad">☠️ People killed because of you: ${S.flags.kills.toLocaleString()}</div>` : ''}</div>
   <div class="card"><h3>Talents</h3>${STATS.map(([k, n]) => meter(S.stats[k], n)).join('')}</div>
   ${achHTML()}<div class="card"><h3>Reputation</h3>${Object.entries(RKEYS)
     .map(([k, n]) => meter(S.rep[k], n))

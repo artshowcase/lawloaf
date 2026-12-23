@@ -242,7 +242,7 @@ const PUR = [
     35,
     90,
     90000,
-    ['Magistrate', 'District judge', 'Appeals judge', 'Supreme court'],
+    ['Magistrate', 'District judge', 'Appeals judge', 'Supreme court', 'Chief Justice'],
     [
       'An envelope on your desk.|Report it:P|Return it quietly:C|Weigh the case first:I',
       'The crowd wants blood.|Apply the law:I|Show mercy:C|Hold firm:S',
@@ -311,7 +311,9 @@ function purEnd(id, win) {
       return `<div>You crash. Health -${h}.</div>`;
     }
   }
+  if (id === 'trial') verdictOn(win);
   if (id === 'gang') {
+    crime();
     fx({ und: win ? 6 : 2, m: -4 });
     if (chance(win ? 0.04 : 0.18)) return jail(between(12, 48));
   }
@@ -421,6 +423,8 @@ Object.assign(SK, {
       const i = R(50),
         r = artRar(i);
       addInv({ k: 'a', i, r, paid: 0, v: RARS[r][2], yr: year(), ap: RARS[r][4][0] });
+      crime();
+      if (!chain().art.includes(i)) chain().art.push(i);
       fx({ und: 10, m: -10 });
       later('artheat', between(3, 18), { r }, 0.5);
       return `<div>${ART[i]} is yours. It is in your vault.</div>`;
@@ -438,6 +442,7 @@ const ONE = [
   ['bully', 'Deal with a bully', '', 8, 17],
   ['party', 'Go to a party', 'once a year', 13, 80],
   ['travel', 'Take a holiday', 'once a year', 0, 95],
+  ['suit', 'Buy a luxury suit', '$2,000', 18, 95],
   ['casino', 'Casino', 'you set the limit', 18, 90],
   ['lottery', 'Lottery ticket', '$5', 18, 95],
   ['museum', 'Museum heist', 'prison risk', 18, 65],
@@ -448,6 +453,14 @@ ACT.one = id => {
   const o = ONE.find(x => x[0] === id);
   if (!o || !oneOpen(o)) return;
   if (id === 'casino') return casinoSheet();
+  if (id === 'suit') {
+    if (!pay(2000)) return;
+    bump('suit');
+    S.rep.pub = clamp(S.rep.pub + 2);
+    toast('Sharp. Very sharp.');
+    save();
+    return render();
+  }
   if (id === 'lottery') {
     if (!pay(5)) return;
     const r = rnd(),

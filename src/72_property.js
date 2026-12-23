@@ -121,6 +121,7 @@ ACT.bizStart = i => {
     x = X();
   x.biz = x.biz || [];
   if (!t || age() < 18 || inside() || S.pres || x.biz.length >= 3 || !pay(t[1])) return;
+  if (+i === 2) S.flags.ownFirm = 1;
   x.biz.push({ t: +i, staff: 2, price: 1, size: 1 });
   logAdd('You opened a ' + t[0].toLowerCase() + '.', 'g');
   save();
@@ -223,7 +224,7 @@ function summaryHTML() {
   const rows = [
     ['Last job', S.job],
     ['Net worth', money(netWorth())],
-    ['Achievements', Object.keys(S.ach || {}).length + ' of ' + ACHV.length],
+    ['Achievements', Object.keys(achStore()).filter(i => +i < 100).length + ' of 100'],
     ['Married', S.spouse ? 'Yes' : 'No'],
     ['Children', p.filter(n => n.role === 'Child').length],
     ['Friends', p.filter(n => n.cat === 'friend').length],

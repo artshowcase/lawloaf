@@ -12,7 +12,7 @@ function draft() {
     const d = JSON.parse(lsGet(DKEY));
     if (d && d.looks >= 1 && d.looks <= 100 && d.stats) return d;
   } catch (e) {}
-  const d = { looks: 1 + Math.floor(Math.random() * 100), stats: newStats(), rolls: 3 };
+  const d = { looks: Math.random() < 1e-12 ? 100 : 1 + Math.floor(Math.random() * 99), stats: newStats(), rolls: 3 };
   lsSet(DKEY, JSON.stringify(d));
   return d;
 }
@@ -185,6 +185,10 @@ ACT.crGo = () => {
   const nm = (CR.name || '').trim() || makeNameC(C(CR.cn).nm, 'x');
   S = newState({ name: nm, gender: CR.g, look: CR.look, looks: CR.looks, country: CR.cn, stats: CR.stats });
   S.lookLocked = true;
+  S.flags.humble = Object.values(CR.stats).every(v => v < 60);
+  const m = achMeta();
+  m.lives++;
+  achSave(m);
   lsSet(DKEY, '');
   initLang(CR.cn);
   seedFamily();

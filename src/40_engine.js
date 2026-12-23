@@ -195,6 +195,9 @@ function die(cause, note) {
   UNDO = null;
   S.dead = { cause, note: note || '', age: age(), t: S.t, warned: (S.flags.warn || []).slice(-6) };
   S.ended = true;
+  /* one death in ten leaves a way back in another body */
+  S.dead.trans = chance(0.1);
+  achTick();
   save();
   showDeath();
 }
@@ -202,7 +205,7 @@ function showDeath() {
   const d = S.dead;
   sheet(
     `<div class="c" style="font-size:40px">🕯️</div><h2 class="c">${esc(S.name)} died at ${d.age}</h2><div class="card mt"><b>${esc(d.cause)}</b><p>${esc(d.note)}</p>${d.warned.length ? `<div class="sm mut">Warnings you got: ${d.warned.map(esc).join(' → ')}</div>` : '<div class="sm mut">There were no warnings. That is a bug if you see this for a murder.</div>'}</div>${summaryHTML()}
-  ${heirBtns()}${btn('toMenu', '', 'Back to menu', '')}`,
+  ${d.trans ? btn('transmigrate', '', '🌀 Transmigrate', 'Wake up in a new body', 'pri') : ''}${heirBtns()}${btn('toMenu', '', 'Back to menu', '')}`,
     { lock: true },
   );
 }
@@ -282,6 +285,7 @@ function runAction(id, ctx) {
     pk = wpick(od, x => x.w).o,
     mult = Math.pow(0.62, uses(id) - 1);
   const eff = fx(pk.fx, mult);
+  onAct(a, pk.k);
   for (const d of pk.later || []) later(d[0], d[1], Object.assign({ src: id }, d[2]), d[3]);
   const txt = typeof pk.t === 'function' ? pk.t(ctx) : pk.t;
   if (pk.fn) pk.fn(ctx);

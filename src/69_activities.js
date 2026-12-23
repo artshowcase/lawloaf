@@ -237,9 +237,11 @@ Object.assign(SK, {
 });
 const pays = n => {
   earn(n);
+  if (age() < 24) bump('shift');
   return '<div>You are paid ' + money(n) + '.</div>';
 };
 function heistEnd(win) {
+  crime();
   if (win) {
     const n = loot(40000, 400000);
     S.dirty = (S.dirty || 0) + n;
@@ -256,6 +258,7 @@ function heistEnd(win) {
   return jail(between(24, 72));
 }
 function jail(mo) {
+  S.flags.served = 1;
   S.flags.inside = S.t + mo;
   S.job = 'Unemployed';
   S.rank = 0;
@@ -312,36 +315,6 @@ ACT.actv = id => {
   queueScene(sc, sc.re0);
   save();
 };
-const ACHV = [
-  ['job', 'First pay packet', () => (S.log || []).some(l => /shift/i.test(l.x))],
-  ['bar', 'Admitted to the bar', () => S.flags.barPassed],
-  ['wed', 'Married', () => !!S.spouse],
-  ['parent', 'A child of your own', () => Object.values(S.ppl).some(n => n.role === 'Child')],
-  ['circle', 'Five friends', () => Object.values(S.ppl).filter(n => n.cat === 'friend').length >= 5],
-  ['mil', 'Millionaire', () => netWorth() >= 1e6],
-  ['bil', 'Billionaire', () => netWorth() >= 1e9],
-  ['ring', 'Boxing champion', () => X().box && X().box.title],
-  ['heist', 'The perfect job', () => X().heists > 0],
-  ['pres', 'Head of state', () => !!S.pres],
-  ['clean', 'Clean president', () => S.pres && S.pres.term >= 2 && S.m > 30],
-  ['old', 'Eighty years', () => age() >= 80],
-];
-function achTick() {
-  const got = (S.ach = S.ach || {});
-  for (const [id, l, f] of ACHV)
-    if (!got[id] && f()) {
-      got[id] = age();
-      toast('Achievement: ' + l);
-      logAdd('Achievement: ' + l + '.', 'g');
-    }
-}
-MONTH_HOOKS.push(() => {
-  if (!S.ended) achTick();
-});
-function achHTML() {
-  const g = S.ach || {};
-  return `<div class="card"><h3>Achievements ${Object.keys(g).length}/${ACHV.length}</h3>${ACHV.map(([id, l]) => `<div class="rowx"><span class="${id in g ? '' : 'mut'}">${id in g ? '🏆' : '🔒'} ${l}</span><small class="mut">${id in g ? 'age ' + g[id] : ''}</small></div>`).join('')}</div>`;
-}
 
 Object.assign(SK, {
   sport: {
@@ -429,6 +402,9 @@ ACT.heir = id => {
     sp = old.spouse && old.ppl[old.spouse];
   S = newState({ name: k.name, gender: k.g, look: k.look, looks: clamp(40 + between(0, 40)), country: old.loc });
   S.lookLocked = true;
+  const c0 = old.flags.chain || { gen: 1, trans: 0, art: [] };
+  S.flags.chain = Object.assign({}, c0, { gen: c0.gen + 1, passed: c0.passed || estate >= 5e8 });
+  S.ach = old.ach;
   S.y0 = old.y0 + Math.max(0, Math.floor(old.t / 12) - k.age);
   S.t = k.age * 12;
   initLang(old.loc);

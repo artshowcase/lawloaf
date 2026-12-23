@@ -131,3 +131,10 @@ h3.grp{margin:14px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:
 @keyframes turn{0%{transform:rotateY(0)}70%,100%{transform:rotateY(-180deg)}}
 .bit{position:fixed;z-index:70;pointer-events:none;font-style:normal;font-size:18px;line-height:1}
 .bit.scrap{width:8px;height:11px;border-radius:1px;background:#f6efdd;box-shadow:0 1px 2px rgba(0,0,0,.4)}
+/* achievements */
+.atl-ach{border-radius:50%}
+.achgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ach1{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 2px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
+.ach1 small{font-size:12px;line-height:1.25;text-align:center}.ach1.locked .sp,.sp.greyed{filter:grayscale(1);opacity:.35}
+.toast.ach{display:flex;align-items:center;gap:10px;text-align:left;border-radius:16px;padding:8px 14px}.toast.ach small,.toast.ach b{display:block}
+.pills.achtabs{flex-wrap:wrap;overflow:visible}

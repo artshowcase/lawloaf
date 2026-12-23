@@ -110,6 +110,7 @@ CQ.complicit = it => {
         t: 'Admit it and cooperate',
         do: () => {
           fx({ pub: -3, m: 3 });
+          bump('fined');
           return 'A reprimand and a warning.';
         },
       },
@@ -148,6 +149,10 @@ CQ.trial = it => {
       pc = profile(S.loc).courts === 'independent' ? 1 : 0.5;
     let g = clamp(((c.ev + (def ? -S.stats.I / 3 : S.stats.I / 3)) / 100) * (0.6 + 0.4 * pc) + (1 - pc) * 0.2, 0.05, 0.95);
     const guilty = chance(g);
+    if (def) {
+      verdictOn(!guilty);
+      if (!guilty) bump('defWins');
+    }
     c.st = 3;
     if (guilty) {
       const mo = c.sev * 6 + R(6);
@@ -194,7 +199,10 @@ CQ.trial = it => {
         t: 'Join the prosecution',
         do: () => {
           fx({ pub: 2 });
-          return verdict(false);
+          const r = verdict(false);
+          verdictOn(n.jail > S.t);
+          if (n.jail > S.t && c.sev >= 4) bump('bosses');
+          return r;
         },
       },
       { t: 'Stay out of it', do: () => verdict(false) },
@@ -207,6 +215,7 @@ ACT.pardon = id => {
   if (!n || !n.jail) return;
   n.jail = 0;
   n.bond += 30;
+  bump('pardons');
   fx({ m: -3, pub: -4 });
   toast('Pardoned');
   save();

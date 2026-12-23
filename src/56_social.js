@@ -728,7 +728,7 @@ function prisonTick() {
 }
 function prisonSheet(n, res) {
   sheet(`<div class="row" style="align-items:center">${avatarHTML(n, 54)}<div style="flex:3"><h2>${esc(n.name)}</h2><div class="mut sm">${esc(n.role)} · <span class="rar r1">In prison</span> · ${Math.max(0, n.jail - S.t)} months left</div></div></div>
-  ${res || lineFor(n).join('') + replyBtns(n)}<div class="grid mt">${btn('prVisit', n.id, 'Visit', '1 AP')}${age() >= 6 ? btn('prLetter', n.id, 'Write a letter', '1 AP') : ''}</div>`);
+  ${res || lineFor(n).join('') + replyBtns(n)}<div class="grid mt">${btn('prVisit', n.id, 'Visit', '1 AP')}${age() >= 6 ? btn('prLetter', n.id, 'Write a letter', '1 AP') : ''}${S.pres ? btn('pardon', n.id, 'Pardon', 'costs public support') : ''}</div>`);
 }
 ACT.prVisit = id => {
   const n = S.ppl[id];

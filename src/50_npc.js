@@ -314,7 +314,12 @@ ACT.inter = p => {
   let r = (ok ? x.ok : x.no)(n) || '';
   r += ripple(n, k, ok);
   n.mood = moodOf(n);
-  const reply = speak(n, safeI(n, ok ? x.sayOk : x.sayNo));
+  const said = safeI(n, ok ? x.sayOk : x.sayNo),
+    reply = speak(n, said);
+  if (said === 'curse' || said === 'insult') {
+    const sw = (cnt().swore = cnt().swore || []);
+    if (!sw.includes(n.id)) sw.push(n.id);
+  }
   logAdd(`${x.l} → ${n.name}: ${ok ? 'it worked' : 'it did not'}.`, ok ? 'g' : 'b');
   save();
   chatSheet(n, [{ me: 1, sp: mine }, reply], (ok ? '' : '⚠️ ') + r);

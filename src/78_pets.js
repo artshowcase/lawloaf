@@ -139,6 +139,10 @@ ACT.petBuy = q => {
     }
   }
   if (!pay(pr, ch === 'black')) return;
+  if (ch === 'black') {
+    bump('black', pr);
+    S.flags.dirtyEver = 1;
+  }
   if (ch === 'black' && +fk) {
     fx({ m: -1, hap: -3 });
     closeSheet();

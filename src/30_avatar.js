@@ -54,7 +54,6 @@ function hairLook(g) {
   return m;
 }
 function avatarHTML(o, w) {
-  if (o.art) return spr(o.art, 0, w, 'art');
   avCSS();
   const a = o.t != null ? Math.floor(o.t / 12) : (o.age ?? 30),
     k = o.look || o.lk;

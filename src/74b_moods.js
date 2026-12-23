@@ -250,27 +250,3 @@ function killNpc(n) {
   const caught = chance(0.45) ? jail(between(120, 300)) : '<p class="mut sm">Nobody saw. That you know of.</p>';
   return `<p>${esc(n.first)} will not be talking back again.</p>${caught}`;
 }
-/* Vi, drawn by the player's own hand */
-const viNpc = () => {
-  let n = Object.values(S.ppl).find(x => x.art === 'vi');
-  if (!n) {
-    n = mkNpc({
-      g: 'm',
-      role: 'Short fuse',
-      cat: 'contact',
-      age: clamp(age() + between(-3, 3), 19, 80),
-      bond: -20,
-      trait: 'proud',
-    });
-    Object.assign(n, { name: 'Vi', first: 'Vi', art: 'vi' });
-  }
-  return n;
-};
-YEAR_HOOKS.push(a => {
-  if (a >= 18 && !inside() && chance(0.25)) later('vi', between(1, 11));
-});
-CQ.vi = () => {
-  if (inside() || age() < 18) return null;
-  const n = viNpc();
-  return n.alive ? outScene(n, n.met === S.t ? 'yo, fuck you.' : '') : null;
-};

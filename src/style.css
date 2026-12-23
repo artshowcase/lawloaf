@@ -145,4 +145,4 @@ h3.grp{margin:14px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:
 .swipe[data-lean=yes]{border-color:#2e7d4f}.swipe[data-lean=no]{border-color:#a33}
 .toast.shout{display:flex;gap:10px;align-items:center;text-align:left;border-radius:16px;padding:8px 14px}.toast.shout b{display:block}
 @media(prefers-reduced-motion:reduce){.swipe{transition:none}}
-.sp.art{display:inline-block;border-radius:12px;flex:none}.c>.av,.c>.sp{margin-inline:auto;display:block}
+.c>.av{margin-inline:auto;display:block}

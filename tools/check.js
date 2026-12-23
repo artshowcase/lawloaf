@@ -78,7 +78,7 @@ await t('an insult brings up the outraged card with the three choices',()=>{S.t=
 await clr();
 await t('a minor never gets the adult choices',()=>{S.t=30*12;const n=mkNpc({age:15,cat:'contact'});const c=outScene(n).choices.map(x=>x.t).join();return c==='Ignore,Yell back'&&hookUp(n)===''&&killNpc(n)===''&&n.alive});
 await t('killing removes them and counts as a crime',()=>{const n=mkNpc({age:30,cat:'contact'}),before=cnt().crimes||0;for(let i=0;i<60&&n.alive;i++){S.flags.inside=0;killNpc(n)}S.flags.inside=0;return !n.alive&&cnt().crimes===before+1});
-await t('Vi shows up with the drawn portrait',()=>{S.t=30*12;S.flags.inside=0;const sc=CQ.vi();return /Vi felt outraged/.test(sc.body)&&sc.body.includes('atl-vi')});
+await t('the card shows the face and name of whoever is speaking',()=>{S.t=30*12;const n=mkNpc({age:30,cat:'friend'});ACT.chat(n.id);const ok=!!document.querySelector('#sheetRoot .c>.av')&&$('#sheetRoot h2').textContent.startsWith(n.first+' felt ');ACT.closeSheet();return ok&&outScene(n).body.includes(esc(n.first)+' felt outraged')});
 await t('a robbery gets a reaction',()=>{S.t=30*12;mkNpc({age:30,cat:'friend'});reactCheck();X().heists=(X().heists||0)+1;reactCheck();return !!document.querySelector('.toast.shout')});
 await t('broken save is backed up and reported',()=>{lsSet(KEY(),'{broken');return loadSave()===null&&lsGet(KEY()+'_bak')==='{broken'&&!!SAVEERR});
 console.log(fails.length?'FAIL\n- '+fails.join('\n- '):'PASS',errs.length?errs:'');await b.close();process.exit(fails.length||errs.length?1:0)})();

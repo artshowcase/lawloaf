@@ -410,3 +410,113 @@ SK.cafe.steps.push(
     ['Serve the best muffin', 'L'],
   ),
 );
+
+/* npc-to-npc chatter used by convo() */
+const TALK = {
+  baby: `{me} is the sweetest baby.
+{me} kept me up half the night.
+Look how much {me} has grown.
+{me} sneezed and scared themself.
+{me} has my nose. I want it back.
+{me} fell asleep mid-scream. Talent.
+{me} ate a corner of the newspaper.
+{me} laughed at the ceiling fan for an hour.
+{me} only stops crying if I hum the news theme.
+{me} threw the spoon eleven times. I counted.`.split('\n'),
+  kid: `{me} asks a hundred questions a day.
+{me} was very kind today.
+{me} is growing up fast.
+{me} asked me where clouds sleep.
+{me} tried to sell me my own pencil.
+{me} says the moon is following us.
+{me} shared a snack without being asked.
+{me} hid vegetables in a shoe.
+{me} corrected my spelling. Rude. Correct, but rude.
+{me} drew me with three arms.
+{me} made up a law and arrested the cat.
+{me} negotiated bedtime like a lawyer.`.split('\n'),
+  kre: `Yesterday I found a sock in the fridge. Coincidence?
+Wait till it learns the word “no”.
+Better you than me. I need sleep.
+Takes after nobody I know. Suspicious.
+That one is going to run something someday.
+Enjoy it now. Soon it has opinions.
+Mine licked a bus window. You are doing fine.
+I blame the grandparents. On principle.
+Hide your good scissors.
+Cute. Terrifying, but cute.
+Write it down. You will want proof later.
+I could never. I can barely raise a plant.`.split('\n'),
+  secret: `Holy shit. I’m telling one person. Maybe nine.
+I knew it! I mean, I didn’t. But I knew it.
+Why would you tell me that before lunch?
+My mouth is a vault. A vault with a screen door.
+No. NO. Sit down and start from the beginning.
+That explains the sunglasses indoors.
+I’m going to act so normal it’s suspicious.
+Who else knows? Rank them by loudness.
+I did not need that in my head today.
+You swear? On your good shoes?
+Oh, that poor, stupid, fascinating person.
+I will take this to my grave, or to brunch.`.split('\n'),
+  saw: `Yeah, wearing two different shoes.
+I hid behind a mailbox, so no.
+Unfortunately. Still talking about crypto.
+At the bakery, arguing with the bread.
+Saw them running. From what, nobody knows.
+They waved. I panicked and saluted.
+Yes, with a suitcase and no explanation.
+Only the back of their head. It looked stressed.
+They asked me for money, so technically yes.
+In line at the bank, practising a smile.
+I did. They pretended I was a lamp post.
+Yep. New jacket, old excuses.`.split('\n'),
+  news: `I blame pigeons.
+Cool. Anyway, look at this mole.
+Don’t start, I just calmed down.
+You said that yesterday, with more spit.
+I stopped reading the news. The news kept going.
+Somebody should do something. Not me, somebody.
+My uncle predicted this from a bathtub.
+Is that why my bread costs a kidney now?
+I’m moving to a lighthouse.
+Great. Add it to the pile.
+I have no opinion and I’m very loud about it.
+Tell me after I eat.`.split('\n'),
+  up: `We should hang out more.|Bring food and I’ll pretend to be free.
+I owe you one, you know.|You owe me nine. I keep a spreadsheet.
+That haircut actually works.|Who are you and what did you do with my friend?
+I saved you a slice.|Marry me. Kidding. Give me the slice.
+You were right about that landlord.|Say it again, slower, into my phone.
+I fixed your gate.|Now I have to like you. Disgusting.
+Coffee is on me.|Then I’m ordering the expensive one.
+I told my cousin you’re the smart one.|Your cousin will believe anything. Thanks.
+You want my old couch?|Does it come with the coins inside?
+I missed this.|Don’t get soft. I missed it too.
+I covered your shift.|You beautiful, exhausted legend.
+Your soup saved my week.|It was mostly salt and hope.
+I kept your secret.|Which one? There are levels.
+Walk home with me?|Only if we complain the whole way.
+You looked happy today.|Keep it quiet, people will ask why.
+I brought your charger back.|A miracle. I had already mourned it.`
+    .split('\n')
+    .map(l => l.split('|')),
+  down: `You never listen to me.|Sorry, what?
+You borrowed my umbrella in March.|And it has a good home now.
+Did you eat my yogurt?|Define “your”.
+You said you’d call.|I thought about it really hard. Counts.
+You parked in my spot again.|It looked lonely.
+You told them about the thing?|Only the funny parts. All of it was funny.
+Where is my money?|On a journey. Very spiritual.
+You laughed at my speech.|I laughed near your speech.
+You forgot my birthday.|I remember it now. Loudly.
+Your dog dug up my flowers.|He says they started it.
+You copied my idea.|I improved your idea. Big difference.
+Stop sighing at me.|Stop earning it.
+You left me on read for a week.|I was reading it very carefully.
+You said my cooking was fine.|Fine is a compliment in some countries.
+You took the last chair.|The chair chose me.
+I’m not mad.|Your eyebrow is filing a complaint.`
+    .split('\n')
+    .map(l => l.split('|')),
+};

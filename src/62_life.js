@@ -205,6 +205,7 @@ function barDone() {
   const ok = BARQ.ok;
   if (ok >= 6) return passBar(`You scored ${ok}/10 and passed.`);
   S.flags.barBanTill = S.t + 12;
+  bump('barFail');
   fx({ hap: -8 });
   logAdd(`Failed the bar (${ok}/10).`, 'b');
   return `You scored ${ok}/10. You can retake it in a year.`;
@@ -519,7 +520,7 @@ function healthTick(a) {
     warn('symptoms');
     sickScene();
   }
-  if (a >= 88 && chance((a - 85) / 30)) {
+  if (a >= 88 && chance(((a - 85) / 30) * (H >= 90 ? 0.25 : 1))) {
     warn('frail');
     queueScene({
       icon: '🕰️',

@@ -307,6 +307,7 @@ ACT.lvCheat = () => {
 ACT.lvDiv = () => {
   const sp = spouse();
   if (!sp) return;
+  bump('divorces');
   const loss = X().pre ? 0 : Math.round(S.cash / 2);
   S.cash -= loss;
   sp.nw += loss;
@@ -453,6 +454,7 @@ ACT.cSue = k => {
     ],
     end: st => {
       const win = st.score >= 7 || (st.score >= 5 && chance(0.5));
+      verdictOn(win);
       if (win) {
         const dm = Math.round(s[2] * between(5, 20));
         earn(dm);

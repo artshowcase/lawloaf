@@ -9,7 +9,7 @@ A text-and-choices life simulation (in the style of BitLife), set in 195 countri
 - Grow from a baby to old age, with choices that fit your age
 - Study law, pass the bar, fight court cases, run for office and lead a country
 - Careers and hobbies: sport, boxing, music, acting, military, space, business and more
-- Stock market, property, pets, family, heirs and achievements
+- Stock market, property, pets, family, heirs, transmigration and 100 achievements
 - Interactive world map with diplomacy and war
 
 Keywords: life simulator, life sim, law game, lawyer game, president simulator, politics game, BitLife alternative, HTML5 browser game, mobile game, JavaScript.

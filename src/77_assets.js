@@ -308,6 +308,9 @@ ACT.buyArt = k => {
   if (!o || !pay(o.p, true)) return;
   const T = RARS[o.r];
   addInv({ k: 'a', i: o.i, r: o.r, paid: o.p, v: o.p, yr: year(), ap: (T[4][0] + T[4][1]) / 2 });
+  bump('black', o.p);
+  S.flags.dirtyEver = 1;
+  if (!chain().art.includes(o.i)) chain().art.push(o.i);
   X().art.splice(+k, 1);
   fx({ und: Math.round(T[5] / 8), m: -1 });
   later('artheat', between(6, 24), { r: o.r }, 0.5 + o.r * 0.1);

@@ -75,7 +75,7 @@ function isFriend(n) {
 }
 const NPCS = cat => Object.values(S.ppl).filter(n => n.alive && n.cat === cat);
 function npcCard(n) {
-  return `<button class="btn" data-a="chat" data-p="${n.id}"><div class="row" style="align-items:center">${avatarHTML(n, 40)}<div style="flex:3"><b>${esc(n.name)}</b><small>${esc(n.role)} · ${n.age}${n.cat === 'friend' || n.cat === 'parent' ? '' : ' · not a friend'}${tierOfNW(n.nw) && !n.role.includes(tierOfNW(n.nw)) ? ' · ' + tierOfNW(n.nw) : ''}${n.pr ? ' · <span class="rar r1">In prison</span>' : ''}</small></div></div></button>`;
+  return `<button class="btn" data-a="chat" data-p="${n.id}"><div class="row" style="align-items:center">${avatarHTML(n, 40)}<div style="flex:3"><b>${esc(n.name)}</b><small>${esc(n.role)} · ${n.age}${n.cat === 'friend' || n.cat === 'parent' ? '' : ' · not a friend'}${tierOfNW(n.nw) && !n.role.includes(tierOfNW(n.nw)) ? ' · ' + tierOfNW(n.nw) : ''}${n.pr ? ' · <span class="rar r1">In prison</span>' : ''}</small>${age() >= 4 ? `<small class="thinks">${esc(thinks(n))}</small>` : ''}</div></div></button>`;
 }
 /* social interactions: [id,label,minAge,ap,successFn(n)->p,onOk,onFail] */
 const INTER = {
@@ -271,6 +271,13 @@ ACT.chat = id => {
   if (!n) return;
   if (n.pr) return prisonSheet(n);
   n.mood = moodOf(n);
+  /* from six up people hold a real conversation; babies keep the simple lines */
+  if (age() >= 6 && n.age >= 6) {
+    n.bxk = n.said === S.t ? null : n.bxk || pickBanter(banterPool(n));
+    chatSheet(n, n.bxk ? [npcLine(n, bxSay(n.bxk))] : [], '', false);
+    if (n.bxk) $('#sheetRoot .grid').insertAdjacentHTML('beforebegin', banterBtns(n));
+    return;
+  }
   const said = age() >= 1 ? lineFor(n) : [];
   chatSheet(n, [speak(n, n.mood < -25 ? 'warn' : 'greet'), ...said], '', said.length > 0);
 };
@@ -284,7 +291,7 @@ function chatSheet(n, lines, res, ask) {
       (x.ap || 0) <= S.ap &&
       (!x.cash || S.cash >= x.cash),
   );
-  sheet(`<div class="row" style="align-items:center">${avatarHTML(n, 54)}<div style="flex:3"><h2>${esc(n.name)}</h2><div class="mut sm">${esc(n.role)} · ${n.age} · ${mood} · speaks ${n.lang.map(LNAME).join(', ')}</div></div></div>
+  sheet(`<div class="row" style="align-items:center">${avatarHTML(n, 54)}<div style="flex:3"><h2>${esc(n.name)}</h2><div class="mut sm">${esc(n.role)} · ${n.age} · ${mood} · speaks ${n.lang.map(LNAME).join(', ')}</div></div></div>${age() >= 4 ? `<div class="sm thinks">${esc(thinks(n))}</div>` : ''}
   <div class="mt">${lines.map(l => (typeof l === 'string' ? l : bubbleHTML(l.me ? l.sp : l, l.me))).join('')}</div>${res ? `<div class="card sm">${res}</div>` : ''}
   ${ask ? replyBtns(n) : ''}
   <div class="grid mt">${opts.map(([k, x]) => `<button class="tile" data-a="inter" data-p="${n.id}|${k}">${x.l}</button>`).join('')}</div>

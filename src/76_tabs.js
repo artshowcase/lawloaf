@@ -227,31 +227,8 @@ HUBV.love = () => {
     ),
     kids = Object.values(S.ppl).filter(n => n.alive && n.role === 'Child' && n.cat === 'family');
   return `<div class="card"><h3>${sp ? 'Married to ' + esc(sp.name) : 'Relationship'}</h3>${sp ? `<div class="sm mut">Bond ${sp.bond} · ${money(S.cash)} between you</div><div class="grid mt">${btn('lvKid', '', 'Have a child', '$5,000')}${btn('lvCheat', '', 'Cheat', 'Risky')}${btn('lvDiv', '', 'Divorce', X().pre ? 'Prenup: keep your money' : 'Costs half your cash', 'warn')}</div>` : '<div class="sm mut">Not married.</div>'}</div>
-   <div class="card"><h3>Dating app</h3><div class="sm mut">Adults only. Your looks and wealth change who swipes right.</div>${btn('lvSwipe', '', 'Swipe', '1 AP')}${ds.map(n => `<div class="rowx"><span><b>${esc(n.name)}</b> <small class="mut">${n.age} · bond ${n.bond}${tierOfNW(n.nw) ? ' · ' + tierOfNW(n.nw) : ''}</small></span>${sp ? '' : btn('lvMarry', n.id + '|0', 'Marry', '$10,000')}${sp ? '' : btn('lvMarry', n.id + '|1', 'Marry + prenup', '$13,000')}</div>`).join('')}</div>
+   <div class="card"><h3>Dating app</h3><div class="sm mut">Adults only. Good-looking people are rare and hard to match.</div>${btn('lvSwipe', '', 'Swipe', '1 AP')}${ds.map(n => `<div class="rowx"><span><b>${esc(n.name)}</b> <small class="mut">${n.age} · bond ${n.bond}${n.looks ? ' · looks ' + n.looks : ''}${tierOfNW(n.nw) ? ' · ' + tierOfNW(n.nw) : ''}</small></span>${btn('chat', n.id, 'Chat')}${sp ? '' : btn('lvMarry', n.id + '|0', 'Marry', '$10,000')}${sp ? '' : btn('lvMarry', n.id + '|1', 'Marry + prenup', '$13,000')}</div>`).join('')}</div>
    ${kids.length ? `<div class="card"><h3>Children</h3>${kids.map(k => `<div class="rowx"><span><b>${esc(k.name)}</b> <small class="mut">${k.age}</small></span>${btn('lvSchool', k.id, k.sch ? '<b>Private school</b>' : 'Private school ($20k/yr)')}</div>`).join('')}</div>` : ''}`;
-};
-ACT.lvSwipe = () => {
-  if (S.ap < 1 || age() < 18) return toast('Not now');
-  S.ap--;
-  const ag = clamp(age() + between(-6, 6), 18, 90),
-    n = mkNpc({
-      age: ag,
-      cat: 'contact',
-      role: pick(['Designer', 'Nurse', 'Engineer', 'Chef', 'Teacher', 'Photographer']),
-      bond: between(8, 25),
-      cls: chance(0.1) ? 'rich' : '',
-    });
-  const p = clamp(0.35 + (S.looks - 50) / 150 + tl() * 0.1, 0.1, 0.9);
-  if (chance(p)) {
-    n.rel = 'dating';
-    n.bond += 15;
-    toast('Match: ' + n.first);
-    logAdd('You matched with ' + n.name + '.', 'g');
-  } else {
-    delete S.ppl[n.id];
-    toast('No matches');
-  }
-  hr();
 };
 ACT.lvMarry = p => {
   const [id, pre] = p.split('|'),

@@ -38,12 +38,16 @@ function hairCSS(id) {
     `.hf_${id}{-webkit-mask-image:url(${h.fill});mask-image:url(${h.fill})}.hl_${id}{-webkit-mask-image:url(${h.line});mask-image:url(${h.line})}` +
     (h.hi ? `.hh_${id}{-webkit-mask-image:url(${h.hi});mask-image:url(${h.hi})}` : '');
 }
+/* style 1 (eye bags) only shows on the stressed or angry; style 3 is retired */
+const EYES = [0, 2, 4, 5, 6, 7, 8, 9];
+const eyesOf = (o, k, a) => (a >= 13 && stressed(o) ? 1 : EYES.includes(k.e) ? k.e : 0);
+const stressed = o => (o.mem ? moodOf(o) < -25 : o.hap < 30);
 function lookRandom(g) {
   const pool = HAIRIDS.filter(i => HAIR[i].g == g || HAIR[i].g === 'b' || (g !== 'm' && g !== 'f'));
   const s_ = R(AV.skin.length);
   return {
     s: s_,
-    e: R(AV.eyes.length),
+    e: pick(EYES),
     b: R(AV.brow.length),
     m: R(AV.mouth.length),
     h: chance(0.06) ? '' : pick(pool),
@@ -69,5 +73,5 @@ function avatarHTML(o, w) {
     const h = HAIR[k.h];
     hr = `<i class="hr" style="transform:translate(${h.ox || 0}%,${h.oy || 0}%) scale(${h.sc || 1})"><b class="hf_${k.h}" style="background:${col}"></b>${h.hi ? `<b class="hh_${k.h}" style="background:#fff;opacity:.35"></b>` : ''}<b class="hl_${k.h}" style="background:#17110d;opacity:.9"></b></i>`;
   }
-  return `<div class="av" style="--s:${w}px"><i class="sk${k.s}" style="background-size:100% 100%"></i><i class="eyes${k.e === 7 && (o.g || o.gender) === 'f' ? '7f' : k.e}" style="${ink};-webkit-mask-size:100% 100%;mask-size:100% 100%"></i><i class="brow${k.b}" style="${ink};-webkit-mask-size:100% 100%;mask-size:100% 100%"></i><i class="mouth${k.m}" style="background:#7a2e2e;-webkit-mask-size:100% 100%;mask-size:100% 100%"></i>${hr}</div>`;
+  return `<div class="av" style="--s:${w}px"><i class="sk${k.s}" style="background-size:100% 100%"></i><i class="eyes${eyesOf(o, k, a) === 7 && (o.g || o.gender) === 'f' ? '7f' : eyesOf(o, k, a)}" style="${ink};-webkit-mask-size:100% 100%;mask-size:100% 100%"></i><i class="brow${k.b}" style="${ink};-webkit-mask-size:100% 100%;mask-size:100% 100%"></i><i class="mouth${k.m}" style="background:#7a2e2e;-webkit-mask-size:100% 100%;mask-size:100% 100%"></i>${hr}</div>`;
 }

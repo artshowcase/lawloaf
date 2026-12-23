@@ -215,7 +215,10 @@ CQ.overheard = it => {
     b = c && S.ppl[c.b];
   if (!c || !a || !b) return;
   const g = age(),
-    body = c.lines.map(([id, t]) => npcLine(S.ppl[id], t)).join('');
+    body = c.lines
+      .slice(0, 1)
+      .map(([id, t]) => npcLine(S.ppl[id], t))
+      .join('');
   const up = (n, v, msg) => () => {
     a.bond = clamp(a.bond + n, -100, 100);
     b.bond = clamp(b.bond + v, -100, 100);

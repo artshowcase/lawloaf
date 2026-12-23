@@ -77,10 +77,11 @@ function makeNameC(nm, g) {
 }
 const FEAT = [
   ['s', 'Skin', () => AV.skin.length],
-  ['e', 'Eyes', () => AV.eyes.length],
+  ['e', 'Eyes', () => EYES.length],
   ['b', 'Brows', () => AV.brow.length],
   ['m', 'Mouth', () => AV.mouth.length],
 ];
+const featNo = (k, v) => (k === 'e' ? Math.max(0, EYES.indexOf(v)) : v);
 const CRTABS = [
   ['id', 'Identity'],
   ['hair', 'Hair'],
@@ -106,7 +107,7 @@ function crRender() {
     hair: () => `<div class="card"><h3>Hair</h3><div>${HC.map((c, i) => `<button class="swatch ${k.c === i ? 'on' : ''}" style="background:${c}" data-a="crF" data-p="c|${i}" aria-label="Hair colour ${i + 1}"></button>`).join('')}</div>
    <div class="grid mt"><button class="tile ${!k.h ? 'on' : ''}" data-a="crF" data-p="h|">Bald</button>${hairs.map((i, n) => `<button class="tile honly ${k.h === i ? 'on' : ''}" data-a="crF" data-p="h|${i}" aria-label="Hairstyle ${n + 1}">${avatarHTML({ look: Object.assign({}, k, { h: i }), age: 25 }, 64)}</button>`).join('')}</div></div>`,
     face: () =>
-      `<div class="card"><h3>Face</h3>${FEAT.map(f => `<div class="row sp" style="margin-bottom:6px"><span>${f[1]}</span><span><button class="tile" style="width:44px" data-a="crStep" data-p="${f[0]}|-1">‹</button> <b id="cr_${f[0]}">${k[f[0]] + 1}</b>/${f[2]()} <button class="tile" style="width:44px" data-a="crStep" data-p="${f[0]}|1">›</button></span></div>`).join('')}</div>`,
+      `<div class="card"><h3>Face</h3>${FEAT.map(f => `<div class="row sp" style="margin-bottom:6px"><span>${f[1]}</span><span><button class="tile" style="width:44px" data-a="crStep" data-p="${f[0]}|-1">‹</button> <b id="cr_${f[0]}">${featNo(f[0], k[f[0]]) + 1}</b>/${f[2]()} <button class="tile" style="width:44px" data-a="crStep" data-p="${f[0]}|1">›</button></span></div>`).join('')}</div>`,
     tal: () =>
       `<div class="card"><h3>Starting talents (${CR.rolls} rerolls)</h3>${STATS.map(([c, n]) => meter(CR.stats[c], n)).join('')}${btn('crStats', '', '🎲 Reroll talents', CR.rolls + ' left')}</div>`,
   }[tab];
@@ -167,9 +168,10 @@ ACT.crStep = p => {
   const [k, d] = p.split('|'),
     f = FEAT.find(x => x[0] === k),
     n = f[2]();
-  CR.look[k] = (CR.look[k] + +d + n) % n;
+  const i = (featNo(k, CR.look[k]) + +d + n) % n;
+  CR.look[k] = k === 'e' ? EYES[i] : i;
   $('#crPrev').innerHTML = crPrev();
-  $('#cr_' + k).textContent = CR.look[k] + 1;
+  $('#cr_' + k).textContent = i + 1;
 };
 ACT.crStats = () => {
   const d = draft();

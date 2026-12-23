@@ -109,10 +109,13 @@ YEAR_HOOKS.push(() => {
   }
 });
 const bizValue = b => Math.round(BIZ[b.t][1] * b.size * 0.7 + Math.max(0, b.last || 0));
+/* remembers which folders are open between redraws */
+const FOLD = {};
+document.addEventListener('toggle', e => e.target.dataset?.fold && (FOLD[e.target.dataset.fold] = e.target.open), true);
 function bizCard() {
   if (S.pres || inside() || age() < 18) return '';
   const l = X().biz || [];
-  return `<div class="card"><h3>Businesses</h3>${l.map((b, i) => `<div class="biz"><b>${BIZ[b.t][0]}</b> <small class="mut">size ${b.size} · ${b.staff} staff · ${PRICES[b.price].toLowerCase()}${b.last != null ? ' · last year <span class="' + (b.last >= 0 ? 'good' : 'bad') + '">' + money(b.last) + '</span>' : ''}${b.loss ? ' · ' + (3 - b.loss) + ' bad year(s) from bankruptcy' : ''}</small>${b.pot ? btn('takings', i + '', 'Takings waiting: ' + money(b.pot), 'decide what to do', 'pri') : ''}<div class="grid2">${btn('bizDo', i + '|hire', 'Hire')}${btn('bizDo', i + '|fire', 'Let one go')}${btn('bizDo', i + '|price', 'Change price')}${btn('bizDo', i + '|grow', 'Expand', money(BIZ[b.t][1]))}${btn('bizDo', i + '|sell', 'Sell', money(bizValue(b)))}</div></div>`).join('')}${l.length < 3 ? btn('bizNew', '', 'Start a business') : ''}</div>`;
+  return `<details class="card" data-fold="biz" ${FOLD.biz ? 'open' : ''}><summary><b>Businesses</b> <small class="mut">${l.length} owned${l.some(b => b.pot) ? ' · takings waiting' : ''}</small></summary>${l.map((b, i) => `<div class="biz"><b>${BIZ[b.t][0]}</b> <small class="mut">size ${b.size} · ${b.staff} staff · ${PRICES[b.price].toLowerCase()}${b.last != null ? ' · last year <span class="' + (b.last >= 0 ? 'good' : 'bad') + '">' + money(b.last) + '</span>' : ''}${b.loss ? ' · ' + (3 - b.loss) + ' bad year(s) from bankruptcy' : ''}</small>${b.pot ? btn('takings', i + '', 'Takings waiting: ' + money(b.pot), 'decide what to do', 'pri') : ''}<div class="grid2">${btn('bizDo', i + '|hire', 'Hire')}${btn('bizDo', i + '|fire', 'Let one go')}${btn('bizDo', i + '|price', 'Change price')}${btn('bizDo', i + '|grow', 'Expand', money(BIZ[b.t][1]))}${btn('bizDo', i + '|sell', 'Sell', money(bizValue(b)))}</div></div>`).join('')}${l.length < 3 ? btn('bizNew', '', 'Start a business') : ''}</details>`;
 }
 ACT.bizNew = () =>
   sheet(`<h2>Start a business</h2>${BIZ.map((t, i) => btn('bizStart', i + '', t[0], money(t[1]) + ' to open')).join('')}`);

@@ -93,7 +93,7 @@ function milestone(a) {
       'You finish school',
       'What now?',
       [
-        ['University: pre-law', { I: 6, cash: -2000, debt: 0 }, 'uni'],
+        ['University: pre-law', { I: 6 }, 'uni'],
         ['Skip college and hustle', { und: 3, m: -2 }, 'hustle'],
       ],
     ],
@@ -112,8 +112,11 @@ function milestone(a) {
     ],
     24: ['📜', 'Bar exam day', 'The exam decides whether you may practice.', [['Walk into the hall', { S: 1 }, 'bar']]],
   };
-  const m = ms[a];
-  if (!m) return false;
+  /* a year off pushes the later steps back */
+  if (a >= 22) a -= S.flags.gap || 0;
+  const m = a >= 18 || !S.flags.gap ? ms[a] : null;
+  if (!m || (S.flags.done || {})[a]) return false;
+  if (a >= 22) (S.flags.done = S.flags.done || {})[a] = 1;
   if ((a === 22 || a === 24) && S.job === 'Hustler') return false;
   if (a === 24 && S.flags.barPassed) return false;
   if (a === 24) S.job = 'Law graduate';
@@ -434,7 +437,7 @@ function yearEnd(a) {
   const c = C(S.loc);
   S.cash += (JOBINC[S.job] || 0) * (1 + S.rep.biz / 300);
   if (a >= 18 && S.job !== 'Student') S.cash -= LIVING[c.gdp] * (0.4 + 0.6 * (a > 22));
-  if (S.job === 'Student' && a >= 18) S.cash -= LIVING[c.gdp] * 0.3;
+  if (S.job === 'Student' && a >= 18) queueScene(schoolBill(LIVING[c.gdp] * 0.3 + 2000));
   if (a > 40) fx({ H: -(a - 40) / 18 - R(2) });
   S.hap = clamp(S.hap + between(-4, 3));
   YEAR_HOOKS.forEach(h => h(a));

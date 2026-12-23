@@ -71,39 +71,10 @@ function convo(a, b) {
     };
   } else if (r < 0.4) {
     const rich = tl() > 0 && chance(0.5),
-      d = op > 5 ? 1 : op < -5 ? -1 : 0;
-    t = rich
-      ? pick([
-          me + ' must be ' + (TIERN[tl()] || 'rich') + ' by now.',
-          'Everyone knows ' + me + ' has money. Everyone wants a piece.',
-          'How does ' + me + ' afford all of that?',
-        ])
-      : d > 0
-        ? pick([
-            'Honestly, ' + me + ' has been good to me.',
-            'I like ' + me + '. Straight shooter.',
-            '' + me + ' is doing really well lately.',
-          ])
-        : d < 0
-          ? pick([
-              me + ' is trouble. Keep your distance.',
-              'I heard ' + me + ' did something shady.',
-              'I cannot stand ' + me + '.',
-            ])
-          : pick(['Have you seen ' + me + ' lately?', 'Not sure what to make of ' + me + '.']);
-    const re = pick(
-      d > 0
-        ? ['Really? They still owe me a pen.', 'You only say that because they fed you.', 'Huh. I had them down as a biter.']
-        : d < 0
-          ? ['Oh shit. What did they do this time?', 'Says the person who stole my charger.', 'Spill. I brought snacks.']
-          : rich
-            ? [
-                'Rich? They split a coffee with me last week.',
-                'Then they can pay me back, can’t they?',
-                'Probably a secret second job. Mime, I bet.',
-              ]
-            : ['I saw them arguing with a door.', 'Why, do you want their number or something?', 'Still alive, still weird.'],
-    );
+      d = op > 5 ? 1 : op < -5 ? -1 : 0,
+      kind = rich ? 'rich' : d > 0 ? 'good' : d < 0 ? 'bad' : 'meh',
+      re = fresh('g_re_' + kind, GOSSIP['re' + kind[0].toUpperCase() + kind.slice(1)]);
+    t = fresh('g_' + kind, GOSSIP[kind]).replace('{me}', me);
     b.bond = clamp(b.bond + d * 2, -100, 100);
     remember(b, 'heard about you from ' + a.first, d * 3, 'gossip');
     if (rich && ['greedy', 'proud'].includes(b.trait)) b.bond -= 1;

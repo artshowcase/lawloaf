@@ -480,7 +480,7 @@ HUBV.market = () => {
           .map(k => {
             const x = m.hold[k],
               pl = (pxOf(k) - x.avg) * x.q;
-            return `<div class="rowx"><span><b>${k}</b> ${x.q < 0 ? 'short ' : ''}${+x.q.toFixed(3)}<br><small class="${pl >= 0 ? 'good' : 'bad'}">${money(pl)}</small></span><span>${btn('mkSel', k, 'Open')}</span></div>`;
+            return `<div class="rowx"><span><b>${k}</b> ${x.q < 0 ? 'short ' : ''}${+x.q.toFixed(3)}<br><small class="${pl >= 0 ? 'good' : 'bad'}">${money(pl)}</small></span><span>${btn('mkSelT', k, 'Open')}</span></div>`;
           })
           .join('') || '<div class="mut sm">Nothing held.</div>'
       }</div>`

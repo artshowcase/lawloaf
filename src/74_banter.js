@@ -190,10 +190,11 @@ CQ.walkup = it => {
   }
   const n = S.ppl[pl.who];
   if (!n || !n.alive) return null;
+  if (opinion(n) === 'hate' && age() >= 6) return outScene(n);
   return {
     icon: '💬',
-    title: n.first + ' wants a word',
-    body: npcLine(n, bxSay(pl.k)),
+    title: '',
+    body: moodCard(n, FELT[opinion(n)], bxSay(pl.k)),
     choices: bxOrder().map(i => ({
       t: bxAns(pl.k, i),
       do: () => {

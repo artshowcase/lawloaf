@@ -28,8 +28,7 @@ const linked = n => (n.links || []).map(id => S.ppl[id]).filter(o => o && o.aliv
 /* an npc's line, translated honestly: foreign speakers open with a real native phrase, then the translated body */
 function npcLine(n, text, me) {
   if (me || n.lang[0] === 'en' || fluent(n.lang[0]) >= 85) return bubbleHTML({ t: text, en: text, lang: 'en' }, me);
-  const sp = speak(n, 'greet');
-  return bubbleHTML(sp) + `<div class="bub"><small>translated from ${esc(LNAME(n.lang[0]))}</small>${esc(text)}</div>`;
+  return `<div class="bub"><small>translated from ${esc(LNAME(n.lang[0]))}</small>${esc(text)}</div>`;
 }
 const feed = () => (X().feed = X().feed || []);
 function pushFeed(c) {
@@ -58,7 +57,15 @@ function convo(a, b) {
       kid: 1,
       lines: [
         [a.id, t],
-        [b.id, pick(['They really are.', 'I noticed that too.', 'Enjoy it, it goes quickly.'])],
+        [
+          b.id,
+          pick([
+            'Yesterday I found a sock in the fridge. Coincidence?',
+            'Wait till it learns the word “no”.',
+            'Better you than me. I need sleep.',
+            'Takes after nobody I know. Suspicious.',
+          ]),
+        ],
       ],
       s: a.first + ' and ' + b.first + ' talked about how you are growing',
     };
@@ -84,14 +91,19 @@ function convo(a, b) {
               'I cannot stand ' + me + '.',
             ])
           : pick(['Have you seen ' + me + ' lately?', 'Not sure what to make of ' + me + '.']);
-    const re =
+    const re = pick(
       d > 0
-        ? 'Yeah, I have heard good things.'
+        ? ['Really? They still owe me a pen.', 'You only say that because they fed you.', 'Huh. I had them down as a biter.']
         : d < 0
-          ? 'That fits what I heard.'
+          ? ['Oh shit. What did they do this time?', 'Says the person who stole my charger.', 'Spill. I brought snacks.']
           : rich
-            ? 'Money changes people.'
-            : 'We will see.';
+            ? [
+                'Rich? They split a coffee with me last week.',
+                'Then they can pay me back, can’t they?',
+                'Probably a secret second job. Mime, I bet.',
+              ]
+            : ['I saw them arguing with a door.', 'Why, do you want their number or something?', 'Still alive, still weird.'],
+    );
     b.bond = clamp(b.bond + d * 2, -100, 100);
     remember(b, 'heard about you from ' + a.first, d * 3, 'gossip');
     if (rich && ['greedy', 'proud'].includes(b.trait)) b.bond -= 1;
@@ -113,15 +125,21 @@ function convo(a, b) {
     c = {
       topic: 'bond',
       d: up ? 1 : -1,
-      lines: up
-        ? [
-            [a.id, 'We should hang out more.'],
-            [b.id, 'I was thinking the same.'],
-          ]
-        : [
-            [a.id, 'You never listen to me.'],
-            [b.id, 'That is not true, and you know it.'],
-          ],
+      lines: pick(
+        up
+          ? [
+              ['We should hang out more.', 'Bring food and I’ll pretend to be free.'],
+              ['I owe you one, you know.', 'You owe me nine. I keep a spreadsheet.'],
+              ['That haircut actually works.', 'Who are you and what did you do with my friend?'],
+              ['I saved you a slice.', 'Marry me. Kidding. Give me the slice.'],
+            ]
+          : [
+              ['You never listen to me.', 'Sorry, what?'],
+              ['You borrowed my umbrella in March.', 'And it has a good home now.'],
+              ['Did you eat my yogurt?', 'Define “your”.'],
+              ['You said you’d call.', 'I thought about it really hard. Counts.'],
+            ],
+      ).map((t, i) => [i ? b.id : a.id, t]),
       s: a.first + ' and ' + b.first + (up ? ' grew closer' : ' had an argument'),
     };
   } else if (r < 0.8) {
@@ -136,7 +154,14 @@ function convo(a, b) {
         d: -1,
         lines: [
           [a.id, 'Do not tell anyone, but ' + x.first + ' ' + x.secret + '.'],
-          [b.id, 'No way. I will keep it quiet.'],
+          [
+            b.id,
+            pick([
+              'Holy shit. I’m telling one person. Maybe nine.',
+              'I knew it! I mean, I didn’t. But I knew it.',
+              'Why would you tell me that before lunch?',
+            ]),
+          ],
         ],
         s: a.first + ' shared a secret about ' + x.first + ' with ' + b.first,
       };
@@ -145,7 +170,14 @@ function convo(a, b) {
         topic: 'chat',
         lines: [
           [a.id, 'Did you see ' + x.first + ' today?'],
-          [b.id, 'Only briefly. Busy week.'],
+          [
+            b.id,
+            pick([
+              'Yeah, wearing two different shoes.',
+              'I hid behind a mailbox, so no.',
+              'Unfortunately. Still talking about crypto.',
+            ]),
+          ],
         ],
         s: a.first + ' and ' + b.first + ' talked about ' + x.first,
       };
@@ -162,7 +194,15 @@ function convo(a, b) {
       topic: 'chat',
       lines: [
         [a.id, 'Can you believe it? ' + wk[0].toUpperCase() + wk.slice(1) + '.'],
-        [b.id, 'Tell me about it.'],
+        [
+          b.id,
+          pick([
+            'I blame pigeons.',
+            'Cool. Anyway, look at this mole.',
+            'Don’t start, I just calmed down.',
+            'You said that yesterday, with more spit.',
+          ]),
+        ],
       ],
       s: a.first + ' and ' + b.first + ' chatted (' + wk + ')',
     };

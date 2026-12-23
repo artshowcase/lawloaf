@@ -1,0 +1,27 @@
+# Rebuilds the hosted page whenever sources change on main, then asks Pages to redeploy.
+name: build
+on:
+  push:
+    branches: [main]
+    paths: ['src/**', 'assets/**', 'data/**', 'build.py']
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency: build
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 build.py
+      - name: Commit the page if it changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add index.html dist/lawlife.html
+          git diff --cached --quiet && exit 0
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "Rebuild the hosted page"
+          git push
+          # a push made with the workflow token does not start a Pages build by itself
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

@@ -236,6 +236,9 @@ Object.assign(SK, {
   },
 });
 const pays = n => {
+  /* the same year, the same boss: each extra shift is worth less */
+  const sh = S.flags.sh && S.flags.sh.y === age() ? S.flags.sh : (S.flags.sh = { y: age(), n: 0 });
+  n = Math.round((n * Math.pow(0.55, sh.n++)) / 10) * 10;
   earn(n);
   if (age() < 24) bump('shift');
   return '<div>You are paid ' + money(n) + '.</div>';
@@ -311,8 +314,10 @@ ACT.actv = id => {
   const x = ACTV.find(v => v[0] === id);
   if (!x || inside() || S.pres || age() < x[3] || age() > x[4]) return;
   if (S.ap < 1) return toast('No AP left this year');
+  S.ap--;
   const sc = scnChain(id);
   queueScene(sc, sc.re0);
+  render();
   save();
 };
 

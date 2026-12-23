@@ -26,6 +26,7 @@ function avCSS() {
     AV[k].forEach((d, i) => (c += `.${k}${i}{-webkit-mask-image:url(${d});mask-image:url(${d})}`)),
   );
   c += `.bb{-webkit-mask-size:contain;mask-size:contain;-webkit-mask-position:center;mask-position:center;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}.bbb{-webkit-mask-image:url(${AV.baby.b});mask-image:url(${AV.baby.b})}.bbf{-webkit-mask-image:url(${AV.baby.f});mask-image:url(${AV.baby.f})}.bbl{-webkit-mask-image:url(${AV.baby.l});mask-image:url(${AV.baby.l})}`;
+  c += `.eyes7f{-webkit-mask-image:url(${AV.eyes7f});mask-image:url(${AV.eyes7f})}`;
   _css.textContent = c;
 }
 function hairCSS(id) {
@@ -68,5 +69,5 @@ function avatarHTML(o, w) {
     const h = HAIR[k.h];
     hr = `<i class="hr" style="transform:translate(${h.ox || 0}%,${h.oy || 0}%) scale(${h.sc || 1})"><b class="hf_${k.h}" style="background:${col}"></b>${h.hi ? `<b class="hh_${k.h}" style="background:#fff;opacity:.35"></b>` : ''}<b class="hl_${k.h}" style="background:#17110d;opacity:.9"></b></i>`;
   }
-  return `<div class="av" style="--s:${w}px"><i class="sk${k.s}" style="background-size:100% 100%"></i><i class="eyes${k.e}" style="${ink};-webkit-mask-size:100% 100%;mask-size:100% 100%"></i><i class="brow${k.b}" style="${ink};-webkit-mask-size:100% 100%;mask-size:100% 100%"></i><i class="mouth${k.m}" style="background:#7a2e2e;-webkit-mask-size:100% 100%;mask-size:100% 100%"></i>${hr}</div>`;
+  return `<div class="av" style="--s:${w}px"><i class="sk${k.s}" style="background-size:100% 100%"></i><i class="eyes${k.e === 7 && (o.g || o.gender) === 'f' ? '7f' : k.e}" style="${ink};-webkit-mask-size:100% 100%;mask-size:100% 100%"></i><i class="brow${k.b}" style="${ink};-webkit-mask-size:100% 100%;mask-size:100% 100%"></i><i class="mouth${k.m}" style="background:#7a2e2e;-webkit-mask-size:100% 100%;mask-size:100% 100%"></i>${hr}</div>`;
 }

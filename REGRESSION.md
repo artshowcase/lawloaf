@@ -51,3 +51,4 @@
 | Splitting the game into separately loaded files | not done: single file, so it works as a claude.ai artifact |
 | Dating filter (women, men, everyone); GitHub rebuilds the hosted page when sources change | present |
 | No parroting: each action has its own exchange; outraged card with Kill, Ignore, Fuck (adults only); speaker portrait card | present |
+| Shifts cost AP and vary; school asks before borrowing; business takings and market swings ask what to do; new closed eyes; trimmed hair | present |

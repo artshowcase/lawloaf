@@ -299,13 +299,14 @@ const SK = {
   },
 };
 function sceneAt(k, i, st) {
-  const d = SK[k];
+  const d = SK[k],
+    cur = d.steps[st.q ? st.q[i] : i];
   return {
     re0: { k: 'scn', sk: k, i, st },
     icon: d.icon,
     title: d.t + ' (' + (i + 1) + '/3)',
-    body: '<p>' + d.steps[i][0] + '</p>',
-    choices: d.steps[i][1].map(([l, sk]) => ({
+    body: '<p>' + cur[0] + '</p>',
+    choices: cur[1].map(([l, sk]) => ({
       t: l,
       do: () => {
         const ok = chance(clamp(0.35 + (S.stats[sk] - 50) / 150, 0.1, 0.85));
@@ -321,7 +322,11 @@ function sceneAt(k, i, st) {
     })),
   };
 }
-const scnChain = k => sceneAt(k, 0, { s: 0 });
+/* jobs with more than three situations draw three, so no two shifts read the same */
+const scnChain = k => {
+  const n = SK[k].steps.length;
+  return sceneAt(k, 0, n > 3 ? { s: 0, q: shuffle([...Array(n).keys()]).slice(0, 3) } : { s: 0 });
+};
 /* [event id : option index] -> scene. Options that only describe a decision stay plain on purpose. */
 const SCENEMAP = {
   'lunch:1': 'fight',

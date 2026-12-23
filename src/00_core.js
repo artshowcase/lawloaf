@@ -206,11 +206,13 @@ function lsSet(k, v) {
 /* cash never stays below 0: a shortfall becomes an overdraft debt record (interest and repayment run yearly in 76_money) */
 function settle() {
   if (S && S.cash < 0) {
-    S.debt = (S.debt || 0) + Math.round(-S.cash);
+    const short = Math.round(-S.cash);
+    S.debt = (S.debt || 0) + short;
     S.cash = 0;
-    if (!S.flags.dbt) {
-      S.flags.dbt = 1;
-      toast('Short on cash: an overdraft loan was opened');
+    if (short >= 1) {
+      const why = 'Bills you could not pay: ' + money(short) + ' added to your debt (now ' + money(S.debt) + ').';
+      logAdd(why, 'b');
+      if (typeof toast === 'function') toast(why);
     }
   }
 }

@@ -277,97 +277,6 @@ function thinks(n) {
 }
 
 /* ---- people react to what just happened to you ---- */
-const SHOUT = {
-  heist: [
-    'Oh shi— fuck, fuck, you actually robbed it?!',
-    "That's a LOT of money in a very guilty bag.",
-    'I saw nothing. I saw nothing and I want ten percent.',
-    'Are you out of your goddamn mind?',
-    'Holy shit. Burn the shoes. BURN THE SHOES.',
-    'You said you were going to the ATM!',
-  ],
-  crime: [
-    'Did you just... oh, shit.',
-    'I am looking at the ceiling. The ceiling is lovely.',
-    'That was illegal as hell and you know it.',
-    'If anyone asks, we were bowling.',
-    'Jesus Christ, in broad daylight?',
-    'You absolute gremlin.',
-  ],
-  jail: [
-    'Oh fuck. Oh fuck. Who feeds your plants?',
-    "Don't drop the soap, don't trust the meatloaf.",
-    'I TOLD you. I told you with slides.',
-    'Well, shit. Can I have your chair?',
-    'Orange is going to do nothing for you.',
-    "I'll visit! Monthly. Ish. Holidays.",
-  ],
-  married: [
-    'Somebody actually said YES?',
-    "Holy crap, congratulations! Who's paying for the bar?",
-    'I give it forever. I bet money on forever, so don’t screw it up.',
-    'Finally, someone else has to listen to you.',
-    'I am not crying, you’re crying, shut up.',
-  ],
-  divorce: [
-    'Damn. Ice cream or arson? I’m flexible.',
-    'Half? HALF? Oh, that’s rough as hell.',
-    'Their loss. Mostly. A bit yours. Half yours, legally.',
-    'Welcome back to eating cereal over the sink.',
-    'Well, shit. You want the couch or the floor?',
-  ],
-  bar: [
-    'YOU passed? The bar? The actual one?',
-    'Holy shit, a lawyer. Lock up your vending machines.',
-    'I always believed in you, starting right now.',
-    'Now you can be annoying for money.',
-    'Hell yes! Fix my parking tickets.',
-  ],
-  office: [
-    'Oh god, they gave you POWER.',
-    'Holy shit. Remember me. Remember I lent you a pen.',
-    'Do I have to stand up when you walk in? Because I won’t.',
-    'The country is so fucked. Congratulations!',
-    'My vote was mostly a joke and LOOK.',
-  ],
-  car: [
-    'Is that— oh fuck off, that is not yours.',
-    'That car costs more than my entire bloodline.',
-    'Can I sit in it? I’ll take my shoes off. And pants. No? Shoes.',
-    'Holy shit, it has doors that go UP.',
-    'You’re going to crash that beautiful bastard.',
-  ],
-  house: [
-    'A mansion? How many toilets does one ass need?',
-    'Holy shit, there’s an echo. You bought an echo.',
-    'I’m moving in. This is not a request.',
-    'Damn, even your doorbell sounds rich.',
-  ],
-  rich: [
-    'A millionaire?! Remember me, your dearest, poorest friend.',
-    'Holy shit. So about that twelve dollars.',
-    'Money changed you. It made you so much better looking.',
-    'I always liked you. Always. Ignore the records.',
-  ],
-  loss: [
-    'Ooof. That judge ate you alive.',
-    'Damn. Even I felt that, and I wasn’t listening.',
-    'You objected to your own witness, you beautiful idiot.',
-    'Well, that was a shit show.',
-  ],
-  win: [
-    'Hell yeah! Destroyed them!',
-    'Did you see his face? Fucking priceless.',
-    'Objection: too good. Sustained.',
-    'Okay, hotshot, don’t let it go to your already huge head.',
-  ],
-  baby: [
-    'A whole new person who’ll ask you for money. Congrats!',
-    'Oh shit, they let you keep it?',
-    'It’s got your nose. Poor thing.',
-    'You? A parent? Hide the scissors.',
-  ],
-};
 const snapLife = () => ({
   heist: X().heists || 0,
   crime: n0('crimes'),
@@ -398,7 +307,7 @@ function reactCheck() {
 function shout(k) {
   const who = pick(liveNpcs().filter(n => !n.pr && n.age >= 18));
   if (!who) return;
-  const line = pick(SHOUT[k]),
+  const line = fresh(k, SHOUT[k]),
     e = document.createElement('div');
   e.className = 'toast shout';
   e.innerHTML = `${avatarHTML(who, 40)}<span><b>${esc(who.first)}</b>${esc(line)}</span>`;

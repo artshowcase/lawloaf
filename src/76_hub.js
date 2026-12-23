@@ -29,7 +29,9 @@ const hubRender = () => {
   const top = r.scrollTop,
     sx = [...r.querySelectorAll('.pills')].map(p => p.scrollLeft),
     a = age(),
-    tabs = HUBT.filter(t => a >= 18 || (t[0] === 'market' && a >= 16) || t[0] === 'health');
+    tabs = HUBT.filter(t => t[0] !== 'love' || HUB.tab === 'love').filter(
+      t => a >= 18 || (t[0] === 'market' && a >= 16) || t[0] === 'health',
+    );
   if (!tabs.some(t => t[0] === HUB.tab)) HUB.tab = tabs[0][0];
   r.innerHTML = `<button class="btn" data-a="hubClose">← Back to life</button><h2 style="margin:10px 0 4px">${esc(S.name)}: ${money(S.cash)}</h2>${S.debt > 0 ? `<div class="sm bad">Debt ${money(S.debt)}</div>` : ''}
   <div class="pills" role="tablist">${tabs.map(t => `<button role="tab" class="${HUB.tab === t[0] ? 'on' : ''}" data-a="hubTab" data-p="${t[0]}">${t[1]}</button>`).join('')}</div>${guideHTML()}<div class="${r._tab === HUB.tab ? '' : 'swap'}">${(HUBV[HUB.tab] || (() => ''))()}</div>`;

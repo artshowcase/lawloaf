@@ -106,7 +106,15 @@ function mapSVG(sel) {
     const [x, y] = mapXY(c);
     return `<text x="${x.toFixed(0)}" y="${(y + 3).toFixed(0)}" class="nm${c.n === sel || c.n === S.loc ? ' on' : ''}${c.gdp > 3 || c.mil > 3 ? ' big' : ''}">${esc(c.n)}</text>`;
   }).join('');
-  return `<svg class="map" id="mapsvg" viewBox="0 0 1000 520" role="img" aria-label="World map">${SHAPES.o ? `<path d="${SHAPES.o}" fill="var(--line)"/>` : ''}${shapes}${dots}${names}${marks}</svg>`;
+  return `<svg class="map" id="mapsvg" viewBox="0 0 1000 520" role="img" aria-label="World map">${SHAPES.o ? `<path d="${SHAPES.o}" fill="var(--line)"/>` : ''}${shapes}${dots}${names}${marks}${(
+    X().inv || []
+  )
+    .filter(isIsle)
+    .map(e => {
+      const [x, y] = islePos(e);
+      return `<g class="isle" data-a="isle" data-p="${assetId(e)}"><circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="7" fill="#8e44ec" stroke="#fff" stroke-width="1.5"/><text x="${x.toFixed(0)}" y="${(y - 10).toFixed(0)}" text-anchor="middle" fill="#8e44ec" style="font-size:11px;font-weight:700">${esc(AL[e.i][1])} (yours)</text></g>`;
+    })
+    .join('')}</svg>`;
 }
 const mapLegend = () =>
   MAPVIEW === 'rel'

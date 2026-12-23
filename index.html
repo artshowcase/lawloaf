@@ -8147,7 +8147,7 @@ function matchOdds(lk) {
 }
 const difficulty = p => (p >= 0.7 ? 'Easy' : p >= 0.4 ? 'Medium' : p >= 0.18 ? 'Hard' : 'Brutal');
 function newCard() {
-  const g = chance(0.5) ? 'm' : 'f';
+  const g = deck().want || (chance(0.5) ? 'm' : 'f');
   return {
     g,
     name: makeName(C(S.loc).nm, g).full,
@@ -8159,12 +8159,29 @@ function newCard() {
   };
 }
 const deck = () => (S.flags.deck = S.flags.deck || { left: 0, card: null });
+const WANT = [
+  ['f', 'Women'],
+  ['m', 'Men'],
+  ['', 'Everyone'],
+];
+/* swapping out a card that no longer fits uses it up, so the filter cannot be used to reroll */
+ACT.want = g => {
+  const d = deck();
+  d.want = g;
+  if (d.card && g && d.card.g !== g) {
+    d.left--;
+    d.card = d.left > 0 ? newCard() : null;
+  }
+  save();
+  deckSheet();
+};
 function deckSheet(note) {
   const d = deck(),
     c = d.card;
   if (!c) return sheet(`<h2>Dating app</h2><p>${esc(note || '')}</p><p class="mut">No more people for now.</p>`);
   const p = matchOdds(c.looks);
   sheet(`<h2>Dating app</h2><div class="sm mut" aria-live="polite">${esc(note || 'Swipe right to chat, left to skip.')} · ${d.left} left</div>
+  <div class="pills" role="group" aria-label="Show me">${WANT.map(([k, l]) => `<button class="${(d.want || '') === k ? 'on' : ''}" aria-pressed="${(d.want || '') === k}" data-a="want" data-p="${k}">${l}</button>`).join('')}</div>
   <div class="swipe" tabindex="0">${avatarHTML(c, 190)}<h3>${esc(c.name)}, ${c.age}</h3><div class="sm mut">${esc(c.job)}</div>${meter(c.looks, 'Looks')}<div class="sm">Match difficulty: <b>${difficulty(p)}</b></div><p><i>“${esc(c.bio)}”</i></p></div>
   <div class="grid">${btn('swipe', '0', '✕ Skip', 'swipe left')}${btn('swipe', '1', '♥ Chat', 'swipe right', 'pri')}</div>`);
   dragCard($('#sheetRoot .swipe'));

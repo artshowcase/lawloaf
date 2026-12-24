@@ -299,6 +299,7 @@ function chatSheet(n, lines, res, ask) {
   sheet(`<div class="c">${avatarHTML(n, 150)}<h2>${esc(n.first)}${age() >= 4 ? ' felt ' + FELT[opinion(n)] : ''}</h2><div class="mut sm">${esc(n.name)} · ${esc(n.role)} · ${n.age} · ${mood} · speaks ${n.lang.map(LNAME).join(', ')}</div></div>${age() >= 4 ? `<div class="c sm thinks">${esc(thinks(n))}</div>` : ''}
   <div class="mt">${lines.map(l => (typeof l === 'string' ? l : bubbleHTML(l.me ? l.sp : l, l.me))).join('')}</div>${res ? `<div class="card sm">${res}</div>` : ''}
   ${ask ? replyBtns(n) : ''}
+  ${n.rel === 'dating' && deck().card ? btn('lvSwipe', '', '← Keep swiping', deck().left + ' left') : ''}
   <div class="grid mt">${opts.map(([k, x]) => `<button class="tile" data-a="inter" data-p="${n.id}|${k}">${x.l}</button>`).join('')}</div>
   ${age() >= 5 && n.cat !== 'friend' && n.cat !== 'parent' ? `<div class="mt">${btn('befriend', n.id, 'Send friend request', n.bond >= 20 ? 'They might accept' : 'Needs more trust first')}</div>` : ''}`);
 }

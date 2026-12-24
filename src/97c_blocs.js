@@ -81,7 +81,7 @@ ACT.plunder = n => {
 function blocsSheet(note) {
   const b = blocs();
   sheet(
-    `<h2>🌐 World blocs</h2>${note || ''}${meter(b.threat, 'How afraid the world is of you', b.threat > 60 ? 'bad' : 'warn')}<p class="sm mut">Sanctions: ${['none', 'Tier 1, trade embargo', 'Tier 2, banks cut off', 'Tier 3, assets frozen'][sanctionTier()]}. ${b.timer ? 'NATO counter-invasion in ' + b.timer + ' month(s).' : 'No coalition on the march.'}</p>${arsenal().n ? btn('blackmail', '', '☢️ Nuclear blackmail', 'sanctions lifted for 2 years') : ''}${b.axis ? '<p class="sm good">✔ Your Iron Pact is running.</p>' : btn('axis', '', '⚔️ Found the Sovereign Iron Pact', 'softens sanctions · ' + money(5000000))}${btn('closeSheet', '', 'Close')}`,
+    `<h2>🌐 World blocs</h2>${note || ''}${b.invasion ? btn('defend', '', '🛡️ Command the defence', 'NATO is landing', 'pri') : ''}${meter(b.threat, 'How afraid the world is of you', b.threat > 60 ? 'bad' : 'warn')}<p class="sm mut">Sanctions: ${['none', 'Tier 1, trade embargo', 'Tier 2, banks cut off', 'Tier 3, assets frozen'][sanctionTier()]}. ${b.timer ? 'NATO counter-invasion in ' + b.timer + ' month(s).' : 'No coalition on the march.'}</p>${arsenal().n ? btn('blackmail', '', '☢️ Nuclear blackmail', 'sanctions lifted for 2 years') : ''}${b.axis ? '<p class="sm good">✔ Your Iron Pact is running.</p>' : btn('axis', '', '⚔️ Found the Sovereign Iron Pact', 'softens sanctions · ' + money(5000000))}${btn('closeSheet', '', 'Close')}`,
   );
 }
 ACT.blocsOpen = () => S.pres && blocsSheet();
@@ -90,6 +90,7 @@ ACT.blackmail = () => {
   const b = blocs();
   b.lifted = S.t + 24;
   b.timer = 0;
+  delete b.invasion;
   b.threat = clamp(b.threat + 20);
   publish(S.name + ' threatens the world into lifting sanctions', 'world', 'bad');
   save();
@@ -118,11 +119,42 @@ MONTH_HOOKS.push(() => {
   }
   if (b.threat > 40) for (const n of held()) realm(n).un = clamp(realm(n).un + 1);
   if (b.threat > 70 && chance(0.05)) queueScene(tripScene(TRIPS[4]));
+  if (b.invasion) {
+    /* ignored for a month: the generals fight it without you */
+    resolveDefence(chance(clamp(myStrength() / (theirStrength('United States') + 1), 0.15, 0.85)));
+  }
   if (b.timer && --b.timer === 0) {
-    toast('NATO forces are landing');
-    startBattle(held()[0] || S.loc, 1);
+    b.invasion = held()[0] || S.loc;
+    queueScene({
+      icon: '🚨',
+      title: 'NATO forces are landing',
+      body: '<p>Open the Work tab, then World blocs, to command the defence. Wait, and your generals fight it alone.</p>',
+      choices: [{ t: 'Understood', do: () => 'The war room is waiting.' }],
+    });
   }
 });
+function resolveDefence(win) {
+  blocs().timer = 0;
+  delete blocs().invasion;
+  if (win) {
+    fx({ app: 8, pol: 5 });
+    publish(S.name + ' throws back a NATO invasion', 'world', 'bad');
+    return;
+  }
+  const n = held()[0];
+  if (n) {
+    setRel(n, 'neutral');
+    S.occ = S.occ.filter(x => x !== n);
+    delete realms()[n];
+  }
+  fx({ app: -20, pol: -10 });
+  publish('NATO drives ' + S.name + ' out' + (n ? ' of ' + n : ''), 'world', 'bad');
+}
+ACT.defend = () => {
+  if (!S.pres || !blocs().invasion) return;
+  if (BT && !BT.over && BT.defend) return battleSheet();
+  startBattle(blocs().invasion, 1);
+};
 
 /* ---- the battlefield: tap a unit card, then a lane. tap your own squad, then another lane to move it ---- */
 /* [name, CP, hit points, damage a second, speed, icon] */
@@ -180,6 +212,12 @@ function battleSheet() {
         '',
       )}<button data-a="btPick" data-p="missile" aria-label="Missile, 6 command points">🚀<small>Missile 6</small></button>${arsenal().n ? '<button data-a="btPick" data-p="nuke" aria-label="Nuclear warhead, 10 command points">☢️<small>Nuke 10</small></button>' : ''}</div></div>`,
   );
+  $('.btfield').onkeydown = e => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('btlane')) {
+      e.preventDefault();
+      ACT.btLane(e.target.dataset.p);
+    }
+  };
   btPaint();
 }
 function btPaint() {
@@ -213,20 +251,7 @@ function btEnd(win) {
   const t = BT;
   BT.over = 1;
   if (t.defend) {
-    if (win) {
-      blocs().timer = 0;
-      fx({ app: 8, pol: 5 });
-      publish(S.name + ' throws back a NATO invasion', 'world', 'bad');
-    } else {
-      const n = held()[0];
-      if (n) {
-        setRel(n, 'neutral');
-        S.occ = S.occ.filter(x => x !== n);
-        delete realms()[n];
-      }
-      fx({ app: -20, pol: -10 });
-      publish('NATO drives ' + S.name + ' out' + (n ? ' of ' + n : ''), 'world', 'bad');
-    }
+    resolveDefence(win);
     save();
     return sheet(`<h2>${win ? 'You held the line' : 'The line broke'}</h2>${btn('closeSheet', '', 'Done', '', 'pri')}`);
   }
@@ -272,6 +297,7 @@ ACT.btPick = k => {
   if (!BT) return;
   BT.pick = k;
   BT.move = 0;
+  BT.armed = 0;
   btPaint();
 };
 ACT.btUnit = id => {
@@ -307,6 +333,10 @@ ACT.btLane = i => {
     btSay('Direct hit.');
   } else if (k === 'nuke') {
     if (t.cp < 10 || !arsenal().n) return btSay('A warhead needs 10 CP.');
+    if (!t.armed) {
+      t.armed = 1;
+      return btSay('Armed. Tap a lane again to launch. The world will never forgive it.');
+    }
     return ACT.btNuke();
   } else {
     if (!UNITS[k] || t.cp < UNITS[k][1]) return btSay('Not enough CP yet.');
@@ -334,10 +364,9 @@ ACT.btNuke = () => {
   if (t.hq <= 0) return btEnd(true);
   btPaint();
 };
-askFirst('btNuke', () => 'Use a nuclear warhead? The world will never forgive it.');
 /* time only passes while the battlefield is on screen */
 setInterval(() => {
-  if (!S || !BT || BT.over || document.hidden || !_sheetOpen || !$('#btl') || ASK) return;
+  if (!S || !BT || BT.over || document.hidden || !_sheetOpen || !$('#btl')) return;
   btTick(0.25);
   btPaint();
 }, 250);

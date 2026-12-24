@@ -192,6 +192,7 @@ function warWin() {
   );
 }
 ACT.occupy = n => {
+  if (!canTarget(n)) return;
   setRel(n, 'you');
   fx({ app: 3, m: -8, pol: 4, 'c.unrest': 5 });
   S.cash += 50000;

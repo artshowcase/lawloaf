@@ -61,14 +61,13 @@ const reporterFor = n => {
   return pick(p.f) + ' ' + pick(p.l);
 };
 function interview(n) {
-  const q = IVQ.find(
-      q =>
-        q[0] ===
+  const q =
+      IVQ[
         fresh(
-          'iv',
-          IVQ.map(q => q[0]),
-        ),
-    ),
+          'visitQ',
+          IVQ.map((_, i) => i),
+        )
+      ],
     who = reporterFor(n);
   return {
     icon: '🎤',
@@ -156,7 +155,7 @@ ACT.travel = n => {
   S.ap--;
   S.at = n;
   S.atT = S.t;
-  logAdd('You flew to ' + n + '.');
+  logAdd('You flew to ' + n + '. Tap it on the map for things to do there.');
   closeSheet();
   if (S.pres) {
     fx({ app: -2 });

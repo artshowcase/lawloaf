@@ -44,11 +44,11 @@ const TAUNT = {
 function taunt(name, when) {
   let pool = TAUNT[when];
   /* nobody trusts a player who never loses */
-  if (when === 'lost' && X().alwaysWin) pool = pool.filter(t => t[0] === 'suspect' || t[0] === 'rage');
+  if (when === 'lost' && rigged()) pool = pool.filter(t => t[0] === 'suspect' || t[0] === 'rage');
   const [mood, line] =
     pool[
       fresh(
-        'taunt_' + when + (X().alwaysWin ? 'x' : ''),
+        'taunt_' + when + (rigged() ? 'x' : ''),
         pool.map((_, i) => i),
       )
     ];
@@ -59,15 +59,11 @@ const someName = () => {
   return pick(p[pick(['m', 'f'])]) + ' ' + pick(p.l);
 };
 
-/* the dev build always has the panel; on the public site, open the page once with #admin */
-const cheatsOn = () => {
-  try {
-    if (location.hash === '#admin') localStorage.setItem('lawadmin', '1');
-    return !!ACT.admOpen || localStorage.getItem('lawadmin') === '1';
-  } catch (e) {
-    return !!ACT.admOpen || location.hash === '#admin';
-  }
-};
+/* the winning panel exists only in the dev build; the public build strips it */
+const rigged = () => !!(ACT.cheats && X().alwaysWin);
+let cheatBtn = () => '';
+/*DEV*/
+cheatBtn = () => btn('cheats', '', '🏆 Winning panel', rigged() ? 'always win is on' : 'admin');
 function cheatSheet(note) {
   const live = chess() && !chess().over;
   sheet(
@@ -75,14 +71,13 @@ function cheatSheet(note) {
   );
 }
 const cheat = f => () => {
-  if (!cheatsOn()) return;
   S.cheat = true;
   const note = f();
   save();
   render();
   if (note !== false) cheatSheet(note);
 };
-ACT.cheats = () => cheatsOn() && cheatSheet();
+ACT.cheats = () => cheatSheet();
 ACT.cheatWin = cheat(() => {
   X().alwaysWin = X().alwaysWin ? 0 : 1;
 });
@@ -108,3 +103,4 @@ ACT.cheatBattle = cheat(() => {
   btTick(0.01);
   return false;
 });
+/*ENDDEV*/

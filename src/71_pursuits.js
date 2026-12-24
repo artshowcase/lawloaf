@@ -464,7 +464,7 @@ ACT.one = id => {
   if (id === 'lottery') {
     if (!pay(5)) return;
     const r = rnd(),
-      w = X().alwaysWin || r < 1e-4 ? 5e6 : r < 0.002 ? 20000 : r < 0.08 ? 20 : 0;
+      w = rigged() || r < 1e-4 ? 5e6 : r < 0.002 ? 20000 : r < 0.08 ? 20 : 0;
     S.cash += w;
     toast(w ? 'You win ' + money(w) + '!' : 'No luck');
     if (w > 1e5) {
@@ -571,9 +571,9 @@ ACT.casinoBet = p => {
   } else
     [odds, mult] =
       g === 'num' ? [1 / 37, 36] : g === 'red' ? [18 / 37, 2] : [clamp(0.46 + (S.stats.I - 50) / 1000, 0.4, 0.49), 2];
-  const rigged = !!X().alwaysWin,
-    win = rigged || chance(odds);
-  if (rigged) {
+  const sure = rigged(),
+    win = sure || chance(odds);
+  if (sure) {
     if (g === 'slot') [mult, show] = [10, '7️⃣ 7️⃣ 7️⃣ · '];
     if (g === 'dice') show = 'You roll 12 · ';
   }

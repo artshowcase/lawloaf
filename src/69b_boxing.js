@@ -127,7 +127,7 @@ ACT.boxMove = m => {
   const b = bx(),
     f = b.fight;
   if (!f || f.corner || !BMV[m]) return;
-  if (X().alwaysWin) {
+  if (rigged()) {
     f.op.hp = 0;
     return boxEnd(true, true);
   }

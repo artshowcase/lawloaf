@@ -130,49 +130,88 @@ function queueScene(sc, re) {
     (S.pend = S.pend || []).push(re);
   }
   SCQ.push(sc);
-  if (!_sheetOpen) nextScene();
+  /* a second event while the first is still unanswered joins it on the same page */
+  if (!_sheetOpen || document.querySelector('#sheetRoot [data-a="sc"]')) nextScene();
 }
-function nextScene() {
-  const sc = SCQ.shift();
-  if (!sc) {
+/* every waiting event, on one page; events of one kind share a card and one answer */
+let DECK = [];
+function sceneButtons(sc, ci) {
+  sc.choices = sc.choices || [{ t: 'OK', do: () => '' }];
+  return sc.choices
+    .map(
+      (c, i) =>
+        `<button class="btn ${c.cls || ''}" data-a="sc" data-p="${ci}|${i}" ${c.off ? 'disabled' : ''}>${esc(c.t)}${c.sub ? `<small>${esc(c.sub)}</small>` : ''}</button>`,
+    )
+    .join('');
+}
+function nextScene(note) {
+  if (!SCQ.length) {
     CUR = null;
     closeSheet();
     render();
     return;
   }
-  CUR = sc;
-  sc.choices = sc.choices || [{ t: 'OK', do: () => '' }];
-  const ch = sc.choices;
+  CUR = SCQ[0];
+  DECK = [];
+  for (const sc of SCQ) {
+    const same = sc.group && DECK.find(d => d[0].group === sc.group);
+    same ? same.push(sc) : DECK.push([sc]);
+  }
+  const head = d => `${d[0].icon ? `<div style="font-size:${DECK.length > 1 ? 24 : 34}px">${d[0].icon}</div>` : ''}`,
+    title = d => (d.length > 1 ? d[0].many(d.length) : d[0].title),
+    body = d => (d.length > 1 ? `<p>${d.map(sc => esc(sc.who)).join(', ')}. One order covers them all.</p>` : d[0].body || '');
+  const one = DECK.length === 1;
   sheet(
-    `${sc.icon ? `<div style="font-size:34px">${sc.icon}</div>` : ''}<h2>${esc(sc.title)}</h2><div class="mt">${sc.body || ''}</div><div class="mt">${ch.map((c, i) => `<button class="btn ${c.cls || ''}" data-a="sc" data-p="${i}" ${c.off ? 'disabled' : ''}>${esc(c.t)}${c.sub ? `<small>${esc(c.sub)}</small>` : ''}</button>`).join('')}</div>`,
+    `${note || ''}${one ? '' : `<h2>📋 ${SCQ.length} things need you</h2>`}${DECK.map((d, ci) => {
+      const inner = `${head(d)}<${one ? 'h2' : 'h3'}>${esc(title(d))}</${one ? 'h2' : 'h3'}><div class="mt">${body(d)}</div><div class="mt">${sceneButtons(d[0], ci)}</div>`;
+      return one ? inner : `<div class="card mt">${inner}</div>`;
+    }).join('')}`,
     { lock: true },
   );
 }
-ACT.sc = i => {
-  const c = CUR.choices[+i];
-  if (!c) return;
+ACT.sc = p => {
+  const s = String(p),
+    [ci, i] = s.includes('|') ? s.split('|') : [0, s],
+    d = DECK[+ci],
+    c = d && d[0].choices[+i];
+  if (!c || !SCQ.includes(d[0])) return;
   if (c.big) UNDO = JSON.stringify(S);
-  const pi = (S.pend || []).indexOf(CUR.re);
-  if (pi >= 0) S.pend.splice(pi, 1);
-  let r = c.do ? c.do() : '';
-  if (r && typeof r === 'object') {
-    const extra = r.next;
-    r = r.text;
-    if (extra) queueScene(extra, extra.re0);
+  CUR = d[0];
+  const said = [];
+  for (const sc of d) {
+    SCQ.splice(SCQ.indexOf(sc), 1);
+    const pi = (S.pend || []).indexOf(sc.re);
+    if (pi >= 0) S.pend.splice(pi, 1);
+  }
+  for (const sc of d) {
+    const ch = (sc.choices || d[0].choices)[+i];
+    let r = ch.do ? ch.do() : '';
+    if (r && typeof r === 'object') {
+      const extra = r.next;
+      r = r.text;
+      if (extra) {
+        if (extra.re0) {
+          extra.re = extra.re0;
+          (S.pend = S.pend || []).push(extra.re0);
+        }
+        SCQ.unshift(extra);
+      }
+    }
+    if (r && !said.includes(r)) said.push(r);
   }
   save();
   if (S.dead) {
     showDeath();
     return;
   }
-  if (!r) {
+  if (!said.length) {
     nextScene();
     return;
   }
-  sheet(
-    `<h2>${esc(CUR.title)}</h2><div class="card mt">${r}</div>${c.big && S.undo > 0 && UNDO ? btn('undo', '', '↩ Rewind this decision', S.undo + ' rewind(s) left') : ''}${btn('scNext', '', 'Continue', '', 'pri')}`,
-    { lock: true },
-  );
+  const out = `<h2>${esc(d.length > 1 ? d[0].many(d.length) : d[0].title)}</h2><div class="card mt">${said.join('<br>')}</div>${c.big && S.undo > 0 && UNDO ? btn('undo', '', '↩ Rewind this decision', S.undo + ' rewind(s) left') : ''}`;
+  /* more waiting: show what happened above the rest instead of another popup */
+  if (SCQ.length) return nextScene(out);
+  sheet(out + btn('scNext', '', 'Continue', '', 'pri'), { lock: true });
 };
 ACT.scNext = () => nextScene();
 ACT.undo = () => {

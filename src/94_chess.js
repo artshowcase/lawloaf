@@ -232,7 +232,7 @@ function chDraw() {
     })
     .join('');
   const say = c.over || (CHBUSY ? 'Thinking…' : check >= 0 ? 'Check! Your move.' : 'Your move.');
-  const html = `<div id="chbox"><div class="rowx"><b>♟️ Chess · ${CHLVL[c.lvl]}</b></div><p class="chsay" role="status">${esc(say)}</p>${c.t ? `<div class="clocks"><span>Them <b>${chClock(c.t[1])}</b></span><span>You <b id="chme">${chClock(c.t[0])}</b></span></div>` : ''}<div class="chess">${cells}</div>${
+  const html = `<div id="chbox"><div class="rowx"><b>♟️ Chess · ${CHLVL[c.lvl]}</b></div><p class="chsay" role="status">${esc(say)}</p>${c.over && c.taunt ? c.taunt : ''}${c.t ? `<div class="clocks"><span>Them <b>${chClock(c.t[1])}</b></span><span>You <b id="chme">${chClock(c.t[0])}</b></span></div>` : ''}<div class="chess">${cells}</div>${
     CHPRO
       ? `<p>Promote to:</p><div class="grid">${[...'qrbn'].map(k => btn('chPro', k, CHG[k] + '\uFE0E ' + CHN[k])).join('')}</div>`
       : ''
@@ -262,6 +262,7 @@ function chEnd(res) {
                 resign: 'You resigned.',
               }[res];
   const k = won ? 'chW' : draw ? 'chD' : 'chL';
+  if (!draw) c.taunt = taunt((c.tour && X().ctour?.opp.name) || someName(), won ? 'lost' : 'won');
   x[k] = (x[k] || 0) + 1;
   if (c.tour) {
     ctScore(won ? 1 : draw ? 0.5 : 0);

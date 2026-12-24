@@ -1187,49 +1187,88 @@ function queueScene(sc, re) {
     (S.pend = S.pend || []).push(re);
   }
   SCQ.push(sc);
-  if (!_sheetOpen) nextScene();
+  /* a second event while the first is still unanswered joins it on the same page */
+  if (!_sheetOpen || document.querySelector('#sheetRoot [data-a="sc"]')) nextScene();
 }
-function nextScene() {
-  const sc = SCQ.shift();
-  if (!sc) {
+/* every waiting event, on one page; events of one kind share a card and one answer */
+let DECK = [];
+function sceneButtons(sc, ci) {
+  sc.choices = sc.choices || [{ t: 'OK', do: () => '' }];
+  return sc.choices
+    .map(
+      (c, i) =>
+        `<button class="btn ${c.cls || ''}" data-a="sc" data-p="${ci}|${i}" ${c.off ? 'disabled' : ''}>${esc(c.t)}${c.sub ? `<small>${esc(c.sub)}</small>` : ''}</button>`,
+    )
+    .join('');
+}
+function nextScene(note) {
+  if (!SCQ.length) {
     CUR = null;
     closeSheet();
     render();
     return;
   }
-  CUR = sc;
-  sc.choices = sc.choices || [{ t: 'OK', do: () => '' }];
-  const ch = sc.choices;
+  CUR = SCQ[0];
+  DECK = [];
+  for (const sc of SCQ) {
+    const same = sc.group && DECK.find(d => d[0].group === sc.group);
+    same ? same.push(sc) : DECK.push([sc]);
+  }
+  const head = d => `${d[0].icon ? `<div style="font-size:${DECK.length > 1 ? 24 : 34}px">${d[0].icon}</div>` : ''}`,
+    title = d => (d.length > 1 ? d[0].many(d.length) : d[0].title),
+    body = d => (d.length > 1 ? `<p>${d.map(sc => esc(sc.who)).join(', ')}. One order covers them all.</p>` : d[0].body || '');
+  const one = DECK.length === 1;
   sheet(
-    `${sc.icon ? `<div style="font-size:34px">${sc.icon}</div>` : ''}<h2>${esc(sc.title)}</h2><div class="mt">${sc.body || ''}</div><div class="mt">${ch.map((c, i) => `<button class="btn ${c.cls || ''}" data-a="sc" data-p="${i}" ${c.off ? 'disabled' : ''}>${esc(c.t)}${c.sub ? `<small>${esc(c.sub)}</small>` : ''}</button>`).join('')}</div>`,
+    `${note || ''}${one ? '' : `<h2>📋 ${SCQ.length} things need you</h2>`}${DECK.map((d, ci) => {
+      const inner = `${head(d)}<${one ? 'h2' : 'h3'}>${esc(title(d))}</${one ? 'h2' : 'h3'}><div class="mt">${body(d)}</div><div class="mt">${sceneButtons(d[0], ci)}</div>`;
+      return one ? inner : `<div class="card mt">${inner}</div>`;
+    }).join('')}`,
     { lock: true },
   );
 }
-ACT.sc = i => {
-  const c = CUR.choices[+i];
-  if (!c) return;
+ACT.sc = p => {
+  const s = String(p),
+    [ci, i] = s.includes('|') ? s.split('|') : [0, s],
+    d = DECK[+ci],
+    c = d && d[0].choices[+i];
+  if (!c || !SCQ.includes(d[0])) return;
   if (c.big) UNDO = JSON.stringify(S);
-  const pi = (S.pend || []).indexOf(CUR.re);
-  if (pi >= 0) S.pend.splice(pi, 1);
-  let r = c.do ? c.do() : '';
-  if (r && typeof r === 'object') {
-    const extra = r.next;
-    r = r.text;
-    if (extra) queueScene(extra, extra.re0);
+  CUR = d[0];
+  const said = [];
+  for (const sc of d) {
+    SCQ.splice(SCQ.indexOf(sc), 1);
+    const pi = (S.pend || []).indexOf(sc.re);
+    if (pi >= 0) S.pend.splice(pi, 1);
+  }
+  for (const sc of d) {
+    const ch = (sc.choices || d[0].choices)[+i];
+    let r = ch.do ? ch.do() : '';
+    if (r && typeof r === 'object') {
+      const extra = r.next;
+      r = r.text;
+      if (extra) {
+        if (extra.re0) {
+          extra.re = extra.re0;
+          (S.pend = S.pend || []).push(extra.re0);
+        }
+        SCQ.unshift(extra);
+      }
+    }
+    if (r && !said.includes(r)) said.push(r);
   }
   save();
   if (S.dead) {
     showDeath();
     return;
   }
-  if (!r) {
+  if (!said.length) {
     nextScene();
     return;
   }
-  sheet(
-    `<h2>${esc(CUR.title)}</h2><div class="card mt">${r}</div>${c.big && S.undo > 0 && UNDO ? btn('undo', '', '↩ Rewind this decision', S.undo + ' rewind(s) left') : ''}${btn('scNext', '', 'Continue', '', 'pri')}`,
-    { lock: true },
-  );
+  const out = `<h2>${esc(d.length > 1 ? d[0].many(d.length) : d[0].title)}</h2><div class="card mt">${said.join('<br>')}</div>${c.big && S.undo > 0 && UNDO ? btn('undo', '', '↩ Rewind this decision', S.undo + ' rewind(s) left') : ''}`;
+  /* more waiting: show what happened above the rest instead of another popup */
+  if (SCQ.length) return nextScene(out);
+  sheet(out + btn('scNext', '', 'Continue', '', 'pri'), { lock: true });
 };
 ACT.scNext = () => nextScene();
 ACT.undo = () => {
@@ -5380,6 +5419,10 @@ ACT.boxMove = m => {
   const b = bx(),
     f = b.fight;
   if (!f || f.corner || !BMV[m]) return;
+  if (X().alwaysWin) {
+    f.op.hp = 0;
+    return boxEnd(true, true);
+  }
   const om = boxPick(f),
     me = b.sk,
     op = f.o.sk;
@@ -5450,6 +5493,7 @@ function boxDraw() {
     `<div class="fighter">${avatarHTML({ look, age: Math.max(14, age()) }, 72)}<b class="sm">${esc(name)}</b>${meter(x.hp, 'Health', x.hp < 35 ? 'bad' : '')}${meter(x.st, 'Stamina')}</div>`;
   sheet(
     `<h2>Round ${f.rd} of ${boxRounds()}</h2><div class="row">${side(S.look, S.name.split(' ')[0], f.me)}${side(f.o.look, f.o.name.split(' ')[0], f.op)}</div>
+  ${f.rd === 1 && !f.ex ? (f.say = f.say || taunt(f.o.name, 'pre')) : ''}
   <div class="card sm" aria-live="polite">${f.log.map(esc).join('<br>')}</div>
   ${
     f.corner
@@ -5503,7 +5547,7 @@ function boxEnd(win, ko) {
   save();
   render();
   sheet(
-    `<h2>${win ? 'You win' : 'You lose'}${ko ? ' by knockout' : ''}</h2><div class="card">${t}${f.card[0] ? 'Scorecard ' + f.card[0] + '-' + f.card[1] + '. ' : ''}Health -${hurt}. Record ${b.w}-${b.l}.</div>${btn('boxOpen', '', 'Back to the gym', '', 'pri')}${btn('closeSheet', '', 'Leave')}`,
+    `<h2>${win ? 'You win' : 'You lose'}${ko ? ' by knockout' : ''}</h2><div class="card">${t}${f.card[0] ? 'Scorecard ' + f.card[0] + '-' + f.card[1] + '. ' : ''}Health -${hurt}. Record ${b.w}-${b.l}.</div>${taunt(o.name, win ? 'lost' : 'won')}${btn('boxOpen', '', 'Back to the gym', '', 'pri')}${btn('closeSheet', '', 'Leave')}`,
     { lock: true },
   );
 }
@@ -7008,7 +7052,7 @@ const WHERE = ['the coast', 'the mountains', 'Tokyo', 'Paris', 'a safari park', 
 ACT.one = id => {
   const o = ONE.find(x => x[0] === id);
   if (!o || !oneOpen(o)) return;
-  if (id === 'casino') return casinoSheet();
+  if (id === 'casino') return ACT.casino();
   if (id === 'suit') {
     if (!pay(2000)) return;
     bump('suit');
@@ -7020,7 +7064,7 @@ ACT.one = id => {
   if (id === 'lottery') {
     if (!pay(5)) return;
     const r = rnd(),
-      w = r < 1e-4 ? 5e6 : r < 0.002 ? 20000 : r < 0.08 ? 20 : 0;
+      w = X().alwaysWin || r < 1e-4 ? 5e6 : r < 0.002 ? 20000 : r < 0.08 ? 20 : 0;
     S.cash += w;
     toast(w ? 'You win ' + money(w) + '!' : 'No luck');
     if (w > 1e5) {
@@ -7068,6 +7112,11 @@ ACT.one = id => {
   save();
   render();
 };
+ACT.casino = () => {
+  if (inside() || S.ended) return;
+  if (age() < 18) return toast('Adults only');
+  casinoSheet();
+};
 /* a loss limit is set before the first bet and cannot be raised until next year */
 function casinoSheet(msg) {
   const c = X().casino && X().casino.y === age() ? X().casino : null;
@@ -7076,12 +7125,12 @@ function casinoSheet(msg) {
       `<h2>🎰 Casino</h2><p>Set tonight's loss limit. You cannot raise it this year.</p>${[100, 1000, 10000].map(n => btn('casinoLimit', n, 'Limit ' + money(n))).join('')}`,
     );
   const left = c.lim + c.net;
-  sheet(`<h2>🎰 Casino</h2><div class="card"><div class="rowx"><span>Tonight</span><b class="${c.net < 0 ? 'bad' : 'good'}">${c.net < 0 ? '-' : '+'}${money(Math.abs(c.net))}</b></div><div class="rowx"><span>Left before your limit</span><b>${money(Math.max(0, left))}</b></div></div>${msg ? `<p>${msg}</p>` : ''}
+  sheet(`<h2>🎰 Casino</h2><div class="card"><div class="rowx"><span>Tonight</span><b class="${c.net < 0 ? 'bad' : 'good'}">${c.net < 0 ? '-' : '+'}${money(Math.abs(c.net))}</b></div><div class="rowx"><span>Left before your limit</span><b>${money(Math.max(0, left))}</b></div></div>${msg ? `<div>${msg}</div>` : ''}
   ${
     left <= 0
       ? '<p class="sm mut">Limit reached. The cashier wishes you a good night.</p>'
       : (() => {
-          const bet = Math.max(1, Math.round(c.lim / 10));
+          const bet = Math.min(left, Math.max(1, Math.round(c.lim / 10)));
           return (
             btn('casinoBet', 'card|' + bet, 'Cards: bet ' + money(bet), 'near even odds') +
             btn('casinoBet', 'red|' + bet, 'Roulette red: bet ' + money(bet), 'pays 2x') +
@@ -7122,12 +7171,21 @@ ACT.casinoBet = p => {
   } else
     [odds, mult] =
       g === 'num' ? [1 / 37, 36] : g === 'red' ? [18 / 37, 2] : [clamp(0.46 + (S.stats.I - 50) / 1000, 0.4, 0.49), 2];
-  const win = chance(odds);
+  const rigged = !!X().alwaysWin,
+    win = rigged || chance(odds);
+  if (rigged) {
+    if (g === 'slot') [mult, show] = [10, '7️⃣ 7️⃣ 7️⃣ · '];
+    if (g === 'dice') show = 'You roll 12 · ';
+  }
   if (win) S.cash += bet * mult;
   c.net += win ? bet * (mult - 1) : -bet;
   save();
   render();
-  casinoSheet(show + (win ? 'You win ' + money(bet * (mult - 1)) + '.' : 'The house takes it.'));
+  casinoSheet(
+    show +
+      (win ? 'You win ' + money(bet * (mult - 1)) + '.' : 'The house takes it.') +
+      taunt((c.rival = c.rival || someName()), win ? 'lost' : 'won'),
+  );
 };
 
 /* ---- life inside ---- */
@@ -9557,6 +9615,9 @@ CQ.resist = it => {
   return {
     icon: '🔥',
     title: 'Resistance in ' + n,
+    group: 'resist',
+    who: n,
+    many: k => k + ' countries are rebelling',
     body: '<p>Attacks on your garrisons are growing.</p>',
     choices: [
       {
@@ -14173,7 +14234,7 @@ function chDraw() {
     })
     .join('');
   const say = c.over || (CHBUSY ? 'Thinking…' : check >= 0 ? 'Check! Your move.' : 'Your move.');
-  const html = `<div id="chbox"><div class="rowx"><b>♟️ Chess · ${CHLVL[c.lvl]}</b></div><p class="chsay" role="status">${esc(say)}</p>${c.t ? `<div class="clocks"><span>Them <b>${chClock(c.t[1])}</b></span><span>You <b id="chme">${chClock(c.t[0])}</b></span></div>` : ''}<div class="chess">${cells}</div>${
+  const html = `<div id="chbox"><div class="rowx"><b>♟️ Chess · ${CHLVL[c.lvl]}</b></div><p class="chsay" role="status">${esc(say)}</p>${c.over && c.taunt ? c.taunt : ''}${c.t ? `<div class="clocks"><span>Them <b>${chClock(c.t[1])}</b></span><span>You <b id="chme">${chClock(c.t[0])}</b></span></div>` : ''}<div class="chess">${cells}</div>${
     CHPRO
       ? `<p>Promote to:</p><div class="grid">${[...'qrbn'].map(k => btn('chPro', k, CHG[k] + '\uFE0E ' + CHN[k])).join('')}</div>`
       : ''
@@ -14203,6 +14264,7 @@ function chEnd(res) {
                 resign: 'You resigned.',
               }[res];
   const k = won ? 'chW' : draw ? 'chD' : 'chL';
+  if (!draw) c.taunt = taunt((c.tour && X().ctour?.opp.name) || someName(), won ? 'lost' : 'won');
   x[k] = (x[k] || 0) + 1;
   if (c.tour) {
     ctScore(won ? 1 : draw ? 0.5 : 0);
@@ -14322,7 +14384,7 @@ askFirst('chQuit', () => 'Resign this game?');
 function gamesCard() {
   if (inside() || age() < 6) return '';
   const b = age() >= 12 ? bx() : null;
-  return `<div class="card"><h3>🎮 Games</h3><div class="grid2">${b ? btn('boxOpen', '', '🥊 Boxing', b.fight ? 'fight in progress' : b.w + '-' + b.l) + btn('tourOpen', '', '🏆 Boxing tournament', b.tour ? TROUND[b.tour.rd] + ' next' : (b.cups || 0) + ' cups') : ''}${btn('chess', '', '♟️ Chess', 'play the computer')}${age() >= 8 ? btn('ctOpen', '', '♟️ Chess tournament', (chTitle() ? chTitle() + ' · ' : '') + 'rating ' + chRating()) : ''}${age() >= 18 ? btn('one', 'casino', '🎰 Casino', 'slots, cards, roulette') : ''}</div></div>`;
+  return `<div class="card"><h3>🎮 Games</h3><div class="grid2">${b ? btn('boxOpen', '', '🥊 Boxing', b.fight ? 'fight in progress' : b.w + '-' + b.l) + btn('tourOpen', '', '🏆 Boxing tournament', b.tour ? TROUND[b.tour.rd] + ' next' : (b.cups || 0) + ' cups') : ''}${btn('chess', '', '♟️ Chess', 'play the computer')}${age() >= 8 ? btn('ctOpen', '', '♟️ Chess tournament', (chTitle() ? chTitle() + ' · ' : '') + 'rating ' + chRating()) : ''}${age() >= 18 ? btn('casino', '', '🎰 Casino', 'slots, cards, roulette') : ''}${cheatsOn() ? btn('cheats', '', '🏆 Winning panel', X().alwaysWin ? 'always win is on' : 'admin') : ''}</div></div>`;
 }
 const TROUND = ['Quarter-final', 'Semi-final', 'Final'];
 const TPRIZE = () => (age() < 18 ? 0 : bx().pro ? 250000 : 25000);
@@ -14430,9 +14492,12 @@ function tourEnd(win, ko, o, hurt) {
   logAdd(`Tournament: ${win ? 'beat' : 'lost to'} ${o.name}${ko ? ' by knockout' : ''}.`, win ? 'g' : 'b');
   save();
   render();
-  sheet(`${msg}<p class="mut sm">Health -${hurt}.</p>${btn('tourOpen', '', b.tour ? 'See the bracket' : 'Done', '', 'pri')}`, {
-    lock: true,
-  });
+  sheet(
+    `${msg}<p class="mut sm">Health -${hurt}.</p>${taunt(o.name, win ? 'lost' : 'won')}${btn('tourOpen', '', b.tour ? 'See the bracket' : 'Done', '', 'pri')}`,
+    {
+      lock: true,
+    },
+  );
 }
 
 /* ===== chess tournaments: clocks, a rating and the CM / NM / IM / GM titles ===== */
@@ -15368,6 +15433,117 @@ setInterval(() => {
   for (const n of new Set(els.map(e => e.dataset.c))) popTick(n);
   for (const e of els) e.textContent = popNow(e.dataset.c).toLocaleString('en-US');
 }, 1000);
+
+/* ===== what your opponents say, and the winning panel ===== */
+/* [mood, line] */
+const FACE = {
+  cocky: '😏 cocky',
+  confident: '😤 confident',
+  rage: '🤬 rage',
+  doubt: '🤨 doubting you',
+  suspect: '🕵️ suspicious',
+};
+const TAUNT = {
+  pre: [
+    ['cocky', 'You? Against me? I cancelled nothing for this.'],
+    ['cocky', 'I already told my mother I won.'],
+    ['cocky', 'Want me to go easy? No? Too bad, I was never going to.'],
+    ['confident', 'I trained for this. Did you?'],
+    ['confident', 'No talking. You will understand in a minute.'],
+    ['confident', 'Good luck. I mean that. You will need it.'],
+    ['doubt', 'Are you sure you are in the right place?'],
+    ['doubt', 'They said you were good. They say a lot of things.'],
+    ['suspect', 'I have heard things about your “luck”. I am watching your hands.'],
+  ],
+  lost: [
+    ['rage', 'NO! No, no, NO! Run it back!'],
+    ['rage', 'Are you kidding me?! I had you! I HAD you!'],
+    ['rage', 'Somebody hold my things before I break them.'],
+    ['rage', 'This is not over. I know where you train.'],
+    ['doubt', 'One win. Anyone can get one.'],
+    ['doubt', 'I slipped. You did not beat me, the floor did.'],
+    ['doubt', 'Do that again and maybe I believe it.'],
+    ['suspect', 'That was too clean. What are you not telling me?'],
+    ['suspect', 'Check their pockets. Check the judges. Check everything.'],
+    ['suspect', 'Nobody is that lucky. Who did you pay?'],
+  ],
+  won: [
+    ['cocky', 'Aww. Do you want a photo with the winner?'],
+    ['cocky', 'Was that your best? Please say no.'],
+    ['cocky', 'I will think of you when I spend it.'],
+    ['confident', 'Exactly how I planned it.'],
+    ['confident', 'Come back when you have practised.'],
+    ['doubt', 'I expected more, honestly.'],
+    ['suspect', 'You lost on purpose, didn’t you? What is the trick?'],
+  ],
+};
+function taunt(name, when) {
+  let pool = TAUNT[when];
+  /* nobody trusts a player who never loses */
+  if (when === 'lost' && X().alwaysWin) pool = pool.filter(t => t[0] === 'suspect' || t[0] === 'rage');
+  const [mood, line] =
+    pool[
+      fresh(
+        'taunt_' + when + (X().alwaysWin ? 'x' : ''),
+        pool.map((_, i) => i),
+      )
+    ];
+  return `<div class="card sm"><b>${esc(name)}</b> <span class="chip">${FACE[mood]}</span><p>“${line}”</p></div>`;
+}
+const someName = () => {
+  const p = NAMES[C(S.loc).nm] || NAMES.en;
+  return pick(p[pick(['m', 'f'])]) + ' ' + pick(p.l);
+};
+
+/* the dev build always has the panel; on the public site, open the page once with #admin */
+const cheatsOn = () => {
+  try {
+    if (location.hash === '#admin') localStorage.setItem('lawadmin', '1');
+    return !!ACT.admOpen || localStorage.getItem('lawadmin') === '1';
+  } catch (e) {
+    return !!ACT.admOpen || location.hash === '#admin';
+  }
+};
+function cheatSheet(note) {
+  const live = chess() && !chess().over;
+  sheet(
+    `<h2>🏆 Winning panel</h2>${note || ''}${btn('cheatWin', '', 'Always win: ' + (X().alwaysWin ? 'ON' : 'off'), 'boxing, casino, lottery', X().alwaysWin ? 'pri' : '')}${live ? btn('cheatChess', '', 'Win this chess game') : ''}${BT && !BT.over ? btn('cheatBattle', '', 'Win this battle') : ''}${btn('cheatLimit', '', 'Reset casino limit')}${btn('cheatStuff', '', '+$1M, full health, AP 9')}${btn('closeSheet', '', 'Close')}`,
+  );
+}
+const cheat = f => () => {
+  if (!cheatsOn()) return;
+  S.cheat = true;
+  const note = f();
+  save();
+  render();
+  if (note !== false) cheatSheet(note);
+};
+ACT.cheats = () => cheatsOn() && cheatSheet();
+ACT.cheatWin = cheat(() => {
+  X().alwaysWin = X().alwaysWin ? 0 : 1;
+});
+ACT.cheatLimit = cheat(() => {
+  delete X().casino;
+});
+ACT.cheatStuff = cheat(() => {
+  S.cash += 1e6;
+  S.stats.H = 100;
+  S.ap = 9;
+});
+ACT.cheatChess = cheat(() => {
+  if (!chess() || chess().over) return;
+  CHPRO = null;
+  CHBUSY = 0;
+  chEnd('white');
+  chDraw();
+  return false;
+});
+ACT.cheatBattle = cheat(() => {
+  if (!BT || BT.over) return;
+  BT.hq = 0;
+  btTick(0.01);
+  return false;
+});
 
 
 

@@ -219,6 +219,9 @@ CQ.resist = it => {
   return {
     icon: '🔥',
     title: 'Resistance in ' + n,
+    group: 'resist',
+    who: n,
+    many: k => k + ' countries are rebelling',
     body: '<p>Attacks on your garrisons are growing.</p>',
     choices: [
       {

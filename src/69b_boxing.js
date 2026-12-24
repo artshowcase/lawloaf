@@ -127,6 +127,10 @@ ACT.boxMove = m => {
   const b = bx(),
     f = b.fight;
   if (!f || f.corner || !BMV[m]) return;
+  if (X().alwaysWin) {
+    f.op.hp = 0;
+    return boxEnd(true, true);
+  }
   const om = boxPick(f),
     me = b.sk,
     op = f.o.sk;
@@ -197,6 +201,7 @@ function boxDraw() {
     `<div class="fighter">${avatarHTML({ look, age: Math.max(14, age()) }, 72)}<b class="sm">${esc(name)}</b>${meter(x.hp, 'Health', x.hp < 35 ? 'bad' : '')}${meter(x.st, 'Stamina')}</div>`;
   sheet(
     `<h2>Round ${f.rd} of ${boxRounds()}</h2><div class="row">${side(S.look, S.name.split(' ')[0], f.me)}${side(f.o.look, f.o.name.split(' ')[0], f.op)}</div>
+  ${f.rd === 1 && !f.ex ? (f.say = f.say || taunt(f.o.name, 'pre')) : ''}
   <div class="card sm" aria-live="polite">${f.log.map(esc).join('<br>')}</div>
   ${
     f.corner
@@ -250,7 +255,7 @@ function boxEnd(win, ko) {
   save();
   render();
   sheet(
-    `<h2>${win ? 'You win' : 'You lose'}${ko ? ' by knockout' : ''}</h2><div class="card">${t}${f.card[0] ? 'Scorecard ' + f.card[0] + '-' + f.card[1] + '. ' : ''}Health -${hurt}. Record ${b.w}-${b.l}.</div>${btn('boxOpen', '', 'Back to the gym', '', 'pri')}${btn('closeSheet', '', 'Leave')}`,
+    `<h2>${win ? 'You win' : 'You lose'}${ko ? ' by knockout' : ''}</h2><div class="card">${t}${f.card[0] ? 'Scorecard ' + f.card[0] + '-' + f.card[1] + '. ' : ''}Health -${hurt}. Record ${b.w}-${b.l}.</div>${taunt(o.name, win ? 'lost' : 'won')}${btn('boxOpen', '', 'Back to the gym', '', 'pri')}${btn('closeSheet', '', 'Leave')}`,
     { lock: true },
   );
 }

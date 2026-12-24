@@ -5419,7 +5419,7 @@ ACT.boxMove = m => {
   const b = bx(),
     f = b.fight;
   if (!f || f.corner || !BMV[m]) return;
-  if (X().alwaysWin) {
+  if (rigged()) {
     f.op.hp = 0;
     return boxEnd(true, true);
   }
@@ -7064,7 +7064,7 @@ ACT.one = id => {
   if (id === 'lottery') {
     if (!pay(5)) return;
     const r = rnd(),
-      w = X().alwaysWin || r < 1e-4 ? 5e6 : r < 0.002 ? 20000 : r < 0.08 ? 20 : 0;
+      w = rigged() || r < 1e-4 ? 5e6 : r < 0.002 ? 20000 : r < 0.08 ? 20 : 0;
     S.cash += w;
     toast(w ? 'You win ' + money(w) + '!' : 'No luck');
     if (w > 1e5) {
@@ -7171,9 +7171,9 @@ ACT.casinoBet = p => {
   } else
     [odds, mult] =
       g === 'num' ? [1 / 37, 36] : g === 'red' ? [18 / 37, 2] : [clamp(0.46 + (S.stats.I - 50) / 1000, 0.4, 0.49), 2];
-  const rigged = !!X().alwaysWin,
-    win = rigged || chance(odds);
-  if (rigged) {
+  const sure = rigged(),
+    win = sure || chance(odds);
+  if (sure) {
     if (g === 'slot') [mult, show] = [10, '7️⃣ 7️⃣ 7️⃣ · '];
     if (g === 'dice') show = 'You roll 12 · ';
   }
@@ -14384,7 +14384,7 @@ askFirst('chQuit', () => 'Resign this game?');
 function gamesCard() {
   if (inside() || age() < 6) return '';
   const b = age() >= 12 ? bx() : null;
-  return `<div class="card"><h3>🎮 Games</h3><div class="grid2">${b ? btn('boxOpen', '', '🥊 Boxing', b.fight ? 'fight in progress' : b.w + '-' + b.l) + btn('tourOpen', '', '🏆 Boxing tournament', b.tour ? TROUND[b.tour.rd] + ' next' : (b.cups || 0) + ' cups') : ''}${btn('chess', '', '♟️ Chess', 'play the computer')}${age() >= 8 ? btn('ctOpen', '', '♟️ Chess tournament', (chTitle() ? chTitle() + ' · ' : '') + 'rating ' + chRating()) : ''}${age() >= 18 ? btn('casino', '', '🎰 Casino', 'slots, cards, roulette') : ''}${cheatsOn() ? btn('cheats', '', '🏆 Winning panel', X().alwaysWin ? 'always win is on' : 'admin') : ''}</div></div>`;
+  return `<div class="card"><h3>🎮 Games</h3><div class="grid2">${b ? btn('boxOpen', '', '🥊 Boxing', b.fight ? 'fight in progress' : b.w + '-' + b.l) + btn('tourOpen', '', '🏆 Boxing tournament', b.tour ? TROUND[b.tour.rd] + ' next' : (b.cups || 0) + ' cups') : ''}${btn('chess', '', '♟️ Chess', 'play the computer')}${age() >= 8 ? btn('ctOpen', '', '♟️ Chess tournament', (chTitle() ? chTitle() + ' · ' : '') + 'rating ' + chRating()) : ''}${age() >= 18 ? btn('casino', '', '🎰 Casino', 'slots, cards, roulette') : ''}${cheatBtn()}</div></div>`;
 }
 const TROUND = ['Quarter-final', 'Semi-final', 'Final'];
 const TPRIZE = () => (age() < 18 ? 0 : bx().pro ? 250000 : 25000);
@@ -15480,11 +15480,11 @@ const TAUNT = {
 function taunt(name, when) {
   let pool = TAUNT[when];
   /* nobody trusts a player who never loses */
-  if (when === 'lost' && X().alwaysWin) pool = pool.filter(t => t[0] === 'suspect' || t[0] === 'rage');
+  if (when === 'lost' && rigged()) pool = pool.filter(t => t[0] === 'suspect' || t[0] === 'rage');
   const [mood, line] =
     pool[
       fresh(
-        'taunt_' + when + (X().alwaysWin ? 'x' : ''),
+        'taunt_' + when + (rigged() ? 'x' : ''),
         pool.map((_, i) => i),
       )
     ];
@@ -15495,55 +15495,10 @@ const someName = () => {
   return pick(p[pick(['m', 'f'])]) + ' ' + pick(p.l);
 };
 
-/* the dev build always has the panel; on the public site, open the page once with #admin */
-const cheatsOn = () => {
-  try {
-    if (location.hash === '#admin') localStorage.setItem('lawadmin', '1');
-    return !!ACT.admOpen || localStorage.getItem('lawadmin') === '1';
-  } catch (e) {
-    return !!ACT.admOpen || location.hash === '#admin';
-  }
-};
-function cheatSheet(note) {
-  const live = chess() && !chess().over;
-  sheet(
-    `<h2>🏆 Winning panel</h2>${note || ''}${btn('cheatWin', '', 'Always win: ' + (X().alwaysWin ? 'ON' : 'off'), 'boxing, casino, lottery', X().alwaysWin ? 'pri' : '')}${live ? btn('cheatChess', '', 'Win this chess game') : ''}${BT && !BT.over ? btn('cheatBattle', '', 'Win this battle') : ''}${btn('cheatLimit', '', 'Reset casino limit')}${btn('cheatStuff', '', '+$1M, full health, AP 9')}${btn('closeSheet', '', 'Close')}`,
-  );
-}
-const cheat = f => () => {
-  if (!cheatsOn()) return;
-  S.cheat = true;
-  const note = f();
-  save();
-  render();
-  if (note !== false) cheatSheet(note);
-};
-ACT.cheats = () => cheatsOn() && cheatSheet();
-ACT.cheatWin = cheat(() => {
-  X().alwaysWin = X().alwaysWin ? 0 : 1;
-});
-ACT.cheatLimit = cheat(() => {
-  delete X().casino;
-});
-ACT.cheatStuff = cheat(() => {
-  S.cash += 1e6;
-  S.stats.H = 100;
-  S.ap = 9;
-});
-ACT.cheatChess = cheat(() => {
-  if (!chess() || chess().over) return;
-  CHPRO = null;
-  CHBUSY = 0;
-  chEnd('white');
-  chDraw();
-  return false;
-});
-ACT.cheatBattle = cheat(() => {
-  if (!BT || BT.over) return;
-  BT.hq = 0;
-  btTick(0.01);
-  return false;
-});
+/* the winning panel exists only in the dev build; the public build strips it */
+const rigged = () => !!(ACT.cheats && X().alwaysWin);
+let cheatBtn = () => '';
+
 
 
 

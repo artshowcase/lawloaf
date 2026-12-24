@@ -273,7 +273,8 @@ VIEW.work = el => {
        n =>
          `<button class="btn" data-a="chat" data-p="${n.id}">${esc(n.role)}: ${esc(n.name)}<small>Loyalty ${n.loy ?? '?'} · ${esc(n.trait)}</small></button>`,
      )
-     .join('')}</div>`;
+     .join('')}</div>` +
+      btn('retirePres', '', '🏖️ Retire from the presidency', 'step down and live your life');
   } else {
     if (a < 18)
       h += `<div class="card"><h3>${esc(stageName(a))}</h3><div class="mut sm">Study, make friends, stay out of trouble. Next big step at ${a < 5 ? 5 : a < 11 ? 11 : a < 14 ? 14 : 18}.</div></div>`;

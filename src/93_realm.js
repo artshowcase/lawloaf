@@ -175,3 +175,15 @@ askFirst('decree', v =>
     ? 'Force people into unpaid labour? The world will turn on you.'
     : '',
 );
+
+/* ---- step down whenever you like ---- */
+ACT.retirePres = () => {
+  if (!S.pres) return;
+  const years = Math.floor(S.pres.mo / 12);
+  endTerm('You retired from the presidency after ' + years + ' year(s).');
+  publish(S.name + ' retires from the presidency', 'home', 'neutral');
+  fx({ pub: 6, hap: 8 });
+  save();
+  render();
+};
+askFirst('retirePres', () => 'Retire from the presidency? You keep your money, but not the office.');

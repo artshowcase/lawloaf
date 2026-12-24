@@ -232,11 +232,11 @@ function chDraw() {
     })
     .join('');
   const say = c.over || (CHBUSY ? 'Thinking…' : check >= 0 ? 'Check! Your move.' : 'Your move.');
-  const html = `<div id="chbox"><div class="rowx"><b>♟️ Chess · ${CHLVL[c.lvl]}</b></div><p class="chsay" role="status">${esc(say)}</p><div class="chess">${cells}</div>${
+  const html = `<div id="chbox"><div class="rowx"><b>♟️ Chess · ${CHLVL[c.lvl]}</b></div><p class="chsay" role="status">${esc(say)}</p>${c.t ? `<div class="clocks"><span>Them <b>${chClock(c.t[1])}</b></span><span>You <b id="chme">${chClock(c.t[0])}</b></span></div>` : ''}<div class="chess">${cells}</div>${
     CHPRO
       ? `<p>Promote to:</p><div class="grid">${[...'qrbn'].map(k => btn('chPro', k, CHG[k] + '\uFE0E ' + CHN[k])).join('')}</div>`
       : ''
-  }${c.over ? btn('chMenu', '', 'Play again', '', 'pri') : btn('chQuit', '', 'Resign')}${btn('closeSheet', '', c.over ? 'Close' : 'Close (game is kept)')}</div>`;
+  }${c.over ? (c.tour ? btn('ctOpen', '', X().ctour ? 'Standings and next round' : 'See the result', '', 'pri') : btn('chMenu', '', 'Play again', '', 'pri')) : btn('chQuit', '', 'Resign')}${btn('closeSheet', '', c.over ? 'Close' : 'Close (game is kept)')}</div>`;
   const box = $('#chbox');
   if (box) box.outerHTML = html;
   else sheet(html);
@@ -244,20 +244,30 @@ function chDraw() {
 function chEnd(res) {
   const c = chess(),
     x = X(),
-    draw = res !== 'white' && res !== 'black';
+    draw = !['white', 'black', 'resign', 'flag', 'oflag'].includes(res),
+    won = res === 'white' || res === 'oflag';
   c.over =
-    res === 'white'
-      ? 'Checkmate. You win!'
-      : res === 'black'
-        ? 'Checkmate. The computer wins.'
-        : {
-            stalemate: 'Stalemate. A draw.',
-            fifty: 'Fifty quiet moves. A draw.',
-            material: 'Not enough pieces to mate. A draw.',
-            resign: 'You resigned.',
-          }[res];
-  const k = res === 'white' ? 'chW' : res === 'black' || res === 'resign' ? 'chL' : 'chD';
+    res === 'flag'
+      ? 'Your time ran out.'
+      : res === 'oflag'
+        ? 'Their time ran out. You win!'
+        : res === 'white'
+          ? 'Checkmate. You win!'
+          : res === 'black'
+            ? 'Checkmate. The computer wins.'
+            : {
+                stalemate: 'Stalemate. A draw.',
+                fifty: 'Fifty quiet moves. A draw.',
+                material: 'Not enough pieces to mate. A draw.',
+                resign: 'You resigned.',
+              }[res];
+  const k = won ? 'chW' : draw ? 'chD' : 'chL';
   x[k] = (x[k] || 0) + 1;
+  if (c.tour) {
+    ctScore(won ? 1 : draw ? 0.5 : 0);
+    if (!x.ctour && x.ctLast) c.over += ' ' + x.ctLast;
+    return;
+  }
   /* one reward a year, so replaying cannot farm talents */
   if (res === 'white' && x.chPaid !== age()) {
     x.chPaid = age();
@@ -270,7 +280,15 @@ function chPlay(m) {
     g = chMake(chLoad(c.fen), m);
   c.fen = chFen(g);
   c.last = [m.from, m.to];
-  const res = chResult(g);
+  let res = chResult(g);
+  if (c.t) {
+    const mover = g.w ? 1 : 0;
+    /* the computer answers instantly, so charge it a believable think */
+    if (mover) c.t[1] -= (c.t[1] + 20) * (0.01 + rnd() * 0.04);
+    if (!res && c.t[1] <= 0) res = 'oflag';
+    else c.t[mover] += c.inc;
+    c.t[1] = Math.max(0, c.t[1]);
+  }
   if (res) chEnd(res);
   save();
   return !res;
@@ -308,6 +326,7 @@ ACT.chess = () => chessOk() && chessMenu();
 ACT.chMenu = () => chessMenu();
 ACT.chNew = l => {
   if (!chessOk()) return;
+  if (ctLive()) return toast('Finish your tournament game first');
   X().chess = { fen: CH_START, lvl: +l, over: '', last: [] };
   CHSEL = -1;
   CHPRO = null;

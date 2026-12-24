@@ -379,12 +379,15 @@ ACT.want = g => {
 function deckSheet(note) {
   const d = deck(),
     c = d.card;
-  if (!c) return sheet(`<h2>Dating app</h2><p>${esc(note || '')}</p><p class="mut">No more people for now.</p>`);
+  if (!c)
+    return sheet(
+      `<h2>Dating app</h2><p>${esc(note || '')}</p><p class="mut">That was everyone for now.</p>${btn('lvSwipe', '', 'Find 10 more', '1 AP', 'pri')}${btn('phone', '', '← Phone')}`,
+    );
   const p = matchOdds(c.looks);
   sheet(`<h2>Dating app</h2><div class="sm mut" aria-live="polite">${esc(note || 'Swipe right to chat, left to skip.')} · ${d.left} left</div>
   <div class="pills" role="group" aria-label="Show me">${WANT.map(([k, l]) => `<button class="${(d.want || '') === k ? 'on' : ''}" aria-pressed="${(d.want || '') === k}" data-a="want" data-p="${k}">${l}</button>`).join('')}</div>
-  <div class="swipe" tabindex="0">${avatarHTML(c, 190)}<h3>${esc(c.name)}, ${c.age}</h3><div class="sm mut">${esc(c.job)}</div>${meter(c.looks, 'Looks')}<div class="sm">Match difficulty: <b>${difficulty(p)}</b></div><p><i>“${esc(c.bio)}”</i></p></div>
-  <div class="grid">${btn('swipe', '0', '✕ Skip', 'swipe left')}${btn('swipe', '1', '♥ Chat', 'swipe right', 'pri')}</div>`);
+  <div class="swipe" tabindex="0">${avatarHTML(c, 130)}<h3>${esc(c.name)}, ${c.age}</h3><div class="sm mut">${esc(c.job)}</div>${meter(c.looks, 'Looks')}<div class="sm">Match difficulty: <b>${difficulty(p)}</b></div><p><i>“${esc(c.bio)}”</i></p></div>
+  <div class="grid swact">${btn('swipe', '0', '✕ Skip', 'swipe left')}${btn('swipe', '1', '♥ Chat', 'swipe right', 'pri')}</div>`);
   dragCard($('#sheetRoot .swipe'));
 }
 function dragCard(el) {

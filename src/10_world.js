@@ -238,6 +238,7 @@ function countrySheet(n) {
   const c = C(n),
     p = profile(n);
   sheet(`<h2>${flag(c.iso)} ${esc(c.n)}</h2><div class="mut sm">${esc(c.r)} · ${GOVLABEL(c)} · ${c.lang.map(l => (LANGS[l] || { name: l }).name || l).join(', ')}</div>
+  <p>👥 Population ${popTag(c.n)}</p>
   <div class="card mt">${meter(100 - c.corr, 'Clean government')}${meter(p.press, 'Press freedom')}${meter(p.rights, 'Civil rights')}${meter(100 - p.crimeRate, 'Safety')}${meter(p.stab, 'Stability')}
   <div class="sm mut">${GDPT[c.gdp]} · ${MILT[c.mil]} · Courts ${p.courts} · ${p.drugsLegal ? 'Drug laws relaxed' : 'Drugs illegal'} · ${p.weapons ? 'Guns widely legal' : 'Guns restricted'}</div></div>
   ${S.country === n ? '<div class="chip">Your country</div>' : ''}

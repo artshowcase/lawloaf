@@ -50,10 +50,10 @@ function isleSheet(id, note) {
   if (!e) return;
   const has = e.builds || [];
   sheet(
-    `<h2>🏝️ ${esc(AL[e.i][1])}</h2>${note || ''}<p class="mut sm">Marked purple on your World map. ${has.length} project(s) · ${money(isleIncome(e))}/yr</p>${BUILDS.map(b => (has.includes(b[0]) ? `<div class="sm good">✔ ${b[1]}</div>` : btn('build', e.id + '|' + b[0], b[1], money(b[2]) + (b[3] ? ' · earns ' + money(b[3]) + '/yr' : '')))).join('')}${btn('closeSheet', '', 'Close')}`,
+    `<h2>🏝️ ${esc(AL[e.i][1])}</h2>${note || ''}<p class="mut sm">Marked purple on your World map. ${has.length} project(s) · ${money(isleIncome(e))}/yr</p>${BUILDS.map(b => (has.includes(b[0]) ? `<div class="sm good">✔ ${b[1]}</div>` : btn('build', e.id + '|' + b[0], b[1], money(b[2]) + (b[3] ? ' · earns ' + money(b[3]) + '/yr' : '')))).join('')}${btn('closeSheet', '', 'Close')}${labourCard(e)}`,
   );
 }
-const isleIncome = e => (e.builds || []).reduce((s, id) => s + BUILDS.find(b => b[0] === id)[3], 0);
+const isleIncome = e => (e.builds || []).reduce((s, id) => s + BUILDS.find(b => b[0] === id)[3], 0) + LABOUR_PAY(e);
 ACT.isle = id => isleSheet(id);
 ACT.build = v => {
   const [id, k] = v.split('|'),
@@ -69,7 +69,7 @@ ACT.build = v => {
   isleSheet(id, `<p class="good">${b[5]}</p>`);
 };
 YEAR_HOOKS.push(() => {
-  const inc = myStuff().reduce((s, e) => s + (e.builds ? isleIncome(e) : 0), 0);
+  const inc = myStuff().reduce((s, e) => s + (e.builds || e.labour ? isleIncome(e) : 0), 0);
   if (inc) earn(inc);
 });
 

@@ -153,3 +153,13 @@ h3.grp{margin:14px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:
 :root[data-theme=dark] .bub.me{color:#10202b}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .bub.me{color:#10202b}}
 
 .who{display:flex;gap:10px;align-items:center;text-align:left}.who span{flex:1;min-width:0}.who .av{flex:none}.story b{display:block;margin-bottom:4px}
+
+.chess{display:grid;grid-template-columns:repeat(8,1fr);grid-auto-rows:1fr;width:calc(100% + 24px);margin:0 -12px 10px;aspect-ratio:1;border:2px solid var(--ink);touch-action:manipulation}
+.chess button{position:relative;padding:0;border:0;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;font-size:min(10vw,40px);line-height:1;cursor:pointer}
+.chess .lt{background:#f0d9b5}.chess .dk{background:#b58863}.chess .last{box-shadow:inset 0 0 0 100px rgba(255,235,59,.35)}
+.chess .sel{box-shadow:inset 0 0 0 4px #1d4ed8}.chess .take{box-shadow:inset 0 0 0 4px #b91c1c}.chess .chk{background:#ef4444}
+.chess .dot::after{content:'';position:absolute;width:30%;height:30%;border-radius:50%;background:rgba(20,40,20,.55)}
+.chess .wp{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 0 1px #000}.chess .bp{color:#1a1a1a;text-shadow:0 0 1px #fff}
+.chsay{min-height:1.5em;font-weight:700;margin:4px 0 8px}
+.match{display:flex;gap:8px;align-items:center;padding:8px 10px;margin:4px 0;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.match span{flex:1;min-width:0;overflow-wrap:anywhere}.match i{color:var(--mut);font-size:12px}.match .won{font-weight:700}.match.done span:not(.won){color:var(--mut);text-decoration:line-through}

@@ -207,6 +207,7 @@ VIEW.life = el => {
   el.innerHTML = `${warnHTML()}<div class="card"><h3>${pr ? (S.flags.emperor ? 'Emperor of ' : 'President of ') + esc(S.loc) : esc(stageName(a))}</h3>${meter(S.stats.H, 'Health', S.stats.H < 35 ? 'bad' : '')}${meter(S.hap, 'Happiness')}${meter((S.m + 100) / 2, 'Morality · ' + Math.round(S.m), S.m < -20 ? 'bad' : S.m > 30 ? 'good' : '')}${S.fame >= 1 ? meter(S.fame, 'Fame · ' + Math.round(S.fame)) : ''}${S.dirty ? `<div class="sm warn">Dirty cash ${money(S.dirty)}</div>` : ''}</div>
   <div class="card"><h3>On your mind</h3><i>${esc(S.t ? mindNow() : S.thoughts[0] || 'Big shapes. Warm voice.')}</i></div>
   ${!inside() && a >= 8 ? btn('phone', '', '📱 Phone', 'social, dating, news, grudges') : ''}
+  ${gamesCard()}
   ${goalHTML()}
   ${!pr && RECAP ? `<div class="card recap"><h3>Age ${RECAP.a}</h3><div>${chips(RECAP.bag) || '<span class="mut sm">A quiet year.</span>'}</div>${RECAP.lines.map(l => `<p class="${l.c}">${esc(l.x)}</p>`).join('')}</div>` : ''}
   ${btn('ageUp', '', pr ? 'Next month ▶' : 'Age up ▶', pr ? dateStr() : 'Year ' + (year() + 1), 'pri')}
@@ -216,7 +217,7 @@ VIEW.life = el => {
       .map(actionCard)
       .join(''),
   )}
-  ${actvHTML()}${boxCard()}${inside() ? '' : crowdCard()}
+  ${actvHTML()}${inside() ? '' : crowdCard()}
   <div class="card log"><h3>Recent</h3>${
     S.log
       .slice(0, 8)

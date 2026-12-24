@@ -218,6 +218,7 @@ function boxEnd(win, ko) {
     hurt = Math.round((100 - f.me.hp) / (b.pro ? 7 : 12)) + (!win && ko ? 5 : 0);
   b.fight = null;
   fx({ H: -hurt });
+  if (f.tour) return tourEnd(win, ko, o, hurt);
   let t = '';
   if (win) {
     b.w++;

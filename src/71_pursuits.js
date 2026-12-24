@@ -452,7 +452,7 @@ const WHERE = ['the coast', 'the mountains', 'Tokyo', 'Paris', 'a safari park', 
 ACT.one = id => {
   const o = ONE.find(x => x[0] === id);
   if (!o || !oneOpen(o)) return;
-  if (id === 'casino') return casinoSheet();
+  if (id === 'casino') return ACT.casino();
   if (id === 'suit') {
     if (!pay(2000)) return;
     bump('suit');
@@ -464,7 +464,7 @@ ACT.one = id => {
   if (id === 'lottery') {
     if (!pay(5)) return;
     const r = rnd(),
-      w = r < 1e-4 ? 5e6 : r < 0.002 ? 20000 : r < 0.08 ? 20 : 0;
+      w = X().alwaysWin || r < 1e-4 ? 5e6 : r < 0.002 ? 20000 : r < 0.08 ? 20 : 0;
     S.cash += w;
     toast(w ? 'You win ' + money(w) + '!' : 'No luck');
     if (w > 1e5) {
@@ -512,6 +512,11 @@ ACT.one = id => {
   save();
   render();
 };
+ACT.casino = () => {
+  if (inside() || S.ended) return;
+  if (age() < 18) return toast('Adults only');
+  casinoSheet();
+};
 /* a loss limit is set before the first bet and cannot be raised until next year */
 function casinoSheet(msg) {
   const c = X().casino && X().casino.y === age() ? X().casino : null;
@@ -520,12 +525,12 @@ function casinoSheet(msg) {
       `<h2>🎰 Casino</h2><p>Set tonight's loss limit. You cannot raise it this year.</p>${[100, 1000, 10000].map(n => btn('casinoLimit', n, 'Limit ' + money(n))).join('')}`,
     );
   const left = c.lim + c.net;
-  sheet(`<h2>🎰 Casino</h2><div class="card"><div class="rowx"><span>Tonight</span><b class="${c.net < 0 ? 'bad' : 'good'}">${c.net < 0 ? '-' : '+'}${money(Math.abs(c.net))}</b></div><div class="rowx"><span>Left before your limit</span><b>${money(Math.max(0, left))}</b></div></div>${msg ? `<p>${msg}</p>` : ''}
+  sheet(`<h2>🎰 Casino</h2><div class="card"><div class="rowx"><span>Tonight</span><b class="${c.net < 0 ? 'bad' : 'good'}">${c.net < 0 ? '-' : '+'}${money(Math.abs(c.net))}</b></div><div class="rowx"><span>Left before your limit</span><b>${money(Math.max(0, left))}</b></div></div>${msg ? `<div>${msg}</div>` : ''}
   ${
     left <= 0
       ? '<p class="sm mut">Limit reached. The cashier wishes you a good night.</p>'
       : (() => {
-          const bet = Math.max(1, Math.round(c.lim / 10));
+          const bet = Math.min(left, Math.max(1, Math.round(c.lim / 10)));
           return (
             btn('casinoBet', 'card|' + bet, 'Cards: bet ' + money(bet), 'near even odds') +
             btn('casinoBet', 'red|' + bet, 'Roulette red: bet ' + money(bet), 'pays 2x') +
@@ -566,12 +571,21 @@ ACT.casinoBet = p => {
   } else
     [odds, mult] =
       g === 'num' ? [1 / 37, 36] : g === 'red' ? [18 / 37, 2] : [clamp(0.46 + (S.stats.I - 50) / 1000, 0.4, 0.49), 2];
-  const win = chance(odds);
+  const rigged = !!X().alwaysWin,
+    win = rigged || chance(odds);
+  if (rigged) {
+    if (g === 'slot') [mult, show] = [10, '7️⃣ 7️⃣ 7️⃣ · '];
+    if (g === 'dice') show = 'You roll 12 · ';
+  }
   if (win) S.cash += bet * mult;
   c.net += win ? bet * (mult - 1) : -bet;
   save();
   render();
-  casinoSheet(show + (win ? 'You win ' + money(bet * (mult - 1)) + '.' : 'The house takes it.'));
+  casinoSheet(
+    show +
+      (win ? 'You win ' + money(bet * (mult - 1)) + '.' : 'The house takes it.') +
+      taunt((c.rival = c.rival || someName()), win ? 'lost' : 'won'),
+  );
 };
 
 /* ---- life inside ---- */

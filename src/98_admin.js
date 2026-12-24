@@ -2,6 +2,7 @@
 /* ===== admin panel (dev build only: the public build strips this block) ===== */
 ACT.admOpen = () =>
   sheet(`<h2>Admin</h2><div class="sm mut">Marks the save as modified.</div>
+ ${btn('cheats', '', '🏆 Winning panel', 'always win')}
  <h3>Wealth</h3><div class="grid">${[
    ['1e6', 'Millionaire'],
    ['1e9', 'Billionaire'],

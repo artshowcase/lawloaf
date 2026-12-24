@@ -2,7 +2,7 @@
 function gamesCard() {
   if (inside() || age() < 6) return '';
   const b = age() >= 12 ? bx() : null;
-  return `<div class="card"><h3>🎮 Games</h3><div class="grid2">${b ? btn('boxOpen', '', '🥊 Boxing', b.fight ? 'fight in progress' : b.w + '-' + b.l) + btn('tourOpen', '', '🏆 Boxing tournament', b.tour ? TROUND[b.tour.rd] + ' next' : (b.cups || 0) + ' cups') : ''}${btn('chess', '', '♟️ Chess', 'play the computer')}${age() >= 18 ? btn('one', 'casino', '🎰 Casino', 'slots, cards, roulette') : ''}</div></div>`;
+  return `<div class="card"><h3>🎮 Games</h3><div class="grid2">${b ? btn('boxOpen', '', '🥊 Boxing', b.fight ? 'fight in progress' : b.w + '-' + b.l) + btn('tourOpen', '', '🏆 Boxing tournament', b.tour ? TROUND[b.tour.rd] + ' next' : (b.cups || 0) + ' cups') : ''}${btn('chess', '', '♟️ Chess', 'play the computer')}${age() >= 8 ? btn('ctOpen', '', '♟️ Chess tournament', (chTitle() ? chTitle() + ' · ' : '') + 'rating ' + chRating()) : ''}${age() >= 18 ? btn('one', 'casino', '🎰 Casino', 'slots, cards, roulette') : ''}</div></div>`;
 }
 const TROUND = ['Quarter-final', 'Semi-final', 'Final'];
 const TPRIZE = () => (age() < 18 ? 0 : bx().pro ? 250000 : 25000);

@@ -24,7 +24,7 @@ function tourSheet(note) {
   const row = (a, z, done) =>
     `<div class="match${done ? ' done' : ''}"><span class="${done === 1 ? 'won' : ''}">${esc(a)}</span><i>vs</i><span class="${done === 2 ? 'won' : ''}">${esc(z)}</span></div>`;
   sheet(
-    `<h2>🏆 ${TROUND[t.rd]}</h2>${note || ''}${t.hist.map((h, i) => `<h3>${TROUND[i]}</h3>${h.map(m => row(m[0], m[1], m[2])).join('')}`).join('')}<h3>${TROUND[t.rd]}</h3>${row('You', t.opp.name)}${t.others.map(m => row(m[0].name, m[1].name)).join('')}<p class="mut sm">Your opponent: ${t.opp.style}, rated ${t.opp.lv}.</p>${btn('tourFight', '', 'Fight', TROUND[t.rd], 'pri')}${btn('tourLeave', '', 'Withdraw')}${btn('closeSheet', '', 'Close')}`,
+    `<h2>🏆 Boxing tournament</h2>${note || ''}${t.hist.map((h, i) => `<h3>${TROUND[i]}</h3>${h.map(m => row(m[0], m[1], m[2])).join('')}`).join('')}<h3>${TROUND[t.rd]}</h3>${row('You', t.opp.name)}${t.others.map(m => row(m[0].name, m[1].name)).join('')}<p class="mut sm">Your opponent: ${t.opp.style}, rated ${t.opp.lv}.</p>${btn('tourFight', '', 'Fight', TROUND[t.rd], 'pri')}${btn('tourLeave', '', 'Withdraw')}${btn('closeSheet', '', 'Close')}`,
   );
 }
 ACT.tourOpen = () => boxOk() && tourSheet();

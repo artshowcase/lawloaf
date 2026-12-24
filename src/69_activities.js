@@ -303,7 +303,6 @@ const ACTV = [
   ['heist', 'Rob a bank', 'prison risk', 18, 70],
 ];
 function actvHTML() {
-  if (S.pres) return '';
   if (inside()) return prisonCard();
   const a = age(),
     l = ACTV.filter(x => a >= x[3] && a <= x[4]),
@@ -312,7 +311,7 @@ function actvHTML() {
 }
 ACT.actv = id => {
   const x = ACTV.find(v => v[0] === id);
-  if (!x || inside() || S.pres || age() < x[3] || age() > x[4]) return;
+  if (!x || inside() || age() < x[3] || age() > x[4]) return;
   if (S.ap < 1) return toast('No AP left this year');
   S.ap--;
   const sc = scnChain(id);
@@ -391,10 +390,23 @@ Object.assign(SK, {
 });
 ACTV.push(['sport', 'Sports match', 'team game', 6, 35]);
 /* ---- heirs: a living child can carry the family on ---- */
-const heirs = () => Object.values(S.ppl).filter(n => n.alive && !n.pr && n.role === 'Child');
+const heirs = () => {
+  const all = Object.values(S.ppl).filter(n => n.alive && !n.pr),
+    kids = all.filter(n => n.role === 'Child');
+  /* a president with no children may still name family or a minister */
+  return !S.pres || kids.length ? kids : all.filter(n => isKin(n) || n.cab || n.id === S.spouse);
+};
 const heirBtns = () =>
   heirs()
-    .map(k => btn('heir', k.id, 'Continue as ' + esc(k.name), 'age ' + k.age + ' · inherits what is left', 'pri'))
+    .map(k =>
+      btn(
+        'heir',
+        k.id,
+        (S.pres ? 'Crown ' : 'Continue as ') + esc(k.name),
+        'age ' + k.age + (S.pres ? ' · becomes the next president' : ' · inherits what is left'),
+        'pri',
+      ),
+    )
     .join('');
 ACT.heir = id => {
   const old = S,
@@ -437,4 +449,18 @@ ACT.heir = id => {
   TAB = 'life';
   save();
   render();
+  if (old.pres) succeed(old);
 };
+
+/* the office, army and conquests pass to the heir */
+function succeed(old) {
+  closeSheet();
+  S.world = old.world;
+  S.occ = old.occ;
+  S.realm = old.realm;
+  if (old.flags.emperor) S.flags.emperor = old.flags.emperor;
+  startPres();
+  Object.assign(S.pres, { tr: old.pres.tr, power: old.pres.power, laws: old.pres.laws, c: old.pres.c });
+  save();
+  render();
+}

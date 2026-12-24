@@ -26,7 +26,7 @@ function legendHTML() {
     )
     .join('')}</div>`;
 }
-const myStrength = () => W_().army * 10 + (S.pres ? S.pres.c.mil : C(S.loc).mil * 15);
+const myStrength = () => W_().army * 10 + armsPower() + (S.pres ? S.pres.c.mil : C(S.loc).mil * 15);
 const theirStrength = n => {
   const c = C(n);
   return c.mil * c.mil * 6 + c.gdp * 8 + 10;
@@ -103,7 +103,7 @@ function warStart(n) {
     toast('You have almost no army. Buy soldiers first.');
   }
   sheet(
-    `<h2>⚔️ War on ${esc(n)}</h2><p class="mut sm">Your strength ${Math.round(myStrength())} vs theirs ${Math.round(theirStrength(n))}. Soldiers: ${w.army * 10}K.</p>${btn('buySold', '', 'Recruit 10,000 soldiers', money(50000))}${btn('buySold', '5', 'Recruit 50,000 soldiers', money(250000))}${btn('warGo', n, 'Declare war now', 'Irreversible: allies will notice', 'warn')}`,
+    `<h2>⚔️ War on ${esc(n)}</h2><p class="mut sm">Your strength ${Math.round(myStrength())} vs theirs ${Math.round(theirStrength(n))}. Soldiers: ${w.army * 10}K.</p>${mercBtns()}${btn('buySold', '', 'Recruit 10,000 soldiers', money(50000))}${btn('buySold', '5', 'Recruit 50,000 soldiers', money(250000))}${btn('warGo', n, 'Declare war now', 'Irreversible: allies will notice', 'warn')}`,
   );
 }
 ACT.buySold = u => {
@@ -197,8 +197,8 @@ ACT.occupy = n => {
   later('resist', between(3, 8), { n });
   toast(n + ' occupied');
   save();
-  closeSheet();
   render();
+  realmSheet(n, '<p class="good">It is yours. Make the rules.</p>');
 };
 ACT.peaceTerms = n => {
   setRel(n, 'neutral');

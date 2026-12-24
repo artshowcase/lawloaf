@@ -30,12 +30,12 @@ html{font-size:calc(15px*var(--ts,1))}html,body{margin:0;background:var(--bg);co
 .chip{display:inline-block;padding:2px 9px;border-radius:99px;border:1px solid var(--line);font-size:12px;color:var(--mut);margin:0 4px 4px 0}
 .mut{color:var(--mut)}.good{color:var(--good)}.bad{color:var(--bad)}.warn{color:var(--warn)}.c{text-align:center}.sm{font-size:12px}.mt{margin-top:10px}
 .log p{margin:0 0 8px;padding-left:10px;border-left:3px solid var(--line)}.log p.g{border-color:var(--good)}.log p.b{border-color:var(--bad)}.log p.w{border-color:var(--warn)}
-#sheetRoot{position:fixed;inset:0;z-index:20;pointer-events:none}
+#sheetRoot{position:fixed;inset:0;z-index:32;pointer-events:none}
 .scrim{position:absolute;inset:0;background:rgba(0,0,0,.5);pointer-events:auto;animation:f .15s}
 .sheet{position:absolute;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:480px;max-height:92dvh;overflow:auto;background:var(--bg);border-radius:20px 20px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));pointer-events:auto;animation:u .2s}
 .sheet h2{margin:0 0 4px;font-size:19px}.sheet .x{position:absolute;right:12px;top:10px;background:none;border:0;font-size:22px;color:var(--mut);min-width:44px;min-height:44px}
 @keyframes u{from{transform:translate(-50%,40px);opacity:0}}@keyframes f{from{opacity:0}}
-#toastRoot{position:fixed;top:12px;left:0;right:0;z-index:30;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:6px}
+#toastRoot{position:fixed;top:12px;left:0;right:0;z-index:35;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:6px}
 .toast{background:var(--ink);color:var(--bg);padding:7px 14px;border-radius:99px;font-size:13px;animation:f .2s}
 .av{position:relative;width:var(--s,64px);aspect-ratio:420/515;flex:none;border-radius:10px;overflow:hidden;background:var(--line)}
 .av i,.av img{position:absolute;inset:0;width:100%;height:100%;display:block}.av .hr{inset:-10.1% -10%;width:120%;height:120.2%;overflow:visible}
@@ -89,7 +89,7 @@ html{font-size:calc(15px*var(--ts,1))}html,body{margin:0;background:var(--bg);co
 .swap{animation:swap .2s var(--ease)}
 .body.in-r{animation:inR .22s var(--ease)}.body.in-l{animation:inL .22s var(--ease)}
 .hub{animation:hubIn .26s var(--ease);overscroll-behavior:contain}
-.ghost{pointer-events:none}.ghost .sheet{position:fixed;z-index:21;animation:down .18s ease-in forwards}.ghost .scrim{position:fixed;z-index:21;animation:fout .18s forwards}.ghost .hub{z-index:19;animation:hubOut .18s ease-in forwards}
+.ghost{pointer-events:none}.ghost .sheet{position:fixed;z-index:33;animation:down .18s ease-in forwards}.ghost .scrim{position:fixed;z-index:33;animation:fout .18s forwards}.ghost .hub{z-index:19;animation:hubOut .18s ease-in forwards}
 @keyframes up{from{transform:translate(-50%,60%);opacity:.4}}
 @keyframes down{from{transform:translateX(-50%)}to{transform:translate(-50%,45%);opacity:0}}
 @keyframes fout{to{opacity:0}}
@@ -5076,7 +5076,6 @@ const ACTV = [
   ['heist', 'Rob a bank', 'prison risk', 18, 70],
 ];
 function actvHTML() {
-  if (S.pres) return '';
   if (inside()) return prisonCard();
   const a = age(),
     l = ACTV.filter(x => a >= x[3] && a <= x[4]),
@@ -5085,7 +5084,7 @@ function actvHTML() {
 }
 ACT.actv = id => {
   const x = ACTV.find(v => v[0] === id);
-  if (!x || inside() || S.pres || age() < x[3] || age() > x[4]) return;
+  if (!x || inside() || age() < x[3] || age() > x[4]) return;
   if (S.ap < 1) return toast('No AP left this year');
   S.ap--;
   const sc = scnChain(id);
@@ -5164,10 +5163,23 @@ Object.assign(SK, {
 });
 ACTV.push(['sport', 'Sports match', 'team game', 6, 35]);
 /* ---- heirs: a living child can carry the family on ---- */
-const heirs = () => Object.values(S.ppl).filter(n => n.alive && !n.pr && n.role === 'Child');
+const heirs = () => {
+  const all = Object.values(S.ppl).filter(n => n.alive && !n.pr),
+    kids = all.filter(n => n.role === 'Child');
+  /* a president with no children may still name family or a minister */
+  return !S.pres || kids.length ? kids : all.filter(n => isKin(n) || n.cab || n.id === S.spouse);
+};
 const heirBtns = () =>
   heirs()
-    .map(k => btn('heir', k.id, 'Continue as ' + esc(k.name), 'age ' + k.age + ' · inherits what is left', 'pri'))
+    .map(k =>
+      btn(
+        'heir',
+        k.id,
+        (S.pres ? 'Crown ' : 'Continue as ') + esc(k.name),
+        'age ' + k.age + (S.pres ? ' · becomes the next president' : ' · inherits what is left'),
+        'pri',
+      ),
+    )
     .join('');
 ACT.heir = id => {
   const old = S,
@@ -5210,7 +5222,21 @@ ACT.heir = id => {
   TAB = 'life';
   save();
   render();
+  if (old.pres) succeed(old);
 };
+
+/* the office, army and conquests pass to the heir */
+function succeed(old) {
+  closeSheet();
+  S.world = old.world;
+  S.occ = old.occ;
+  S.realm = old.realm;
+  if (old.flags.emperor) S.flags.emperor = old.flags.emperor;
+  startPres();
+  Object.assign(S.pres, { tr: old.pres.tr, power: old.pres.power, laws: old.pres.laws, c: old.pres.c });
+  save();
+  render();
+}
 
 /* ===== boxing: a gym, a ranking ladder and fights you throw punch by punch. State lives in X().box so a reload resumes the fight ===== */
 const BSK = [
@@ -5282,7 +5308,7 @@ function boxHome() {
    ${can ? btn('boxStart', '', b.pro ? 'Sign the fight' : 'Step into the ring', boxRounds() + ' rounds · 1 AP', 'pri') : `<div class="sm bad">${fit ? 'You are too old to compete.' : 'Too hurt to fight. Recover first.'}</div>`}</div>
   ${!b.pro && b.w >= 5 && age() >= 18 ? btn('boxPro', '', 'Turn professional', 'purses, harder hits, new rankings') : ''}${b.pro ? btn('boxRetire', '', 'Retire from boxing') : ''}`);
 }
-const boxOk = () => !S.ended && !inside() && !S.pres && age() >= 12;
+const boxOk = () => !S.ended && !inside() && age() >= 12;
 ACT.boxOpen = () => {
   if (!boxOk()) return;
   bx().fight ? boxDraw() : boxHome();
@@ -5486,7 +5512,7 @@ ACT.boxRetire = () => {
   render();
 };
 function boxCard() {
-  if (S.pres || inside() || age() < 12) return '';
+  if (inside() || age() < 12) return '';
   const b = bx();
   return `<div class="card"><h3>🥊 Boxing</h3><div class="sm mut">${b.w + b.l ? `${b.w}-${b.l}${b.title ? ' · champion' : b.rank < 10 ? ' · #' + b.rank : ''}` : 'A gym down the road is taking new fighters.'}</div>${btn('boxOpen', '', b.fight ? 'Resume your fight' : 'Go to the gym', '')}</div>`;
 }
@@ -9321,7 +9347,7 @@ function legendHTML() {
     )
     .join('')}</div>`;
 }
-const myStrength = () => W_().army * 10 + (S.pres ? S.pres.c.mil : C(S.loc).mil * 15);
+const myStrength = () => W_().army * 10 + armsPower() + (S.pres ? S.pres.c.mil : C(S.loc).mil * 15);
 const theirStrength = n => {
   const c = C(n);
   return c.mil * c.mil * 6 + c.gdp * 8 + 10;
@@ -9398,7 +9424,7 @@ function warStart(n) {
     toast('You have almost no army. Buy soldiers first.');
   }
   sheet(
-    `<h2>⚔️ War on ${esc(n)}</h2><p class="mut sm">Your strength ${Math.round(myStrength())} vs theirs ${Math.round(theirStrength(n))}. Soldiers: ${w.army * 10}K.</p>${btn('buySold', '', 'Recruit 10,000 soldiers', money(50000))}${btn('buySold', '5', 'Recruit 50,000 soldiers', money(250000))}${btn('warGo', n, 'Declare war now', 'Irreversible: allies will notice', 'warn')}`,
+    `<h2>⚔️ War on ${esc(n)}</h2><p class="mut sm">Your strength ${Math.round(myStrength())} vs theirs ${Math.round(theirStrength(n))}. Soldiers: ${w.army * 10}K.</p>${mercBtns()}${btn('buySold', '', 'Recruit 10,000 soldiers', money(50000))}${btn('buySold', '5', 'Recruit 50,000 soldiers', money(250000))}${btn('warGo', n, 'Declare war now', 'Irreversible: allies will notice', 'warn')}`,
   );
 }
 ACT.buySold = u => {
@@ -9492,8 +9518,8 @@ ACT.occupy = n => {
   later('resist', between(3, 8), { n });
   toast(n + ' occupied');
   save();
-  closeSheet();
   render();
+  realmSheet(n, '<p class="good">It is yours. Make the rules.</p>');
 };
 ACT.peaceTerms = n => {
   setRel(n, 'neutral');
@@ -10458,6 +10484,7 @@ HUBV.assets = () => {
     const A = x.art || [];
     return (
       head +
+      armsHTML() +
       `<div class="sm mut">Dirty cash is spent first. Every piece is one of a kind. ${A.length ? '' : 'Nothing on offer this year.'}</div><div class="grid2">${A.map((o, k) => `<div class="itm">${spr('art', o.i, 110)}<b>${ART[o.i]}</b><span class="rar ${RARS[o.r][6]}">${RARS[o.r][0]}</span><span>${money(o.p)}</span>${btn('buyArt', k + '', 'Buy')}</div>`).join('')}</div>`
     );
   }
@@ -11878,7 +11905,7 @@ VIEW.life = el => {
     pr = S.pres;
   el.innerHTML = `${warnHTML()}<div class="card"><h3>${pr ? (S.flags.emperor ? 'Emperor of ' : 'President of ') + esc(S.loc) : esc(stageName(a))}</h3>${meter(S.stats.H, 'Health', S.stats.H < 35 ? 'bad' : '')}${meter(S.hap, 'Happiness')}${meter((S.m + 100) / 2, 'Morality · ' + Math.round(S.m), S.m < -20 ? 'bad' : S.m > 30 ? 'good' : '')}${S.fame >= 1 ? meter(S.fame, 'Fame · ' + Math.round(S.fame)) : ''}${S.dirty ? `<div class="sm warn">Dirty cash ${money(S.dirty)}</div>` : ''}</div>
   <div class="card"><h3>On your mind</h3><i>${esc(S.t ? mindNow() : S.thoughts[0] || 'Big shapes. Warm voice.')}</i></div>
-  ${inside() ? '' : (a >= 8 ? btn('phone', '', '📱 Phone', 'social, dating, news, grudges') : '') + crowdCard()}
+  ${!inside() && a >= 8 ? btn('phone', '', '📱 Phone', 'social, dating, news, grudges') : ''}
   ${goalHTML()}
   ${!pr && RECAP ? `<div class="card recap"><h3>Age ${RECAP.a}</h3><div>${chips(RECAP.bag) || '<span class="mut sm">A quiet year.</span>'}</div>${RECAP.lines.map(l => `<p class="${l.c}">${esc(l.x)}</p>`).join('')}</div>` : ''}
   ${btn('ageUp', '', pr ? 'Next month ▶' : 'Age up ▶', pr ? dateStr() : 'Year ' + (year() + 1), 'pri')}
@@ -11888,7 +11915,7 @@ VIEW.life = el => {
       .map(actionCard)
       .join(''),
   )}
-  ${actvHTML()}${boxCard()}
+  ${actvHTML()}${boxCard()}${inside() ? '' : crowdCard()}
   <div class="card log"><h3>Recent</h3>${
     S.log
       .slice(0, 8)
@@ -11908,6 +11935,8 @@ VIEW.work = el => {
     const c = pr.c;
     h +=
       btn('hub', 'market', '💼 Wealth, pets and life', 'Market, bank, assets, health') +
+      btn('realms', '', '👑 Your empire', held().length + ' conquered') +
+      btn('arsenal', '', '☢️ Arsenal and army', arsenal().n + ' warhead(s) · ' + W_().army * 10 + 'K soldiers') +
       `<div class="card"><h3>State of the nation</h3>${meter(pr.app, 'Approval', RAT(pr.app))}${[
         ['growth', 'Economy'],
         ['unemp', 'Unemployment', 1],
@@ -11925,13 +11954,13 @@ VIEW.work = el => {
    <div class="card"><h3>Who backs you</h3>${Object.entries(pr.grp)
      .map(([k, v]) => meter(v, GROUPS[k], RAT(v)))
      .join('')}</div>
-   <div class="card"><h3>Budget</h3><div class="rowx"><span>Treasury</span><b>${money(treasury())}</b></div><div class="sm mut">Total spending ${Math.round(budTotal(pr.bud))}. Taxes cover about ${Math.round((pr.tax.inc + pr.tax.corp) * 2.1)}: spend more and debt rises.</div>${Object.keys(
+   <details class="card" data-fold="bud" ${FOLD.bud ? 'open' : ''}><summary><b>Treasury and budget</b> <small class="mut">tap to open</small></summary><div class="rowx"><span>Treasury</span><b>${money(treasury())}</b></div><div class="sm mut">Total spending ${Math.round(budTotal(pr.bud))}. Taxes cover about ${Math.round((pr.tax.inc + pr.tax.corp) * 2.1)}: spend more and debt rises.</div>${Object.keys(
      pr.bud,
    )
      .map(k => sliderRow('bud', k, pr.bud[k], k[0].toUpperCase() + k.slice(1)))
      .join(
        '',
-     )}<h3 class="mt">Taxes</h3>${sliderRow('tax', 'inc', pr.tax.inc, 'Income tax %')}${sliderRow('tax', 'corp', pr.tax.corp, 'Corporate tax %')}</div>
+     )}<h3 class="mt">Taxes</h3>${sliderRow('tax', 'inc', pr.tax.inc, 'Income tax %')}${sliderRow('tax', 'corp', pr.tax.corp, 'Corporate tax %')}</details>
    <div class="card"><h3>Policy (${S.ap} AP)</h3>${Object.values(ACTIONS)
      .filter(x => ['econ', 'social', 'foreign', 'power'].includes(x.cat) && x.when && x.when())
      .map(actionCard)
@@ -13504,7 +13533,7 @@ function armSheet(note) {
   const a = arsenal(),
     who = S.pres ? 'a rival government' : 'the president';
   sheet(
-    `<h2>☢️ Arsenal</h2>${note || ''}<p class="sm mut">Warheads: ${a.n} · warnings sent: ${a.warn}/3</p>${canArm() ? btn('nukeBuy', '', 'Buy a warhead', money(NUKE) + ' · very illegal') : '<p class="mut">You need to be president, a billionaire or own a military base.</p>'}${a.n ? (a.warn < 3 ? btn('nukeWarn', '', 'Threaten ' + who, 'warning ' + (a.warn + 1) + ' of 3', 'warn') : btn('nukeDrop', '', 'Drop it', 'there is no coming back', 'warn') + btn('nukeCalm', '', 'Stand down')) : ''}${btn('closeSheet', '', 'Close')}`,
+    `<h2>☢️ Arsenal</h2>${note || ''}<p class="sm mut">Warheads: ${a.n} · warnings sent: ${a.warn}/3</p>${canArm() ? btn('nukeBuy', '', 'Buy a warhead', money(NUKE) + ' · very illegal') : '<p class="mut">You need to be president, a billionaire or own a military base.</p>'}${a.n ? (a.warn < 3 ? btn('nukeWarn', '', 'Threaten ' + who, 'warning ' + (a.warn + 1) + ' of 3', 'warn') : btn('nukeDrop', '', 'Drop it', 'there is no coming back', 'warn') + btn('nukeCalm', '', 'Stand down')) : ''}${mercBtns()}${btn('closeSheet', '', 'Close')}`,
   );
 }
 ACT.arsenal = () => armSheet();
@@ -13694,6 +13723,184 @@ ACT.post = k => {
   save();
   socialSheet(`<p>${gain >= 0 ? '+' : ''}${gain.toLocaleString()} followers</p>`);
 };
+
+/* ===== conquered countries: your rules, their tribute; black market arms; your own soldiers ===== */
+const realms = () => (S.realm = S.realm || {});
+const held = () => (S.occ || []).filter((n, i, l) => l.indexOf(n) === i && relOf(n) === 'you');
+const realm = n => (realms()[n] = realms()[n] || { un: 30, rules: [], laws: [], last: {} });
+/* id, label, kind (on = standing rule, once = one-off a year), monthly income factor, unrest, effects, what happens */
+const DECREES = [
+  ['tax', 'Levy a conquest tax', 'on', 0.5, 9, { m: -3 }, 'Collectors go door to door.'],
+  ['mine', 'Strip the mines and oil', 'on', 0.8, 8, { m: -4 }, 'Convoys leave full every night.'],
+  [
+    'labour',
+    'Draft forced labour',
+    'on',
+    1,
+    22,
+    { m: -30, pub: -20, pol: -8 },
+    'Work gangs are marched to your projects. The world calls it what it is.',
+  ],
+  ['law', 'Impose martial law', 'on', -0.1, -18, { m: -8, pub: -4 }, 'Curfew at nine. Very quiet streets.'],
+  ['roads', 'Build roads and schools', 'on', -0.2, -14, { m: 8, pub: 6 }, 'People wave at the engineers, cautiously.'],
+  ['gov', 'Install a loyal governor', 'on', 0.15, -6, { pol: 3 }, 'Your cousin of a cousin moves into the palace.'],
+  ['press', 'Shut down their newspapers', 'on', 0, -5, { m: -10 }, 'Silence is easy to print.'],
+  ['anthem', 'Make them sing your anthem', 'on', 0, 6, { fame: 4 }, 'They sing it flat on purpose.'],
+  ['base', 'Build a military base', 'once', 0, 5, {}, 'Fences, radar and 20,000 more soldiers for you.'],
+  ['draft', 'Conscript their young adults', 'once', 0, 14, { m: -12 }, '30,000 reluctant soldiers report.'],
+  [
+    'treasure',
+    'Carry off their national treasure',
+    'once',
+    0,
+    12,
+    { m: -10, fame: 3 },
+    'The crates are heavy and the curator is crying.',
+  ],
+  ['parade', 'Hold a victory parade', 'once', 0, 4, { pub: 6, app: 4 }, 'Confetti, tanks, and one very confused goat.'],
+  ['pardon', 'Pardon prisoners and cut taxes', 'once', 0, -20, { m: 6 }, 'For one evening they almost like you.'],
+  ['rename', 'Rename the country', 'once', 0, 10, { fame: 6 }, 'The maps are being reprinted as we speak.'],
+];
+const tribute = n => {
+  const r = realm(n),
+    f = 1 + r.rules.reduce((s, id) => s + (DECREES.find(d => d[0] === id) || [0, 0, 0, 0])[3], 0);
+  return Math.max(0, Math.round((C(n).gdp + 1) * 6000 * f * (1 - r.un / 150)));
+};
+const rname = n => realm(n).name || n;
+function realmsSheet(note) {
+  const l = held();
+  sheet(
+    `<h2>👑 Your empire</h2>${note || ''}<p class="sm mut">${l.length} territory(ies) · ${money(l.reduce((s, n) => s + tribute(n), 0))} tribute a month</p>${l.map(n => btn('realm', n, flag(C(n).iso) + ' ' + esc(rname(n)), 'tribute ' + money(tribute(n)) + ' · unrest ' + Math.round(realm(n).un))).join('') || '<p class="mut">You hold no conquered land. Declare war from the World map and occupy the loser.</p>'}${btn('closeSheet', '', 'Close')}`,
+  );
+}
+function realmSheet(n, note) {
+  if (!held().includes(n)) return realmsSheet(note);
+  const r = realm(n);
+  sheet(
+    `<h2>${flag(C(n).iso)} ${esc(rname(n))}</h2>${note || ''}${meter(r.un, 'Unrest', r.un > 65 ? 'bad' : r.un > 40 ? 'warn' : 'good')}<p class="sm mut">Tribute ${money(tribute(n))} a month</p>${DECREES.map(d => btn('decree', n + '|' + d[0], (d[2] === 'on' && r.rules.includes(d[0]) ? '✔ ' : '') + d[1], d[2] === 'on' ? (r.rules.includes(d[0]) ? 'in force · tap to repeal' : 'standing rule') : r.last[d[0]] === year() ? 'done this year' : 'once a year', d[0] === 'labour' ? 'warn' : '')).join('')}<div class="card"><h3>Write your own law</h3><input class="field" id="ownLaw" maxlength="80" placeholder="Nobody may wear socks on Friday" aria-label="Your law">${btn('ownLaw', n, 'Proclaim it')}${r.laws.map(t => `<div class="sm">📜 ${esc(t)}</div>`).join('')}</div>${btn('freeRealm', n, 'Give them back their freedom')}${btn('realms', '', '← Empire')}`,
+  );
+}
+ACT.realms = () => realmsSheet();
+ACT.realm = n => realmSheet(n);
+ACT.decree = v => {
+  const [n, id] = v.split('|'),
+    d = DECREES.find(d => d[0] === id);
+  if (!d || !held().includes(n)) return;
+  const r = realm(n),
+    on = r.rules.includes(id);
+  if (d[2] === 'on') {
+    if (on) {
+      r.rules = r.rules.filter(x => x !== id);
+      r.un = clamp(r.un - d[4] / 2);
+      save();
+      return realmSheet(n, '<p>Repealed.</p>');
+    }
+    r.rules.push(id);
+  } else {
+    if (r.last[id] === year()) return toast('Once a year is plenty');
+    r.last[id] = year();
+    if (id === 'base') W_().army += 2;
+    if (id === 'draft') W_().army += 3;
+    if (id === 'treasure') earn((C(n).gdp + 1) * 250000);
+    if (id === 'rename') r.name = 'New ' + S.name.split(' ')[0] + 'ia';
+  }
+  r.un = clamp(r.un + d[4]);
+  fx(d[5]);
+  publish(S.name + ': ' + d[1].toLowerCase() + ' in ' + n, 'world', d[5].m < 0 ? 'bad' : 'neutral');
+  save();
+  realmSheet(n, `<p>${d[6]}</p>`);
+};
+ACT.ownLaw = n => {
+  const t = ($('#ownLaw')?.value || '').trim().slice(0, 80);
+  if (!t || !held().includes(n)) return toast('Write the law first');
+  const r = realm(n);
+  r.laws.unshift(t);
+  r.laws.length = Math.min(r.laws.length, 6);
+  const mood = between(-6, 8);
+  r.un = clamp(r.un + mood);
+  publish('New law in ' + rname(n) + ': ' + t, 'world', 'neutral');
+  save();
+  realmSheet(
+    n,
+    `<p>${mood > 2 ? 'The people mutter and grumble.' : mood < -1 ? 'Oddly, people like it.' : 'It is obeyed, mostly.'}</p>`,
+  );
+};
+ACT.freeRealm = n => {
+  setRel(n, 'neutral');
+  delete realms()[n];
+  S.occ = (S.occ || []).filter(x => x !== n);
+  fx({ m: 8, pub: 6, app: 2 });
+  save();
+  realmsSheet(`<p>${esc(n)} is free.</p>`);
+};
+MONTH_HOOKS.push(() => {
+  for (const n of held()) {
+    const r = realm(n),
+      pay = tribute(n);
+    if (S.pres) {
+      S.pres.tr = treasury() + pay;
+      S.pres.c.gdp = clamp(S.pres.c.gdp + 0.15);
+    }
+    S.cash += Math.round(pay * 0.2);
+    r.un = clamp(r.un + (r.un < 25 ? 0.5 : -0.3));
+    if (r.un >= 90 && chance(0.15)) {
+      setRel(n, 'hostile');
+      S.occ = S.occ.filter(x => x !== n);
+      delete realms()[n];
+      publish(n + ' rises up and throws you out', 'world', 'bad');
+      logAdd(n + ' rebelled and broke free.', 'b');
+      fx({ app: -10, pol: -8 });
+    }
+  }
+});
+
+/* ---- black market arms and a private army ---- */
+const ARMS = [
+  ['rifles', 'Crates of rifles', 4e4, 4],
+  ['drones', 'Attack drone swarm', 3e5, 12],
+  ['armor', 'Armoured column', 2e6, 30],
+  ['sam', 'Air defence batteries', 8e6, 55],
+  ['gunship', 'Gunship squadron', 2.5e7, 90],
+  ['sub', 'Second-hand submarine', 9e7, 160],
+  ['missile', 'Long-range missiles', 2.5e8, 300],
+];
+const armsPower = () => ARMS.reduce((s, a) => s + ((W_().arms || {})[a[0]] || 0) * a[3], 0);
+const armsHTML = () =>
+  `<div class="card"><h3>Weapons</h3><div class="sm mut">Firepower added: ${armsPower()}. Dirty cash is spent first.</div>${ARMS.map(a => btn('buyArms', a[0], a[1] + ((W_().arms || {})[a[0]] ? ' ×' + W_().arms[a[0]] : ''), money(a[2]) + ' · +' + a[3] + ' strength')).join('')}</div>`;
+ACT.buyArms = id => {
+  const a = ARMS.find(a => a[0] === id);
+  if (!a || age() < 18 || inside() || !pay(a[2], true)) return;
+  const w = W_();
+  w.arms = w.arms || {};
+  w.arms[id] = (w.arms[id] || 0) + 1;
+  addHeat(S.pres ? 2 : 6);
+  fx({ und: 3, m: -2 });
+  if (S.dirty < 0) S.dirty = 0;
+  save();
+  hr();
+  toast('Delivered at night: ' + a[1].toLowerCase());
+};
+const MERC = 1e5;
+ACT.merc = u => {
+  u = +u || 1;
+  if (age() < 18 || inside() || !pay(MERC * u)) return;
+  W_().army += u;
+  save();
+  render();
+  const t = ($('#sheetRoot h2') || {}).textContent || '';
+  toast(u * 10 + 'K soldiers hired with your own money');
+  if (t.includes('War')) W_().war ? warMenu() : warStart(t.replace('⚔️ War on ', ''));
+  else if (t.includes('Arsenal')) armSheet();
+};
+const mercBtns = () =>
+  btn('merc', '1', 'Hire 10K soldiers yourself', money(MERC) + ' of your own money') +
+  btn('merc', '10', 'Hire 100K soldiers yourself', money(MERC * 10));
+askFirst('freeRealm', n => 'Give ' + n + ' its freedom? You lose the tribute.');
+askFirst('decree', v =>
+  v.endsWith('|labour') && !realm(v.split('|')[0]).rules.includes('labour')
+    ? 'Force people into unpaid labour? The world will turn on you.'
+    : '',
+);
 
 
 

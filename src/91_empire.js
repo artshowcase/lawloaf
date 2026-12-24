@@ -380,8 +380,8 @@ ACT.nukeDrop = () => {
   if (!a.n || a.warn < 3) return;
   a.n--;
   a.warn = 0;
-  const dead = between(20000, 900000),
-    place = pick(WORLD.filter(c => c.n !== S.loc)).n;
+  const place = pick(WORLD.filter(c => c.n !== S.loc)).n,
+    dead = killPop(place, between(20000, 900000));
   S.flags.kills = (S.flags.kills || 0) + dead;
   fx({ m: -100, pub: -60, pol: -50, fame: 40, und: 30, hap: -30 });
   addHeat(100);

@@ -201,7 +201,7 @@ function addUnit(side, k, lane) {
 }
 function battleSheet() {
   sheet(
-    `<div id="btl"><b>${BT.defend ? 'Defend against' : 'Invasion of'} ${esc(BT.n)}</b><p class="sm mut" id="btSay" role="status">${BT.nato ? 'NATO reinforcements are here. ' : ''}Pick a squad, then a lane.</p><div class="bthp"><span>Their HQ <b id="btHq"></b></span><span>Your base <b id="btBase"></b></span></div><div class="btfield">${['West', 'Centre', 'East'].map((l, i) => `<div class="btlane" data-a="btLane" data-p="${i}" role="button" tabindex="0" aria-label="${l} lane"><i class="bttower" id="btT${i}"></i><small>${l}</small></div>`).join('')}</div><div class="btcp"><i id="btCp"></i><b id="btCpN"></b></div><div class="btcards">${Object.entries(
+    `<div id="btl"><b>${BT.defend ? 'Defend against' : 'Invasion of'} ${esc(BT.n)}</b><p class="sm">👥 ${esc(BT.n)}: ${popTag(BT.n)}</p><p class="sm mut" id="btSay" role="status">${BT.nato ? 'NATO reinforcements are here. ' : ''}Pick a squad, then a lane.</p><div class="bthp"><span>Their HQ <b id="btHq"></b></span><span>Your base <b id="btBase"></b></span></div><div class="btfield">${['West', 'Centre', 'East'].map((l, i) => `<div class="btlane" data-a="btLane" data-p="${i}" role="button" tabindex="0" aria-label="${l} lane"><i class="bttower" id="btT${i}"></i><small>${l}</small></div>`).join('')}</div><div class="btcp"><i id="btCp"></i><b id="btCpN"></b></div><div class="btcards">${Object.entries(
       UNITS,
     )
       .map(
@@ -330,7 +330,9 @@ ACT.btLane = i => {
     t.units = t.units.filter(u => u.side > 0 || u.lane !== i);
     t.tower[i] -= 60;
     t.hq -= 25;
-    btSay('Direct hit.');
+    const lost = killPop(t.n, between(1000, 30000));
+    fx({ m: -3, pub: -1 });
+    btSay(`Direct hit. ${lost.toLocaleString('en-US')} people are gone.`);
   } else if (k === 'nuke') {
     if (t.cp < 10 || !arsenal().n) return btSay('A warhead needs 10 CP.');
     if (!t.armed) {
@@ -354,7 +356,7 @@ ACT.btNuke = () => {
   t.units = t.units.filter(u => u.side > 0);
   t.tower = [0, 0, 0];
   t.hq -= 170;
-  S.flags.kills = (S.flags.kills || 0) + between(20000, 500000);
+  S.flags.kills = (S.flags.kills || 0) + killPop(t.n, between(20000, 500000));
   (W_().irr = W_().irr || {})[t.n] = S.t + 120;
   blocs().threat = clamp(blocs().threat + 40);
   fx({ m: -60, pub: -35, pol: -25, und: 20 });

@@ -167,6 +167,7 @@ ACT.warRound = k => {
   const lost = Math.max(0, Math.round(w.army * (k === 'atk' ? 0.18 : 0.08) * (b / (a + b)) * 2));
   w.army = Math.max(0, w.army - lost);
   g.loss += lost * 10;
+  if (k === 'atk') killPop(g.n, between(200, 5000));
   g.round++;
   fx({ app: swing > 0 ? 1 : -3, 'c.unrest': lost ? 2 : 0, H: -1 });
   if (g.prog >= 100) return warWin();

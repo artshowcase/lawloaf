@@ -206,7 +206,7 @@ VIEW.life = el => {
     pr = S.pres;
   el.innerHTML = `${warnHTML()}<div class="card"><h3>${pr ? (S.flags.emperor ? 'Emperor of ' : 'President of ') + esc(S.loc) : esc(stageName(a))}</h3>${meter(S.stats.H, 'Health', S.stats.H < 35 ? 'bad' : '')}${meter(S.hap, 'Happiness')}${meter((S.m + 100) / 2, 'Morality · ' + Math.round(S.m), S.m < -20 ? 'bad' : S.m > 30 ? 'good' : '')}${S.fame >= 1 ? meter(S.fame, 'Fame · ' + Math.round(S.fame)) : ''}${S.dirty ? `<div class="sm warn">Dirty cash ${money(S.dirty)}</div>` : ''}</div>
   <div class="card"><h3>On your mind</h3><i>${esc(S.t ? mindNow() : S.thoughts[0] || 'Big shapes. Warm voice.')}</i></div>
-  ${inside() ? '' : (a >= 8 ? btn('phone', '', '📱 Phone', 'social, dating, news, grudges') : '') + crowdCard()}
+  ${!inside() && a >= 8 ? btn('phone', '', '📱 Phone', 'social, dating, news, grudges') : ''}
   ${goalHTML()}
   ${!pr && RECAP ? `<div class="card recap"><h3>Age ${RECAP.a}</h3><div>${chips(RECAP.bag) || '<span class="mut sm">A quiet year.</span>'}</div>${RECAP.lines.map(l => `<p class="${l.c}">${esc(l.x)}</p>`).join('')}</div>` : ''}
   ${btn('ageUp', '', pr ? 'Next month ▶' : 'Age up ▶', pr ? dateStr() : 'Year ' + (year() + 1), 'pri')}
@@ -216,7 +216,7 @@ VIEW.life = el => {
       .map(actionCard)
       .join(''),
   )}
-  ${actvHTML()}${boxCard()}
+  ${actvHTML()}${boxCard()}${inside() ? '' : crowdCard()}
   <div class="card log"><h3>Recent</h3>${
     S.log
       .slice(0, 8)
@@ -236,6 +236,8 @@ VIEW.work = el => {
     const c = pr.c;
     h +=
       btn('hub', 'market', '💼 Wealth, pets and life', 'Market, bank, assets, health') +
+      btn('realms', '', '👑 Your empire', held().length + ' conquered') +
+      btn('arsenal', '', '☢️ Arsenal and army', arsenal().n + ' warhead(s) · ' + W_().army * 10 + 'K soldiers') +
       `<div class="card"><h3>State of the nation</h3>${meter(pr.app, 'Approval', RAT(pr.app))}${[
         ['growth', 'Economy'],
         ['unemp', 'Unemployment', 1],
@@ -253,13 +255,13 @@ VIEW.work = el => {
    <div class="card"><h3>Who backs you</h3>${Object.entries(pr.grp)
      .map(([k, v]) => meter(v, GROUPS[k], RAT(v)))
      .join('')}</div>
-   <div class="card"><h3>Budget</h3><div class="rowx"><span>Treasury</span><b>${money(treasury())}</b></div><div class="sm mut">Total spending ${Math.round(budTotal(pr.bud))}. Taxes cover about ${Math.round((pr.tax.inc + pr.tax.corp) * 2.1)}: spend more and debt rises.</div>${Object.keys(
+   <details class="card" data-fold="bud" ${FOLD.bud ? 'open' : ''}><summary><b>Treasury and budget</b> <small class="mut">tap to open</small></summary><div class="rowx"><span>Treasury</span><b>${money(treasury())}</b></div><div class="sm mut">Total spending ${Math.round(budTotal(pr.bud))}. Taxes cover about ${Math.round((pr.tax.inc + pr.tax.corp) * 2.1)}: spend more and debt rises.</div>${Object.keys(
      pr.bud,
    )
      .map(k => sliderRow('bud', k, pr.bud[k], k[0].toUpperCase() + k.slice(1)))
      .join(
        '',
-     )}<h3 class="mt">Taxes</h3>${sliderRow('tax', 'inc', pr.tax.inc, 'Income tax %')}${sliderRow('tax', 'corp', pr.tax.corp, 'Corporate tax %')}</div>
+     )}<h3 class="mt">Taxes</h3>${sliderRow('tax', 'inc', pr.tax.inc, 'Income tax %')}${sliderRow('tax', 'corp', pr.tax.corp, 'Corporate tax %')}</details>
    <div class="card"><h3>Policy (${S.ap} AP)</h3>${Object.values(ACTIONS)
      .filter(x => ['econ', 'social', 'foreign', 'power'].includes(x.cat) && x.when && x.when())
      .map(actionCard)

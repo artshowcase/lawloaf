@@ -335,7 +335,7 @@ function armSheet(note) {
   const a = arsenal(),
     who = S.pres ? 'a rival government' : 'the president';
   sheet(
-    `<h2>☢️ Arsenal</h2>${note || ''}<p class="sm mut">Warheads: ${a.n} · warnings sent: ${a.warn}/3</p>${canArm() ? btn('nukeBuy', '', 'Buy a warhead', money(NUKE) + ' · very illegal') : '<p class="mut">You need to be president, a billionaire or own a military base.</p>'}${a.n ? (a.warn < 3 ? btn('nukeWarn', '', 'Threaten ' + who, 'warning ' + (a.warn + 1) + ' of 3', 'warn') : btn('nukeDrop', '', 'Drop it', 'there is no coming back', 'warn') + btn('nukeCalm', '', 'Stand down')) : ''}${btn('closeSheet', '', 'Close')}`,
+    `<h2>☢️ Arsenal</h2>${note || ''}<p class="sm mut">Warheads: ${a.n} · warnings sent: ${a.warn}/3</p>${canArm() ? btn('nukeBuy', '', 'Buy a warhead', money(NUKE) + ' · very illegal') : '<p class="mut">You need to be president, a billionaire or own a military base.</p>'}${a.n ? (a.warn < 3 ? btn('nukeWarn', '', 'Threaten ' + who, 'warning ' + (a.warn + 1) + ' of 3', 'warn') : btn('nukeDrop', '', 'Drop it', 'there is no coming back', 'warn') + btn('nukeCalm', '', 'Stand down')) : ''}${mercBtns()}${btn('closeSheet', '', 'Close')}`,
   );
 }
 ACT.arsenal = () => armSheet();

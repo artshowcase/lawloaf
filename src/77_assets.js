@@ -258,6 +258,7 @@ HUBV.assets = () => {
     const A = x.art || [];
     return (
       head +
+      armsHTML() +
       `<div class="sm mut">Dirty cash is spent first. Every piece is one of a kind. ${A.length ? '' : 'Nothing on offer this year.'}</div><div class="grid2">${A.map((o, k) => `<div class="itm">${spr('art', o.i, 110)}<b>${ART[o.i]}</b><span class="rar ${RARS[o.r][6]}">${RARS[o.r][0]}</span><span>${money(o.p)}</span>${btn('buyArt', k + '', 'Buy')}</div>`).join('')}</div>`
     );
   }

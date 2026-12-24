@@ -68,7 +68,7 @@ function boxHome() {
    ${can ? btn('boxStart', '', b.pro ? 'Sign the fight' : 'Step into the ring', boxRounds() + ' rounds · 1 AP', 'pri') : `<div class="sm bad">${fit ? 'You are too old to compete.' : 'Too hurt to fight. Recover first.'}</div>`}</div>
   ${!b.pro && b.w >= 5 && age() >= 18 ? btn('boxPro', '', 'Turn professional', 'purses, harder hits, new rankings') : ''}${b.pro ? btn('boxRetire', '', 'Retire from boxing') : ''}`);
 }
-const boxOk = () => !S.ended && !inside() && !S.pres && age() >= 12;
+const boxOk = () => !S.ended && !inside() && age() >= 12;
 ACT.boxOpen = () => {
   if (!boxOk()) return;
   bx().fight ? boxDraw() : boxHome();
@@ -272,7 +272,7 @@ ACT.boxRetire = () => {
   render();
 };
 function boxCard() {
-  if (S.pres || inside() || age() < 12) return '';
+  if (inside() || age() < 12) return '';
   const b = bx();
   return `<div class="card"><h3>🥊 Boxing</h3><div class="sm mut">${b.w + b.l ? `${b.w}-${b.l}${b.title ? ' · champion' : b.rank < 10 ? ' · #' + b.rank : ''}` : 'A gym down the road is taking new fighters.'}</div>${btn('boxOpen', '', b.fight ? 'Resume your fight' : 'Go to the gym', '')}</div>`;
 }

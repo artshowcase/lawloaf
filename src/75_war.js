@@ -29,10 +29,11 @@ function legendHTML() {
 const myStrength = () => W_().army * 10 + armsPower() + (S.pres ? S.pres.c.mil : C(S.loc).mil * 15);
 const theirStrength = n => {
   const c = C(n);
-  return c.mil * c.mil * 6 + c.gdp * 8 + 10;
+  return (c.mil * c.mil * 6 + c.gdp * 8 + 10) * ((S.world && S.world.weak && S.world.weak[n]) || 1);
 };
 function dipButtons(n) {
   if (!S.pres || n === S.loc) return '';
+  if (held().includes(n)) return `<div class="mt"><div class="chip">Yours</div>${btn('realm', n, '👑 Rule it')}</div>`;
   const r = relOf(n),
     w = W_();
   let h = '<div class="mt"><h3 class="mut sm">Diplomacy</h3>' + `<div class="chip">${RELN[r]}</div>`;
@@ -47,7 +48,7 @@ ACT.dip = p => {
   const [n, k] = p.split('|'),
     c = C(n),
     pr = S.pres;
-  if (!pr) return;
+  if (!pr || !canTarget(n)) return;
   if (k === 'war') {
     return warStart(n);
   }
@@ -118,6 +119,7 @@ ACT.buySold = u => {
 };
 ACT.warGo = n => {
   const w = W_();
+  if (!canTarget(n)) return;
   if (w.war) {
     toast('You are already at war');
     return warMenu();
@@ -138,7 +140,7 @@ function warMenu() {
     return render();
   }
   sheet(`<h2>⚔️ War: ${esc(g.n)}</h2>${meter(50 + g.prog / 2, 'Front line (win at the right edge)', g.prog > 20 ? 'good' : g.prog < -20 ? 'bad' : 'warn')}<div class="sm mut">Round ${g.round} · soldiers ${w.army * 10}K · casualties ${g.loss}K</div>
-  ${btn('warRound', 'atk', 'Attack', 'High risk, high reward')}${btn('warRound', 'def', 'Dig in', 'Fewer losses, slow')}${btn('warRound', 'peace', 'Seek a ceasefire', 'Ends the war now')}${btn('buySold', '', 'Recruit 10,000 soldiers', money(50000))}`);
+  ${btn('battle', g.n, '🗺️ Command the battlefield', 'live, three lanes', 'pri')}${btn('warRound', 'atk', 'Attack', 'High risk, high reward')}${btn('warRound', 'def', 'Dig in', 'Fewer losses, slow')}${btn('warRound', 'peace', 'Seek a ceasefire', 'Ends the war now')}${btn('buySold', '', 'Recruit 10,000 soldiers', money(50000))}`);
 }
 ACT.warRound = k => {
   const w = W_(),
@@ -186,7 +188,7 @@ function warWin() {
   logAdd('You won the war with ' + g.n + '.', 'g');
   S.news.unshift({ t: S.t, h: S.loc + ' defeats ' + g.n, k: 'good' });
   sheet(
-    `<h2>Victory</h2><p>${esc(g.n)} has lost. What now?</p>${btn('occupy', g.n, 'Occupy the country', 'Resources, but resistance and sanctions')}${btn('peaceTerms', g.n, 'Peace on your terms', 'Reparations, no occupation')}${btn('closeSheet', '', 'Withdraw')}`,
+    `<h2>Victory</h2><p>${esc(g.n)} has lost. What now?</p>${btn('occupy', g.n, 'Military occupation', 'Resources, but resistance and sanctions')}${btn('puppet', g.n, 'Puppet government', 'Less money, far calmer')}${btn('plunder', g.n, 'Strip it and leave', 'One big payout')}${btn('peaceTerms', g.n, 'Peace on your terms', 'Reparations, no occupation')}${btn('closeSheet', '', 'Withdraw')}`,
   );
 }
 ACT.occupy = n => {

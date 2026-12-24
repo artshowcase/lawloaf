@@ -38,7 +38,8 @@ const DECREES = [
 const tribute = n => {
   const r = realm(n),
     f = 1 + r.rules.reduce((s, id) => s + (DECREES.find(d => d[0] === id) || [0, 0, 0, 0])[3], 0);
-  return Math.max(0, Math.round((C(n).gdp + 1) * 6000 * f * (1 - r.un / 150)));
+  const hot = S.world && S.world.irr && S.world.irr[n] > S.t ? 0.35 : 1;
+  return Math.max(0, Math.round((C(n).gdp + 1) * 6000 * f * hot * (1 - r.un / 150)));
 };
 const rname = n => realm(n).name || n;
 function realmsSheet(note) {

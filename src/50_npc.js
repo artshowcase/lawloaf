@@ -300,7 +300,7 @@ function chatSheet(n, lines, res, ask) {
   <div class="mt">${lines.map(l => (typeof l === 'string' ? l : bubbleHTML(l.me ? l.sp : l, l.me))).join('')}</div>${res ? `<div class="card sm">${res}</div>` : ''}
   ${ask ? replyBtns(n) : ''}
   ${n.rel === 'dating' && deck().card ? btn('lvSwipe', '', '← Keep swiping', deck().left + ' left') : ''}
-  ${romanceBtns(n)}
+  ${romanceBtns(n)}${childButtons(n)}
   <div class="grid mt">${opts.map(([k, x]) => `<button class="tile" data-a="inter" data-p="${n.id}|${k}">${x.l}</button>`).join('')}</div>
   ${age() >= 5 && n.cat !== 'friend' && n.cat !== 'parent' ? `<div class="mt">${btn('befriend', n.id, 'Send friend request', n.bond >= 20 ? 'They might accept' : 'Needs more trust first')}</div>` : ''}`);
 }

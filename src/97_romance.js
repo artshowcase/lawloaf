@@ -21,7 +21,10 @@ function romanceBtns(n) {
       (n.official && n.id !== S.spouse ? b('dump', '💔 Break up') : '');
   else {
     h = b('ask', `💘 Wanna be my ${gfWord(n)}?`);
-    if (myPartners(n.id).length) h += b('sneak', '🤫 Be sneaky', 'hook up behind their back · 1 AP');
+    if (myPartners(n.id).length)
+      h +=
+        b('sneak', '🤫 Be sneaky', 'hook up behind their back · 1 AP') +
+        b('sneakraw', '🤫 Be sneaky, no protection', 'a baby is possible · 1 AP');
   }
   return `<div class="mt">${h}</div>`;
 }
@@ -88,11 +91,6 @@ ACT.rom = v => {
       mine = 'Stay over tonight?';
       theirs = 'Lock the door.';
       note = pick(NIGHT);
-      if (k === 'raw' && n.g !== S.gender && !X().preg && age() < 55 && chance(0.35)) {
-        X().preg = { due: S.t + 9, who: n.id };
-        note += ' A few weeks later: a positive pregnancy test.';
-        logAdd('A baby is on the way with ' + n.name + '.', 'g');
-      }
     }
   } else if (k === 'dump' && sp && n.id !== S.spouse) {
     n.official = 0;
@@ -100,7 +98,7 @@ ACT.rom = v => {
     n.bond -= 30;
     mine = 'I think we should stop.';
     theirs = 'Wow. Okay. Delete my number.';
-  } else if (k === 'sneak' && !sp && myPartners(n.id).length) {
+  } else if ((k === 'sneak' || k === 'sneakraw') && !sp && myPartners(n.id).length) {
     if (S.ap < 1) return toast('No AP left this year');
     S.ap--;
     mine = 'Nobody has to know.';
@@ -119,21 +117,15 @@ ACT.rom = v => {
   } else return;
   save();
   render0();
+  /* the night went ahead without protection: play for it */
+  if (
+    ((k === 'raw' && theirs === 'Lock the door.') || (k === 'sneakraw' && theirs !== 'You are taken. Go home.')) &&
+    canConceive(n)
+  )
+    return startCell(n, note);
   chatSheet(n, [npcLine(n, mine, true), npcLine(n, theirs)], note);
 };
 askFirst('rom', v => String(v).endsWith('|dump') && 'Break up with them?');
-MONTH_HOOKS.push(() => {
-  const p = S && X().preg;
-  if (!p || S.t < p.due) return;
-  delete X().preg;
-  const k = mkNpc({ age: 0, cat: 'family', role: 'Child', bond: 70 });
-  k.name = k.first + ' ' + S.name.split(' ').slice(-1)[0];
-  k.nw = 0;
-  S.fam.push(k.id);
-  fx({ hap: 8 });
-  logAdd('Your child is born: ' + k.name + '.', 'g');
-});
-
 /* ---- forced labour: it pays, and the world comes looking ---- */
 const LABOUR_PAY = e =>
   e.labour ? 800000 + Math.round((e.builds || []).reduce((s, id) => s + BUILDS.find(b => b[0] === id)[3], 0) * 0.4) : 0;

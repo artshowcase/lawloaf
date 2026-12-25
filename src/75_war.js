@@ -1,11 +1,12 @@
 /* ===== diplomacy, soldiers, multi-round war, occupation; map colours follow relations ===== */
-const RELC = { you: '#2b6cb0', ally: '#2f855a', neutral: '#a0aec0', hostile: '#dd6b20', war: '#e53e3e' };
-const RELN = { you: 'Yours / occupied', ally: 'Ally', neutral: 'Neutral', hostile: 'Hostile', war: 'At war' };
+const RELC = { you: '#2b6cb0', ally: '#2f855a', neutral: '#a0aec0', hostile: '#dd6b20', war: '#e53e3e', gone: '#1a1a1a' };
+const RELN = { you: 'Yours / occupied', ally: 'Ally', neutral: 'Neutral', hostile: 'Hostile', war: 'At war', gone: 'Erased' };
 function W_() {
   if (!S.world) S.world = { rel: {}, army: 0, war: null };
   return S.world;
 }
 function relOf(n) {
+  if (S.world?.gone?.[n]) return 'gone';
   if (n === S.loc) return 'you';
   const w = W_(),
     o = w.rel[n];
@@ -33,6 +34,7 @@ const theirStrength = n => {
 };
 function dipButtons(n) {
   if (!S.pres || n === S.loc) return '';
+  if (S.world?.gone?.[n]) return '<div class="chip">Erased</div>';
   if (held().includes(n)) return `<div class="mt"><div class="chip">Yours</div>${btn('realm', n, '👑 Rule it')}</div>`;
   const r = relOf(n),
     w = W_();
@@ -140,7 +142,7 @@ function warMenu() {
     return render();
   }
   sheet(`<h2>⚔️ War: ${esc(g.n)}</h2>${meter(50 + g.prog / 2, 'Front line (win at the right edge)', g.prog > 20 ? 'good' : g.prog < -20 ? 'bad' : 'warn')}<div class="sm mut">Round ${g.round} · soldiers ${w.army * 10}K · casualties ${g.loss}K</div>
-  ${btn('battle', g.n, '🗺️ Command the battlefield', 'live, three lanes', 'pri')}${btn('warRound', 'atk', 'Attack', 'High risk, high reward')}${btn('warRound', 'def', 'Dig in', 'Fewer losses, slow')}${btn('warRound', 'peace', 'Seek a ceasefire', 'Ends the war now')}${btn('buySold', '', 'Recruit 10,000 soldiers', money(50000))}`);
+  ${btn('strike', g.n, '🎯 Strike room', 'missiles and bombs', 'pri')}${btn('warRound', 'atk', 'Attack', 'High risk, high reward')}${btn('warRound', 'def', 'Dig in', 'Fewer losses, slow')}${btn('warRound', 'peace', 'Seek a ceasefire', 'Ends the war now')}${btn('buySold', '', 'Recruit 10,000 soldiers', money(50000))}`);
 }
 ACT.warRound = k => {
   const w = W_(),

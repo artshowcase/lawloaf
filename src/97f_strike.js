@@ -87,11 +87,12 @@ function boom(kind, text, pop) {
   };
   frame();
   const later_ = (ms, fn) => setTimeout(() => e.isConnected && fn(), Math.max(0, ms));
-  later_(warn, () => sfx(kind === 'm' ? 'strike' : 'fall'));
-  if (anti) later_(hit, () => sfx('void'));
-  if (kind === 'm') [0, 500, 1000].forEach(ms => later_(hit + ms, () => sfx('thud')));
-  else later_(flashAt, () => sfx('nuke'));
-  if (warn) sfx('siren');
+  /* strikes only ever play recordings from assets/sfx, never a made-up sound */
+  later_(warn, () => recorded(kind === 'm' ? 'strike' : 'fall'));
+  if (anti) later_(hit, () => recorded('void'));
+  if (kind === 'm') [0, 500, 1000].forEach(ms => later_(hit + ms, () => recorded('thud')));
+  else later_(flashAt, () => recorded('nuke'));
+  if (warn) recorded('siren');
   if (pop) {
     const map = e.querySelector('.map'),
       [x, y] = mapXY(C(pop[0])),

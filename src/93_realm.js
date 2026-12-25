@@ -1,5 +1,6 @@
 /* ===== conquered countries: your rules, their tribute; black market arms; your own soldiers ===== */
 const realms = () => (S.realm = S.realm || {});
+const isHomeland = n => n === S.loc || n === S.country;
 const held = () => (S.occ || []).filter((n, i, l) => l.indexOf(n) === i && relOf(n) === 'you');
 const realm = n => (realms()[n] = realms()[n] || { un: 30, rules: [], laws: [], last: {} });
 /* id, label, kind (on = standing rule, once = one-off a year), monthly income factor, unrest, effects, what happens */
@@ -118,7 +119,7 @@ MONTH_HOOKS.push(() => {
     }
     S.cash += Math.round(pay * 0.2);
     r.un = clamp(r.un + (r.un < 25 ? 0.5 : -0.3));
-    if (r.un >= 90 && chance(0.15)) {
+    if (r.un >= 90 && !isHomeland(n) && !(S.pres?.app >= 60) && chance(0.15)) {
       setRel(n, 'hostile');
       S.occ = S.occ.filter(x => x !== n);
       delete realms()[n];

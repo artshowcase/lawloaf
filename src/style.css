@@ -171,7 +171,8 @@ h3.grp{margin:14px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:
 #stTarget{width:100%;min-height:44px;font:inherit;border:1px solid var(--line);border-radius:10px;background:var(--card);color:inherit;padding:0 8px}
 .boom{position:fixed;inset:0;z-index:60;overflow:hidden;background:#140800;color:#fff;text-align:center;animation:boomfade var(--life) linear forwards}
 .boom .map{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;border:0;border-radius:0;pointer-events:none;background:#06121f;--bg:#06121f;--ink:#fff;--card:#1f3550;--line:#2c4560}
-.boom .map *{pointer-events:none}.boom .map .cty.on{fill:#ef4444}.boom .map .mk,.boom .map .isle{display:none}
+.boom .map *{pointer-events:none}.boom .map .cty.on{fill:#ef4444}.boom .map .mk,.boom .map .isle,.boom .map .nm:not(.on){display:none}
+.boom canvas,.boom .drop{will-change:transform}
 .bwarn{position:absolute;inset:0;animation:warnoff .1s linear var(--warn) forwards}
 .bwarn i{position:absolute;inset:0;background:radial-gradient(circle,transparent 25%,rgba(220,38,38,.75));box-shadow:inset 0 0 0 6px #ef4444;opacity:0;animation:warnblink 1.1s ease-in-out infinite}
 .bwarn p{position:absolute;left:0;right:0;top:calc(24px + env(safe-area-inset-top));animation:none}
@@ -190,7 +191,7 @@ h3.grp{margin:14px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:
 .boom .mush{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .boom .word{position:absolute;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));padding:0 16px;opacity:0;animation:boomin .4s ease-out calc(var(--burst) + .4s) forwards}
 .boom p{font-size:23px;font-weight:800;margin:0 0 10px;text-transform:uppercase;letter-spacing:1px}
-.toll{border:2px solid #ef4444;border-radius:14px;background:rgba(60,0,0,.85);padding:10px;animation:tollpulse .5s ease-in-out infinite alternate}
+.toll{border:2px solid #ef4444;border-radius:14px;background:rgba(60,0,0,.85);padding:10px;box-shadow:0 0 18px 2px rgba(239,68,68,.6)}
 .toll small{display:block;opacity:.85}.toll b{display:block;font-size:34px;font-variant-numeric:tabular-nums}.toll em{display:block;font-style:normal;font-weight:700;font-size:18px;color:#fca5a5}
 .boom .skip{display:block;margin-top:8px;opacity:.6}
 .boom.n .word,.boom.a .word{animation-delay:calc(var(--burst) + 1s)}
@@ -204,7 +205,6 @@ h3.grp{margin:14px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:
 @keyframes warnoff{to{opacity:0;visibility:hidden}}
 @keyframes reticle{50%{transform:scale(.65)}}
 @keyframes boomin{to{opacity:1}}
-@keyframes tollpulse{to{box-shadow:0 0 22px 4px rgba(239,68,68,.8)}}
 @keyframes boomshake{10%,50%{transform:translate(12px,-10px)}20%,60%{transform:translate(-12px,9px)}30%,70%{transform:translate(9px,7px)}40%,80%{transform:translate(-7px,-5px)}90%{transform:translate(3px,2px)}}
 @media (prefers-reduced-motion:reduce){.boom,.boom *,.boom.n,.boom.a{animation:none!important}.boom .drop,.boom .word{opacity:1}}
 

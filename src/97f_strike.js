@@ -73,10 +73,16 @@ function boom(kind, text, pop) {
   const cv = e.querySelector('.mush'),
     draw = nuke ? mushroom(cv, ground) : strikeFx(cv, kind, ground),
     born = Date.now();
-  const frame = () => {
+  let drawn = 0;
+  const frame = now => {
     /* reduced motion gets one still picture of the grown cloud */
     /* the cloud counts from when the white clears, the others from the moment of impact */
-    draw(still ? (nuke ? 4 : anti ? 7 : 1.3) : ((Date.now() - born - (nuke ? burst : hit)) / 1000) * pace);
+    const t = still ? (nuke ? 4 : anti ? 7 : 1.3) : ((Date.now() - born - (nuke ? burst : hit)) / 1000) * pace;
+    /* a grown cloud barely moves, so half the frames are enough */
+    if (!(nuke && t > 3 && now - drawn < 30)) {
+      drawn = now || 0;
+      draw(t);
+    }
     if (!still && e.isConnected) requestAnimationFrame(frame);
   };
   frame();
@@ -244,7 +250,6 @@ ACT.threaten = () => {
   save();
   render();
   strikeSheet('<p class="good">Every capital pays. $20B arrives and the sanctions vanish.</p>');
-  boom('a', 'The world kneels');
 };
 askFirst(
   'fire',

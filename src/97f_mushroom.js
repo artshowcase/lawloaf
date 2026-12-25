@@ -1,6 +1,6 @@
 /* the mushroom cloud: soft smoke puffs on a canvas, rolling like a vortex ring. draw(t) is seconds since impact */
 function mushroom(cv, groundAt) {
-  const dpr = 0.75 /* smoke is soft, so fewer pixels cost nothing visible and keep phones smooth */,
+  const dpr = 0.5 /* smoke is soft, so fewer pixels cost nothing visible and keep phones smooth */,
     W = (cv.width = innerWidth * dpr),
     H = (cv.height = innerHeight * dpr),
     g = cv.getContext('2d'),
@@ -40,10 +40,10 @@ function mushroom(cv, groundAt) {
     return (sprites[key] = e);
   };
   const many = (n, f) => Array.from({ length: n }, f),
-    cap = many(330, () => ({ a: R() * 6.283, o: R() * 6.283, q: Math.sqrt(R()), s: 0.7 + R() * 0.7, n: R() })),
-    stem = many(200, () => ({ a: R() * 6.283, k: R(), q: Math.sqrt(R()), s: 0.7 + R() * 0.6, n: R() })),
-    base = many(170, () => ({ a: R() * 6.283, q: 0.2 + 0.8 * Math.sqrt(R()), y: R(), s: 0.6 + R() * 0.8, n: R() })),
-    skirt = many(70, () => ({ a: R() * 6.283, o: R() * 6.283, s: 0.7 + R() * 0.6 })),
+    cap = many(240, () => ({ a: R() * 6.283, o: R() * 6.283, q: Math.sqrt(R()), s: 0.7 + R() * 0.7, n: R() })),
+    stem = many(130, () => ({ a: R() * 6.283, k: R(), q: Math.sqrt(R()), s: 0.7 + R() * 0.6, n: R() })),
+    base = many(110, () => ({ a: R() * 6.283, q: 0.2 + 0.8 * Math.sqrt(R()), y: R(), s: 0.6 + R() * 0.8, n: R() })),
+    skirt = many(40, () => ({ a: R() * 6.283, o: R() * 6.283, s: 0.7 + R() * 0.6 })),
     sparks = many(70, () => ({ a: R() * 6.283, v: 90 + R() * 260, up: 60 + R() * 300, s: 1 + R() * 2.5 }));
   const glow = (x, y, r, color, alpha) => {
     if (alpha <= 0 || r <= 0) return;
@@ -54,6 +54,8 @@ function mushroom(cv, groundAt) {
     g.fillStyle = f;
     g.fillRect(x - r, y - r, r * 2, r * 2);
   };
+  /* paint every puff colour ahead of time, so nothing stalls when the bomb lands */
+  for (let s = 0; s < STEPS; s++) for (let l = 0; l < 3; l++) sprite(s, l);
   return t => {
     g.clearRect(0, 0, W, H);
     if (t < 0) return;
@@ -75,7 +77,7 @@ function mushroom(cv, groundAt) {
         Math.cos(a) * ring,
         top + r * sn * 0.85,
         Math.sin(a) * ring,
-        tube * 0.46 * p.s,
+        tube * 0.53 * p.s,
         1.1 - t / 5.6 + (1 - p.q) * 0.34 - sn * 0.14 + (p.n - 0.5) * 0.22,
         sn > 0.35 ? 2 : sn < -0.4 ? 0 : 1,
         0.96,
@@ -90,7 +92,7 @@ function mushroom(cv, groundAt) {
         Math.cos(a) * wide * p.q,
         k * top * 0.95,
         Math.sin(a) * wide * p.q,
-        22 * p.s * grown,
+        26 * p.s * grown,
         1 - t / 5 + (1 - p.q) * 0.3 + (p.n - 0.6) * 0.2,
         Math.cos(a) < -0.3 ? 0 : 1,
         Math.min(1, t * 3) * (k < 0.06 ? k / 0.06 : 0.95),
@@ -103,7 +105,7 @@ function mushroom(cv, groundAt) {
         Math.cos(p.a) * d,
         4 + p.y * p.y * 36 * grown * (1.1 - p.q),
         Math.sin(p.a) * d,
-        (11 + 17 * grown) * p.s,
+        (13 + 20 * grown) * p.s,
         0.8 - t / 2.4 - p.q * 0.25 + p.n * 0.15,
         p.y > 0.6 ? 2 : 1,
         0.85,

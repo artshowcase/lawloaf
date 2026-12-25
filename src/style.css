@@ -189,3 +189,8 @@ h3.grp{margin:14px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:
 .cellbox #sperm::after{content:'';position:absolute;left:5px;top:18px;width:4px;height:26px;border-radius:2px;background:linear-gradient(#fff,transparent);transform-origin:top;animation:tail .25s linear infinite alternate}
 @keyframes tail{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
 @media (prefers-reduced-motion:reduce){.cellbox #sperm::after{animation:none}}
+
+.meterbox{position:relative;height:34px;margin:8px 0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);overflow:hidden}
+.meterbox .zone3{position:absolute;top:0;bottom:0;left:34%;width:32%;background:#9ae6b4}
+.meterbox .zone3::after{content:'';position:absolute;top:0;bottom:0;left:25%;width:50%;background:#38a169}
+#spMark{position:absolute;top:0;bottom:0;width:5px;margin-left:-2px;background:#c53030}

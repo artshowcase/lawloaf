@@ -86,8 +86,9 @@ const money = n => {
   );
 };
 const flag = iso => (iso ? String.fromCodePoint(...[...iso].map(x => 127397 + x.charCodeAt(0))) : '🌐');
-const age = () => Math.floor(S.t / 12),
-  year = () => S.y0 + age();
+/* S.younger is the developer's age-down: it moves your age, not the calendar */
+const age = () => Math.floor(S.t / 12) - (S.younger || 0),
+  year = () => S.y0 + Math.floor(S.t / 12);
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const dateStr = () => MON[S.t % 12] + ' ' + (S.y0 + Math.floor(S.t / 12));
 /* --- state --- */
@@ -408,7 +409,7 @@ function render() {
     VIEW.menu(app);
     return;
   }
-  const c = C(S.country);
+  const c = C(S.loc);
   app.innerHTML = `<div class="top">${avatarHTML(S, 44)}<div class="who"><b>${esc(S.name)}</b><small>${S.at ? flag(C(S.at).iso) + ' In ' + esc(S.at) + ' · from ' + esc(S.loc) : flag(c.iso) + ' ' + esc(S.loc)} · Age ${age()} · ${dateStr()}</small></div><div class="c"><b>${money(S.cash)}</b><small>${S.debt > 0 ? '<span class="bad">Debt ' + money(S.debt) + '</span> · ' : ''}${S.ap} AP</small></div></div>
   <div class="body${app._tab === TAB ? '' : TABS.findIndex(t => t[0] === TAB) < TABS.findIndex(t => t[0] === app._tab) ? ' in-l' : ' in-r'}" id="body"></div>
   <nav class="tabs">${TABS.map(t => `<button class="${TAB === t[0] ? 'on' : ''}" data-a="tab" data-p="${t[0]}"><span class="ic ic${TABS.indexOf(t)}" aria-hidden="true"></span>${t[2]}</button>`).join('')}</nav>`;

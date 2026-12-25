@@ -162,7 +162,25 @@ ACT.travel = n => {
     const wanted = (S.flags.kills || blocs().threat > 50) && WESTERN.includes(n);
     if (wanted) queueScene(tripScene(ARREST));
     else if (chance(relOf(n) === 'hostile' || relOf(n) === 'war' ? 0.85 : 0.45)) queueScene(tripScene(pick(TRIPS)));
-  }
+  } else
+    queueScene({
+      icon: '✈️',
+      title: 'You landed in ' + n,
+      body: `<p>Are you visiting, or staying? You live in ${esc(S.loc)} right now.</p>`,
+      choices: [
+        { t: 'Just visiting', do: () => 'You keep your return ticket.' },
+        {
+          t: 'Live here from now on',
+          do: () => {
+            S.loc = n;
+            delete S.at;
+            logAdd('You moved to ' + n + '.');
+            render();
+            return 'You live in ' + n + ' now.';
+          },
+        },
+      ],
+    });
   queueScene(interview(n));
   save();
   render();

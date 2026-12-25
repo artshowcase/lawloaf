@@ -32,19 +32,62 @@ const erased = () => (W_().gone = W_().gone || {});
 const hurtOf = () => (W_().hurt = W_().hurt || {});
 const canStrike = () => age() >= 18 && !inside() && !S.ended && (!!S.pres || canArm());
 
-/* a shockwave over the whole screen; skipped motion for people who ask for less */
-function boom(kind, text) {
+/* everything gives way to the map: zoom on the target, slow red warning, the bomb, then the count */
+/* pop is [name, people before, people after] */
+function boom(kind, text, pop) {
   document.querySelector('.boom')?.remove();
-  const e = document.createElement('div');
-  e.className = 'boom ' + kind;
+  const still = reduced(),
+    fall = 700,
+    warn = still || !pop ? 0 : kind === 'm' ? 2400 : 3600,
+    hit = still ? 0 : warn + fall,
+    life = hit + (kind === 'm' ? 3200 : 5600),
+    e = document.createElement('div'),
+    fmt = v => Math.round(v).toLocaleString('en-US');
+  e.className = 'boom ' + kind + (pop ? ' onmap' : '');
+  e.style.setProperty('--warn', warn + 'ms');
+  e.style.setProperty('--hit', hit + 'ms');
+  e.style.setProperty('--life', life + 'ms');
   e.setAttribute('role', 'alert');
-  e.innerHTML = `<i></i><div class="quake"><b>${kind === 'm' ? '🚀' : kind === 'a' ? '🌌' : '☢️'}</b><p>${esc(text)}</p></div>`;
-  e.onclick = () => e.remove();
+  e.innerHTML = `${pop ? mapSVG(pop[0]).replace(' id="mapsvg"', '') : ''}${warn ? `<div class="warn"><i></i><p>⚠ ${kind === 'm' ? 'Missile' : 'Launch'} detected<br>Target: ${esc(pop[0])}</p></div>` : ''}<span class="drop" aria-hidden="true">${kind === 'm' ? '🚀' : kind === 'a' ? '🌌' : '💣'}</span><i class="ring"></i><i class="ring two"></i><div class="mush" aria-hidden="true"><i class="stem"></i><i class="cap"></i><i class="foot"></i></div><div class="word"><p>${esc(text)}</p>${
+    pop
+      ? `<div class="toll"><small>👥 Population of ${esc(pop[0])}</small><b>${fmt(pop[1])}</b><em>−${fmt(pop[1] - pop[2])}</em></div>`
+      : ''
+  }<small class="skip">tap to close</small></div>`;
+  e.onclick = ev => {
+    ev.stopPropagation();
+    e.remove();
+  };
   document.body.appendChild(e);
-  setTimeout(() => e.remove(), kind === 'm' ? 1600 : 3600);
+  const later_ = (ms, fn) => setTimeout(() => e.isConnected && fn(), Math.max(0, ms));
+  /* each sound opens with its own whistle, so it starts that much before the hit */
+  later_(hit - (kind === 'm' ? 500 : 900), () => sfx(kind === 'm' ? 'strike' : 'nuke'));
+  if (warn) sfx('siren');
+  if (pop) {
+    const map = e.querySelector('.map'),
+      [x, y] = mapXY(C(pop[0])),
+      start = Date.now(),
+      aim = () => {
+        const p = still ? 1 : clamp((Date.now() - start) / 1400, 0, 1),
+          w = 1000 - 860 * (1 - (1 - p) ** 3),
+          h = (w * innerHeight) / innerWidth;
+        map.setAttribute('viewBox', `${x - w / 2} ${y - h / 2} ${w} ${h}`);
+        map.style.setProperty('--u', w / 500);
+        if (p < 1 && e.isConnected) requestAnimationFrame(aim);
+      };
+    aim();
+    const out = e.querySelector('.toll b'),
+      from = Date.now() + hit + (still ? -5000 : 300);
+    const tick = setInterval(() => {
+      const p = clamp((Date.now() - from) / 2600, 0, 1);
+      out.textContent = fmt(pop[1] - (pop[1] - pop[2]) * (1 - (1 - p) ** 3));
+      if (p >= 1 || !e.isConnected) clearInterval(tick);
+    }, 40);
+  }
+  setTimeout(() => e.remove(), life);
 }
 
-let STRIKE = '';
+let STRIKE = '',
+  LASTHIT = null;
 const picker = () =>
   `<label class="lab" for="stTarget"><span>Target country</span></label><select id="stTarget"><option value="">Pick a country</option>${WORLD.filter(
     c => c.n !== S.loc && !erased()[c.n],
@@ -62,7 +105,7 @@ function strikeSheet(note) {
         .join('')}</details>`;
   let h = `<h2>🎯 Strike room</h2>${note || ''}${picker()}`;
   if (n) {
-    h += `<p>👥 ${popTag(n)}</p>${meter(down, 'Damage', down > 60 ? 'bad' : 'warn')}`;
+    h += `<div class="popbox${LASTHIT?.n === n ? ' hit' : ''}"><small>👥 Population of ${esc(n)}</small>${popTag(n)}${LASTHIT?.n === n ? `<em>▼ ${LASTHIT.lost.toLocaleString('en-US')} just now</em>` : ''}</div>${meter(down, 'Damage', down > 60 ? 'bad' : 'warn')}`;
     if (held().includes(n)) h += '<p class="sm mut">This land is already yours.</p>';
     else {
       h += `<h3>1. Send missiles</h3>${
@@ -145,8 +188,14 @@ ACT.fire = id => {
   if (W_().war?.n === n && (kind === 'a' || hurtOf()[n] >= 100)) W_().war = null;
   save();
   render();
+  LASTHIT = { n, lost };
   strikeSheet(note);
-  boom(kind, kind === 'a' ? n + ' is gone' : kind === 'n' ? 'Detonation over ' + n : 'Missile strike on ' + n);
+  const after = popNow(n);
+  boom(kind, kind === 'a' ? n + ' is gone' : kind === 'n' ? 'Detonation over ' + n : 'Missile strike on ' + n, [
+    n,
+    after + lost,
+    after,
+  ]);
 };
 ACT.threaten = () => {
   if (!ordHas('anti') || !canStrike()) return;

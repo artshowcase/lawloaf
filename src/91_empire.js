@@ -390,6 +390,7 @@ ACT.nukeDrop = () => {
   save();
   render();
   armSheet(`<p class="bad">Silence, then every screen on earth. ${dead.toLocaleString()} people. Your name is on all of it.</p>`);
+  boom('n', 'Detonation over ' + place, [place, popNow(place) + dead, popNow(place)]);
 };
 askFirst('nukeDrop', () => 'Really drop it? This cannot be undone.');
 askFirst('nukeBuy', () => 'Spend ' + money(NUKE) + ' on a warhead?');

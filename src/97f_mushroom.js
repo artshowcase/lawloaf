@@ -1,18 +1,15 @@
 /* the mushroom cloud: soft smoke puffs on a canvas, rolling like a vortex ring. draw(t) is seconds since impact */
-function mushroom(cv, kind, groundAt) {
+function mushroom(cv, groundAt) {
   const dpr = 0.75 /* smoke is soft, so fewer pixels cost nothing visible and keep phones smooth */,
     W = (cv.width = innerWidth * dpr),
     H = (cv.height = innerHeight * dpr),
     g = cv.getContext('2d'),
-    u = (Math.min(W, H * 0.55) / 360) * (kind === 'm' ? 0.55 : 1),
+    u = Math.min(W, H * 0.55) / 360,
     gx = W / 2,
     gy = H * groundAt,
     R = Math.random,
     out = v => 1 - Math.exp(-Math.max(0, v)),
-    ramp =
-      kind === 'a'
-        ? ['#1d1530', '#35205c', '#57299e', '#8b45e0', '#b98aff', '#e3ceff', '#ffffff']
-        : ['#2b2422', '#4d2c20', '#8c3214', '#dc5316', '#ff9a2b', '#ffd873', '#fffbea'],
+    ramp = ['#2b2422', '#4d2c20', '#8c3214', '#dc5316', '#ff9a2b', '#ffd873', '#fffbea'],
     rgb = ramp.map(c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16))),
     STEPS = 24,
     sprites = [];
@@ -65,7 +62,7 @@ function mushroom(cv, kind, groundAt) {
       big = 92 * out(t / 1.7),
       tube = 46 * out(t / 0.25) + 16 * rise,
       roll = 3.4 * out(t / 2.6) + 0.22 * t,
-      fire = kind === 'a' ? '#b07cff' : '#ff8a2a',
+      fire = '#ff8a2a',
       puffs = [],
       put = (x, y, z, r, heat, light, alpha) => puffs.push([x, y, z, r, clamp(heat, 0, 1), light, alpha]);
     for (const p of cap) {
@@ -142,7 +139,7 @@ function mushroom(cv, kind, groundAt) {
     /* fire still burning inside the cap and lighting it from below */
     glow(gx, gy - (top - 22) * u, (big + 40) * u, fire, 0.55 - t / 11);
     if (t < 0.7) glow(gx, gy - top * u, 230 * u * out(t / 0.15), '#fff', 1 - t / 0.7);
-    g.fillStyle = kind === 'a' ? '#e3ceff' : '#ffd873';
+    g.fillStyle = '#ffd873';
     if (t < 2.6)
       for (const p of sparks) {
         const d = p.v * t * 0.7,

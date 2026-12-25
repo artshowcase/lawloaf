@@ -100,4 +100,28 @@ ACT.cheatChess = cheat(() => {
 ACT.cheatRich = cheat(() => {
   S.cash += 1e12;
 });
+ACT.admYounger = v => {
+  S.cheat = true;
+  S.younger = (S.younger || 0) + Math.min(+v, age());
+  /* a child cannot keep an adult love life */
+  if (age() < 18) {
+    for (const p of Object.values(S.ppl))
+      if (p.official || p.id === S.spouse || p.rel === 'dating') {
+        p.official = 0;
+        p.rel = '';
+        if (p.id === S.spouse) {
+          p.cat = 'contact';
+          p.role = 'Acquaintance';
+        }
+      }
+    S.spouse = 0;
+    X().pregs = [];
+    delete X().preg;
+    delete X().deck;
+  }
+  save();
+  closeSheet();
+  render();
+  toast('You are ' + age() + ' again');
+};
 /*ENDDEV*/

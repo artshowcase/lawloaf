@@ -37,16 +37,23 @@ const canStrike = () => age() >= 18 && !inside() && !S.ended && (!!S.pres || can
 function boom(kind, text, pop) {
   document.querySelector('.boom')?.remove();
   const still = reduced(),
-    fall = 700,
+    big = kind !== 'm',
+    fall = big ? 2800 : 1800,
+    white = big ? 2000 : 700,
+    pace = 0.55 /* the cloud grows at about half speed */,
     warn = still || !pop ? 0 : kind === 'm' ? 2400 : 3600,
     hit = still ? 0 : warn + fall,
-    life = hit + (kind === 'm' ? 3600 : 7500),
+    burst = still ? 0 : hit + white /* the cloud starts as the white clears */,
+    life = burst + (big ? 12500 : 7000),
     ground = 0.66,
     e = document.createElement('div'),
     fmt = v => Math.round(v).toLocaleString('en-US');
   e.className = 'boom ' + kind + (pop ? ' onmap' : '');
   e.style.setProperty('--warn', warn + 'ms');
+  e.style.setProperty('--fall', fall + 'ms');
   e.style.setProperty('--hit', hit + 'ms');
+  e.style.setProperty('--burst', burst + 'ms');
+  e.style.setProperty('--flash', white + 1400 + 'ms');
   e.style.setProperty('--life', life + 'ms');
   e.setAttribute('role', 'alert');
   e.innerHTML = `${pop ? mapSVG(pop[0]).replace(' id="mapsvg"', '') : ''}${warn ? `<div class="warn"><i></i><p>⚠ ${kind === 'm' ? 'Missile' : 'Launch'} detected<br>Target: ${esc(pop[0])}</p></div>` : ''}<span class="drop" aria-hidden="true">${kind === 'm' ? '🚀' : kind === 'a' ? '🌌' : '💣'}</span><i class="ring"></i><i class="ring two"></i><canvas class="mush" aria-hidden="true"></canvas><div class="word"><p>${esc(text)}</p>${
@@ -63,13 +70,13 @@ function boom(kind, text, pop) {
     born = Date.now();
   const frame = () => {
     /* reduced motion gets one still picture of the grown cloud */
-    draw(still ? 4 : (Date.now() - born - hit) / 1000);
+    draw(still ? 4 : ((Date.now() - born - burst) / 1000) * pace);
     if (!still && e.isConnected) requestAnimationFrame(frame);
   };
   frame();
   const later_ = (ms, fn) => setTimeout(() => e.isConnected && fn(), Math.max(0, ms));
-  /* each sound opens with its own whistle, so it starts that much before the hit */
-  later_(hit - (kind === 'm' ? 500 : 900), () => sfx(kind === 'm' ? 'strike' : 'nuke'));
+  later_(warn, () => sfx(big ? 'fall' : 'strike'));
+  later_(hit, () => sfx(big ? 'nuke' : 'thud'));
   if (warn) sfx('siren');
   if (pop) {
     const map = e.querySelector('.map'),
@@ -85,9 +92,9 @@ function boom(kind, text, pop) {
       };
     aim();
     const out = e.querySelector('.toll b'),
-      from = Date.now() + hit + (still ? -5000 : 300);
+      from = Date.now() + burst + (still ? -9000 : 500);
     const tick = setInterval(() => {
-      const p = clamp((Date.now() - from) / 2600, 0, 1);
+      const p = clamp((Date.now() - from) / 5000, 0, 1);
       out.textContent = fmt(pop[1] - (pop[1] - pop[2]) * (1 - (1 - p) ** 3));
       if (p >= 1 || !e.isConnected) clearInterval(tick);
     }, 40);

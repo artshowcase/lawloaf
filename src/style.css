@@ -178,25 +178,25 @@ h3.grp{margin:14px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:
 .warn::after{content:'';position:absolute;left:50%;top:66%;width:90px;height:90px;margin:-45px;border:3px solid #ff5a5a;border-radius:50%;animation:reticle 1.1s ease-in-out infinite}
 .boom.a{background:#0e001e}
 
-.boom::after{content:'';position:absolute;inset:0;background:#fff;pointer-events:none;opacity:0;animation:boomflash 1.1s ease-out var(--hit)}
-.boom .drop{position:absolute;left:50%;top:-80px;margin-left:-32px;font-size:56px;width:64px;opacity:0;animation:boomdrop .7s cubic-bezier(.6,0,1,.6) var(--warn) forwards}
+.boom::after{content:'';position:absolute;inset:0;background:#fff;pointer-events:none;opacity:0;animation:boomflash var(--flash) ease-in-out var(--hit);z-index:2}
+.boom .drop{position:absolute;left:50%;top:-80px;margin-left:-32px;font-size:56px;width:64px;opacity:0;animation:boomdrop var(--fall) cubic-bezier(.45,0,.9,.75) var(--warn) forwards}
 .boom.m .drop{transform-origin:center}
-.boom .ring{position:absolute;left:50%;top:66%;width:30px;height:30px;margin:-15px;border-radius:50%;opacity:0;box-shadow:0 0 0 3px #ffd08a,0 0 30px 14px #ff5a1f;animation:boomring 1.8s ease-out var(--hit)}
-.boom .ring.two{animation-delay:calc(var(--hit) + .45s);animation-duration:2.6s}
+.boom .ring{position:absolute;left:50%;top:66%;width:30px;height:30px;margin:-15px;border-radius:50%;opacity:0;box-shadow:0 0 0 3px #ffd08a,0 0 30px 14px #ff5a1f;animation:boomring 3s ease-out var(--burst)}
+.boom .ring.two{animation-delay:calc(var(--burst) + .8s);animation-duration:4s}
 .boom.a .ring{box-shadow:0 0 0 3px #e3ceff,0 0 30px 14px #6d28d9}
 .boom .word{background:linear-gradient(transparent,rgba(0,0,0,.6))}
 .boom .mush{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.boom .word{position:absolute;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));padding:0 16px;opacity:0;animation:boomin .4s ease-out calc(var(--hit) + .2s) forwards}
+.boom .word{position:absolute;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));padding:0 16px;opacity:0;animation:boomin .4s ease-out calc(var(--burst) + .4s) forwards}
 .boom p{font-size:23px;font-weight:800;margin:0 0 10px;text-transform:uppercase;letter-spacing:1px}
 .toll{border:2px solid #ef4444;border-radius:14px;background:rgba(60,0,0,.85);padding:10px;animation:tollpulse .5s ease-in-out infinite alternate}
 .toll small{display:block;opacity:.85}.toll b{display:block;font-size:34px;font-variant-numeric:tabular-nums}.toll em{display:block;font-style:normal;font-weight:700;font-size:18px;color:#fca5a5}
 .boom .skip{display:block;margin-top:8px;opacity:.6}
-.boom.n .word,.boom.a .word{animation-delay:calc(var(--hit) + .5s)}
-.boom.n,.boom.a{animation:boomfade var(--life) linear forwards,boomshake 1.6s linear var(--hit)}
+.boom.n .word,.boom.a .word{animation-delay:calc(var(--burst) + 1s)}
+.boom.n,.boom.a{animation:boomfade var(--life) linear forwards,boomshake 2.4s linear var(--burst)}
 .popbox{border:2px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;text-align:center}.popbox small{display:block;color:var(--mut)}.popbox .popv{font-size:28px;font-variant-numeric:tabular-nums}
 .popbox.hit{border-color:#c53030;background:rgba(197,48,48,.12)}.popbox.hit .popv{color:#c53030}.popbox em{display:block;font-style:normal;font-weight:700;color:#c53030}
 @keyframes boomfade{0%,90%{opacity:1}100%{opacity:0;visibility:hidden}}
-@keyframes boomflash{0%{opacity:1}30%{opacity:1}100%{opacity:0}}
+@keyframes boomflash{0%{opacity:0}4%{opacity:1}60%{opacity:1}100%{opacity:0}}
 @keyframes boomdrop{0%,95%{opacity:1}100%{opacity:0;transform:translateY(calc(66vh + 50px))}}
 @keyframes warnblink{50%{opacity:1}}
 @keyframes warnoff{to{opacity:0;visibility:hidden}}

@@ -78,18 +78,20 @@ const SOUNDS = {
   siren: t => {
     for (let i = 0; i < 3; i++) note(t + i * 1.1, 520, 0.9, 0.5, 'square', 780);
   },
-  strike: t => {
-    paper(t, 0.5, 4000, 500, 1.2, 1.5);
-    note(t + 0.5, 110, 0.7, 1.4, 'sine', 35);
-    paper(t + 0.5, 0.8, 900, 80, 2, 0.6);
+  /* the whistle of something coming down, as long as the drop on screen */
+  fall: t => note(t, 1500, 2.8, 0.45, 'sine', 250),
+  strike: t => paper(t, 1.8, 4000, 500, 1.2, 1.5),
+  thud: t => {
+    note(t, 110, 0.9, 1.4, 'sine', 35);
+    paper(t, 0.8, 900, 80, 2, 0.6);
   },
   nuke: t => {
-    note(t, 1400, 0.9, 0.3, 'sawtooth', 300);
-    note(t + 0.9, 90, 3, 2, 'sine', 22);
-    note(t + 0.9, 55, 3.5, 1.4, 'triangle', 25);
-    paper(t + 0.9, 0.5, 6000, 500, 2.5, 0.4);
-    paper(t + 1.1, 1, 500, 60, 3, 0.5);
-    paper(t + 1.9, 1, 220, 50, 2.5, 0.5);
+    paper(t, 0.5, 6000, 500, 2.5, 0.4);
+    note(t + 1.9, 90, 4, 2, 'sine', 22);
+    note(t + 1.9, 55, 5, 1.4, 'triangle', 25);
+    paper(t + 2, 1, 500, 60, 3, 0.5);
+    paper(t + 2.8, 1, 300, 50, 2.5, 0.5);
+    paper(t + 3.7, 1, 220, 50, 2.5, 0.5);
   },
   pencil: t => [0, 0.07, 0.15].forEach(d => paper(t + d, 0.055, 5200, 3400, 0.8, 3)),
 };

@@ -409,7 +409,7 @@ function render() {
     return;
   }
   const c = C(S.country);
-  app.innerHTML = `<div class="top">${avatarHTML(S, 44)}<div class="who"><b>${esc(S.name)}</b><small>${flag(c.iso)} ${esc(S.loc)} · Age ${age()} · ${dateStr()}</small></div><div class="c"><b>${money(S.cash)}</b><small>${S.debt > 0 ? '<span class="bad">Debt ' + money(S.debt) + '</span> · ' : ''}${S.ap} AP</small></div></div>
+  app.innerHTML = `<div class="top">${avatarHTML(S, 44)}<div class="who"><b>${esc(S.name)}</b><small>${S.at ? flag(C(S.at).iso) + ' In ' + esc(S.at) + ' · from ' + esc(S.loc) : flag(c.iso) + ' ' + esc(S.loc)} · Age ${age()} · ${dateStr()}</small></div><div class="c"><b>${money(S.cash)}</b><small>${S.debt > 0 ? '<span class="bad">Debt ' + money(S.debt) + '</span> · ' : ''}${S.ap} AP</small></div></div>
   <div class="body${app._tab === TAB ? '' : TABS.findIndex(t => t[0] === TAB) < TABS.findIndex(t => t[0] === app._tab) ? ' in-l' : ' in-r'}" id="body"></div>
   <nav class="tabs">${TABS.map(t => `<button class="${TAB === t[0] ? 'on' : ''}" data-a="tab" data-p="${t[0]}"><span class="ic ic${TABS.indexOf(t)}" aria-hidden="true"></span>${t[2]}</button>`).join('')}</nav>`;
   app._tab = TAB;

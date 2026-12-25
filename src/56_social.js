@@ -41,8 +41,9 @@ const feed = () => {
   return (x.feed = x.feed || []);
 };
 function rename(n) {
-  const nm = makeName(C(n.cn).nm, n.g);
-  if (nm.first === S.name.split(' ')[0]) return rename(n);
+  let nm = makeName(C(n.cn).nm, n.g);
+  /* bounded: never loop forever looking for a name that is not yours */
+  for (let i = 0; i < 25 && nm.first === S.name.split(' ')[0]; i++) nm = makeName(C(n.cn).nm, n.g);
   n.first = nm.first;
   n.name = nm.full;
 }

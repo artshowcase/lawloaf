@@ -75,31 +75,14 @@ const SOUNDS = {
     paper(t, 0.05, 1500, 400, 1.5);
   },
   chime: t => [659, 784, 1047].forEach((f, i) => note(t + i * 0.08, f, 0.4, 0.4, 'triangle')),
-  siren: t => {
-    for (let i = 0; i < 3; i++) note(t + i * 1.1, 520, 0.9, 0.5, 'square', 780);
-  },
-  /* the whistle of something coming down, as long as the drop on screen */
-  fall: t => note(t, 1500, 2.8, 0.45, 'sine', 250),
-  strike: t => [0, 0.5, 1].forEach(d => paper(t + d, 1.8, 4000, 500, 1.2, 1.1)),
-  void: t => {
-    note(t, 40, 2.4, 1.6, 'sawtooth', 700);
-    note(t, 62, 2.4, 1, 'sine', 1100);
-    paper(t, 2.4, 200, 5000, 1.5, 1);
-  },
-  thud: t => {
-    note(t, 110, 0.9, 1.4, 'sine', 35);
-    paper(t, 0.8, 900, 80, 2, 0.6);
-  },
-  nuke: t => {
-    paper(t, 0.5, 6000, 500, 2.5, 0.4);
-    note(t + 1.9, 90, 4, 2, 'sine', 22);
-    note(t + 1.9, 55, 5, 1.4, 'triangle', 25);
-    paper(t + 2, 1, 500, 60, 3, 0.5);
-    paper(t + 2.8, 1, 300, 50, 2.5, 0.5);
-    paper(t + 3.7, 1, 220, 50, 2.5, 0.5);
-  },
   pencil: t => [0, 0.07, 0.15].forEach(d => paper(t + d, 0.055, 5200, 3400, 0.8, 3)),
 };
+function recorded(k) {
+  if (SET.mute || !SFX_FILES[k]) return;
+  try {
+    playFile(k);
+  } catch (e) {}
+}
 function sfx(k) {
   if (SET.mute) return;
   try {
@@ -227,6 +210,7 @@ document.addEventListener(
 document.addEventListener('click', () => {
   const t = tapped;
   tapped = null;
+  if (document.querySelector('.boom')) return;
   if (!t || t.a === 'ageUp' || t.a === 'mapPick') return t && t.a === 'mapPick' && sfx('flip');
   const d = S && S.id === t.id ? purseNow() - t.$ : 0,
     no = /^(Need |No |Not |Too |The treasury needs)|refus|declin|cannot/i.test(lastToast);

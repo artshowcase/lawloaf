@@ -217,7 +217,8 @@ ACT.peaceTerms = n => {
 };
 CQ.resist = it => {
   const n = it.pl.n;
-  if (relOf(n) !== 'you' || n === S.loc) return;
+  /* your own people do not rise against you, and a popular president keeps the rest quiet */
+  if (relOf(n) !== 'you' || isHomeland(n) || S.pres?.app >= 60) return;
   return {
     icon: '🔥',
     title: 'Resistance in ' + n,

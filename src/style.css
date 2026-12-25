@@ -182,3 +182,10 @@ h3.grp{margin:14px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:
 @keyframes boomgrow{from{transform:scale(.1)}}
 @keyframes quake{25%{transform:translate(7px,-4px)}75%{transform:translate(-7px,4px)}}
 @media (prefers-reduced-motion:reduce){.boom,.boom b,.quake{animation:none}.boom i,.boom::after{display:none}}
+
+.cellbox{position:relative;height:240px;border:1px solid var(--line);border-radius:14px;background:#2a1430;overflow:hidden;cursor:pointer;margin-bottom:8px;touch-action:manipulation}
+.cellbox #egg{position:absolute;top:8%;width:52px;height:52px;margin-left:-26px;border-radius:50%;background:radial-gradient(circle at 38% 35%,#fff3d6,#f3a6b5 60%,#c2607a);box-shadow:0 0 14px #f3a6b5}
+.cellbox #sperm{position:absolute;left:50%;width:14px;height:20px;margin-left:-7px;border-radius:50%;background:#fff}
+.cellbox #sperm::after{content:'';position:absolute;left:5px;top:18px;width:4px;height:26px;border-radius:2px;background:linear-gradient(#fff,transparent);transform-origin:top;animation:tail .25s linear infinite alternate}
+@keyframes tail{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
+@media (prefers-reduced-motion:reduce){.cellbox #sperm::after{animation:none}}

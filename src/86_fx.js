@@ -80,7 +80,12 @@ const SOUNDS = {
   },
   /* the whistle of something coming down, as long as the drop on screen */
   fall: t => note(t, 1500, 2.8, 0.45, 'sine', 250),
-  strike: t => paper(t, 1.8, 4000, 500, 1.2, 1.5),
+  strike: t => [0, 0.5, 1].forEach(d => paper(t + d, 1.8, 4000, 500, 1.2, 1.1)),
+  void: t => {
+    note(t, 40, 2.4, 1.6, 'sawtooth', 700);
+    note(t, 62, 2.4, 1, 'sine', 1100);
+    paper(t, 2.4, 200, 5000, 1.5, 1);
+  },
   thud: t => {
     note(t, 110, 0.9, 1.4, 'sine', 35);
     paper(t, 0.8, 900, 80, 2, 0.6);

@@ -37,26 +37,30 @@ const canStrike = () => age() >= 18 && !inside() && !S.ended && (!!S.pres || can
 function boom(kind, text, pop) {
   document.querySelector('.boom')?.remove();
   const still = reduced(),
-    big = kind !== 'm',
-    fall = big ? 2800 : 1800,
-    white = big ? 2000 : 700,
-    pace = 0.55 /* the cloud grows at about half speed */,
-    warn = still || !pop ? 0 : kind === 'm' ? 2400 : 3600,
+    nuke = kind === 'n',
+    anti = kind === 'a',
+    fall = nuke ? 2800 : anti ? 3200 : 2600 /* the drop, or the missiles' flight */,
+    implode = anti ? 2400 : 0,
+    white = nuke || anti ? 2000 : 0,
+    ground = kind === 'n' ? 0.66 : 0.5 /* the cloud needs headroom, the others sit clear of the counter */,
+    pace = nuke ? 0.55 /* the cloud grows at about half speed */ : 1,
+    warn = still || !pop ? 0 : nuke || anti ? 3600 : 2400,
     hit = still ? 0 : warn + fall,
-    burst = still ? 0 : hit + white /* the cloud starts as the white clears */,
-    life = burst + (big ? 12500 : 7000),
-    ground = 0.66,
+    flashAt = hit + (still ? 0 : implode),
+    burst = still ? 0 : flashAt + white,
+    life = burst + (nuke ? 12500 : anti ? 9500 : 6000),
     e = document.createElement('div'),
     fmt = v => Math.round(v).toLocaleString('en-US');
   e.className = 'boom ' + kind + (pop ? ' onmap' : '');
   e.style.setProperty('--warn', warn + 'ms');
+  e.style.setProperty('--ground', ground);
   e.style.setProperty('--fall', fall + 'ms');
-  e.style.setProperty('--hit', hit + 'ms');
+  e.style.setProperty('--hit', flashAt + 'ms');
   e.style.setProperty('--burst', burst + 'ms');
   e.style.setProperty('--flash', white + 1400 + 'ms');
   e.style.setProperty('--life', life + 'ms');
   e.setAttribute('role', 'alert');
-  e.innerHTML = `${pop ? mapSVG(pop[0]).replace(' id="mapsvg"', '') : ''}${warn ? `<div class="warn"><i></i><p>⚠ ${kind === 'm' ? 'Missile' : 'Launch'} detected<br>Target: ${esc(pop[0])}</p></div>` : ''}<span class="drop" aria-hidden="true">${kind === 'm' ? '🚀' : kind === 'a' ? '🌌' : '💣'}</span><i class="ring"></i><i class="ring two"></i><canvas class="mush" aria-hidden="true"></canvas><div class="word"><p>${esc(text)}</p>${
+  e.innerHTML = `${pop ? mapSVG(pop[0]).replace(' id="mapsvg"', '') : ''}${warn ? `<div class="bwarn"><i></i><p>⚠ ${kind === 'm' ? 'Missile' : 'Launch'} detected<br>Target: ${esc(pop[0])}</p></div>` : ''}${nuke ? '<span class="drop" aria-hidden="true">💣</span>' : anti ? '<span class="drop" aria-hidden="true">🌌</span>' : ''}<canvas class="mush" aria-hidden="true"></canvas><div class="word"><p>${esc(text)}</p>${
     pop
       ? `<div class="toll"><small>👥 Population of ${esc(pop[0])}</small><b>${fmt(pop[1])}</b><em>−${fmt(pop[1] - pop[2])}</em></div>`
       : ''
@@ -66,17 +70,21 @@ function boom(kind, text, pop) {
     e.remove();
   };
   document.body.appendChild(e);
-  const draw = mushroom(e.querySelector('.mush'), kind, ground),
+  const cv = e.querySelector('.mush'),
+    draw = nuke ? mushroom(cv, ground) : strikeFx(cv, kind, ground),
     born = Date.now();
   const frame = () => {
     /* reduced motion gets one still picture of the grown cloud */
-    draw(still ? 4 : ((Date.now() - born - burst) / 1000) * pace);
+    /* the cloud counts from when the white clears, the others from the moment of impact */
+    draw(still ? (nuke ? 4 : anti ? 7 : 1.3) : ((Date.now() - born - (nuke ? burst : hit)) / 1000) * pace);
     if (!still && e.isConnected) requestAnimationFrame(frame);
   };
   frame();
   const later_ = (ms, fn) => setTimeout(() => e.isConnected && fn(), Math.max(0, ms));
-  later_(warn, () => sfx(big ? 'fall' : 'strike'));
-  later_(hit, () => sfx(big ? 'nuke' : 'thud'));
+  later_(warn, () => sfx(kind === 'm' ? 'strike' : 'fall'));
+  if (anti) later_(hit, () => sfx('void'));
+  if (kind === 'm') [0, 500, 1000].forEach(ms => later_(hit + ms, () => sfx('thud')));
+  else later_(flashAt, () => sfx('nuke'));
   if (warn) sfx('siren');
   if (pop) {
     const map = e.querySelector('.map'),
@@ -117,7 +125,14 @@ function strikeSheet(note) {
     fire = (o, label) => btn('fire', o[0], `${label} ${o[1]}`, ordHas(o[0]) + ' ready', o[3] === 'm' ? '' : 'warn'),
     shop = (title, k) =>
       `<details data-fold="shop${k}"><summary>${title}</summary>${ORD.filter(o => o[3] === k)
-        .map(o => btn('ordBuy', o[0], o[1], money(o[2]) + (ordHas(o[0]) ? ' · you have ' + ordHas(o[0]) : '')))
+        .map(o =>
+          btn(
+            'ordBuy',
+            o[0],
+            `${k === 'm' ? '🚀' : k === 'n' ? '💣' : '🌌'} ${o[1]}`,
+            money(o[2]) + (ordHas(o[0]) ? ' · you have ' + ordHas(o[0]) : ''),
+          ),
+        )
         .join('')}</details>`;
   let h = `<h2>🎯 Strike room</h2>${note || ''}${picker()}`;
   if (n) {
@@ -129,13 +144,13 @@ function strikeSheet(note) {
           .map(o => fire(o, '🚀'))
           .join('') || '<p class="sm mut">No missiles. Buy some below.</p>'
       }`;
-      h += `<h3>2. Finally, drop the bomb</h3>${[...mine('n'), ...mine('a')].map(o => fire(o, o[3] === 'a' ? '🌌' : '☢️')).join('') || '<p class="sm mut">No bombs yet.</p>'}`;
+      h += `<h3>2. Finally, drop the bomb</h3>${[...mine('n'), ...mine('a')].map(o => fire(o, o[3] === 'a' ? '🌌' : '💣')).join('') || '<p class="sm mut">No bombs yet.</p>'}`;
       if (down >= 100 && S.pres)
         h += `<div class="card"><b>${esc(n)} surrenders.</b>${btn('occupy', n, 'Military occupation')}${btn('puppet', n, 'Puppet government')}${btn('plunder', n, 'Strip it and leave')}</div>`;
     }
   }
   if (ordHas('anti')) h += btn('threaten', '', '🌌 Threaten the whole world', 'once a year', 'warn');
-  h += `<h3>Buy</h3>${shop('🚀 Missiles', 'm')}${shop('☢️ Nukes', 'n')}${shop('🌌 Antimatter', 'a')}${btn('closeSheet', '', 'Close')}`;
+  h += `<h3>Buy</h3>${shop('🚀 Missiles', 'm')}${shop('💣 Nukes', 'n')}${shop('🌌 Antimatter', 'a')}${btn('closeSheet', '', 'Close')}`;
   sheet(h);
   $('#stTarget').onchange = e => {
     STRIKE = e.target.value;

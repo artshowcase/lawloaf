@@ -104,10 +104,31 @@ function sfx(k) {
   if (SET.mute) return;
   try {
     audio();
+    if (SFX_FILES[k]) return playFile(k);
     (SOUNDS[k] || SOUNDS.tap)(AC.currentTime);
   } catch (e) {}
 }
 
+/* build.py fills this from assets/sfx */
+const SFX_FILES = typeof SFXDATA === 'object' ? SFXDATA : {},
+  BUFFERS = {};
+function playFile(k) {
+  const a = audio(),
+    play = buf => {
+      const src = a.createBufferSource(),
+        vol = a.createGain();
+      src.buffer = buf;
+      vol.gain.value = SET.vol ?? 1;
+      src.connect(vol).connect(a.destination);
+      src.start();
+    };
+  if (BUFFERS[k]) return play(BUFFERS[k]);
+  /* decoded by hand: some hosts refuse a fetch of a data: link */
+  const bytes = Uint8Array.from(atob(SFX_FILES[k]), c => c.charCodeAt(0));
+  a.decodeAudioData(bytes.buffer)
+    .then(buf => play((BUFFERS[k] = buf)))
+    .catch(() => {});
+}
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 function burst(x, y, list) {
   if (reduced()) return;

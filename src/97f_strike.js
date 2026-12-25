@@ -40,7 +40,8 @@ function boom(kind, text, pop) {
     fall = 700,
     warn = still || !pop ? 0 : kind === 'm' ? 2400 : 3600,
     hit = still ? 0 : warn + fall,
-    life = hit + (kind === 'm' ? 3200 : 5600),
+    life = hit + (kind === 'm' ? 3600 : 7500),
+    ground = 0.66,
     e = document.createElement('div'),
     fmt = v => Math.round(v).toLocaleString('en-US');
   e.className = 'boom ' + kind + (pop ? ' onmap' : '');
@@ -48,7 +49,7 @@ function boom(kind, text, pop) {
   e.style.setProperty('--hit', hit + 'ms');
   e.style.setProperty('--life', life + 'ms');
   e.setAttribute('role', 'alert');
-  e.innerHTML = `${pop ? mapSVG(pop[0]).replace(' id="mapsvg"', '') : ''}${warn ? `<div class="warn"><i></i><p>⚠ ${kind === 'm' ? 'Missile' : 'Launch'} detected<br>Target: ${esc(pop[0])}</p></div>` : ''}<span class="drop" aria-hidden="true">${kind === 'm' ? '🚀' : kind === 'a' ? '🌌' : '💣'}</span><i class="ring"></i><i class="ring two"></i><div class="mush" aria-hidden="true"><i class="stem"></i><i class="cap"></i><i class="foot"></i></div><div class="word"><p>${esc(text)}</p>${
+  e.innerHTML = `${pop ? mapSVG(pop[0]).replace(' id="mapsvg"', '') : ''}${warn ? `<div class="warn"><i></i><p>⚠ ${kind === 'm' ? 'Missile' : 'Launch'} detected<br>Target: ${esc(pop[0])}</p></div>` : ''}<span class="drop" aria-hidden="true">${kind === 'm' ? '🚀' : kind === 'a' ? '🌌' : '💣'}</span><i class="ring"></i><i class="ring two"></i><canvas class="mush" aria-hidden="true"></canvas><div class="word"><p>${esc(text)}</p>${
     pop
       ? `<div class="toll"><small>👥 Population of ${esc(pop[0])}</small><b>${fmt(pop[1])}</b><em>−${fmt(pop[1] - pop[2])}</em></div>`
       : ''
@@ -58,6 +59,14 @@ function boom(kind, text, pop) {
     e.remove();
   };
   document.body.appendChild(e);
+  const draw = mushroom(e.querySelector('.mush'), kind, ground),
+    born = Date.now();
+  const frame = () => {
+    /* reduced motion gets one still picture of the grown cloud */
+    draw(still ? 4 : (Date.now() - born - hit) / 1000);
+    if (!still && e.isConnected) requestAnimationFrame(frame);
+  };
+  frame();
   const later_ = (ms, fn) => setTimeout(() => e.isConnected && fn(), Math.max(0, ms));
   /* each sound opens with its own whistle, so it starts that much before the hit */
   later_(hit - (kind === 'm' ? 500 : 900), () => sfx(kind === 'm' ? 'strike' : 'nuke'));
@@ -70,7 +79,7 @@ function boom(kind, text, pop) {
         const p = still ? 1 : clamp((Date.now() - start) / 1400, 0, 1),
           w = 1000 - 860 * (1 - (1 - p) ** 3),
           h = (w * innerHeight) / innerWidth;
-        map.setAttribute('viewBox', `${x - w / 2} ${y - h / 2} ${w} ${h}`);
+        map.setAttribute('viewBox', `${x - w / 2} ${y - h * ground} ${w} ${h}`);
         map.style.setProperty('--u', w / 500);
         if (p < 1 && e.isConnected) requestAnimationFrame(aim);
       };

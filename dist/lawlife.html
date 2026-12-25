@@ -182,24 +182,17 @@ h3.grp{margin:14px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:
 .warn{position:absolute;inset:0;animation:warnoff .1s linear var(--warn) forwards}
 .warn i{position:absolute;inset:0;background:radial-gradient(circle,transparent 25%,rgba(220,38,38,.75));box-shadow:inset 0 0 0 6px #ef4444;opacity:0;animation:warnblink 1.1s ease-in-out infinite}
 .warn p{position:absolute;left:0;right:0;top:calc(24px + env(safe-area-inset-top));animation:none}
-.warn::after{content:'';position:absolute;left:50%;top:50%;width:90px;height:90px;margin:-45px;border:3px solid #ff5a5a;border-radius:50%;animation:reticle 1.1s ease-in-out infinite}
+.warn::after{content:'';position:absolute;left:50%;top:66%;width:90px;height:90px;margin:-45px;border:3px solid #ff5a5a;border-radius:50%;animation:reticle 1.1s ease-in-out infinite}
 .boom.a{background:#0e001e}
-.boom.onmap .mush{top:50%}.boom.onmap .ring{top:50%}
+
 .boom::after{content:'';position:absolute;inset:0;background:#fff;pointer-events:none;opacity:0;animation:boomflash 1.1s ease-out var(--hit)}
 .boom .drop{position:absolute;left:50%;top:-80px;margin-left:-32px;font-size:56px;width:64px;opacity:0;animation:boomdrop .7s cubic-bezier(.6,0,1,.6) var(--warn) forwards}
 .boom.m .drop{transform-origin:center}
-.boom .ring{position:absolute;left:50%;top:52%;width:30px;height:30px;margin:-15px;border-radius:50%;opacity:0;box-shadow:0 0 0 3px #ffd08a,0 0 30px 14px #ff5a1f;animation:boomring 1.8s ease-out var(--hit)}
+.boom .ring{position:absolute;left:50%;top:66%;width:30px;height:30px;margin:-15px;border-radius:50%;opacity:0;box-shadow:0 0 0 3px #ffd08a,0 0 30px 14px #ff5a1f;animation:boomring 1.8s ease-out var(--hit)}
 .boom .ring.two{animation-delay:calc(var(--hit) + .45s);animation-duration:2.6s}
 .boom.a .ring{box-shadow:0 0 0 3px #e3ceff,0 0 30px 14px #6d28d9}
 .boom .word{background:linear-gradient(transparent,rgba(0,0,0,.6))}
-.mush{position:absolute;left:50%;top:52%;width:0;height:0}
-.mush i{position:absolute;display:block;transform:scale(0);animation:boomgrow 2.6s cubic-bezier(.15,.8,.3,1) var(--hit) forwards}
-.mush .stem{left:-32px;top:-150px;width:64px;height:160px;border-radius:40% 40% 20% 20%;background:linear-gradient(#ffb347,#c2410c 50%,#4a1d0b);transform-origin:bottom}
-.mush .cap{left:-118px;top:-228px;width:236px;height:128px;border-radius:50%;background:radial-gradient(circle at 50% 65%,#fff3c4,#ffb347 28%,#e0561b 55%,#5c2410 80%);box-shadow:0 0 70px 24px rgba(255,110,30,.55);transform-origin:bottom;animation-delay:calc(var(--hit) + .2s)}
-.mush .foot{left:-150px;top:-14px;width:300px;height:46px;border-radius:50%;background:radial-gradient(#ffcf7a,#c2410c 45%,transparent 72%)}
-.boom.m .mush{transform:scale(.5)}
-.boom.a .mush .cap{background:radial-gradient(circle,#fff,#c9a4ff 30%,#6d28d9 60%,#1e0642 82%);box-shadow:0 0 90px 40px rgba(130,60,240,.6)}
-.boom.a .mush .stem,.boom.a .mush .foot{background:linear-gradient(#c9a4ff,#2e0a66)}
+.boom .mush{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .boom .word{position:absolute;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));padding:0 16px;opacity:0;animation:boomin .4s ease-out calc(var(--hit) + .2s) forwards}
 .boom p{font-size:23px;font-weight:800;margin:0 0 10px;text-transform:uppercase;letter-spacing:1px}
 .toll{border:2px solid #ef4444;border-radius:14px;background:rgba(60,0,0,.85);padding:10px;animation:tollpulse .5s ease-in-out infinite alternate}
@@ -211,16 +204,15 @@ h3.grp{margin:14px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:
 .popbox.hit{border-color:#c53030;background:rgba(197,48,48,.12)}.popbox.hit .popv{color:#c53030}.popbox em{display:block;font-style:normal;font-weight:700;color:#c53030}
 @keyframes boomfade{0%,90%{opacity:1}100%{opacity:0;visibility:hidden}}
 @keyframes boomflash{0%{opacity:1}30%{opacity:1}100%{opacity:0}}
-@keyframes boomdrop{0%,95%{opacity:1}100%{opacity:0;transform:translateY(calc(50vh + 50px))}}
+@keyframes boomdrop{0%,95%{opacity:1}100%{opacity:0;transform:translateY(calc(66vh + 50px))}}
 @keyframes warnblink{50%{opacity:1}}
 @keyframes warnoff{to{opacity:0;visibility:hidden}}
 @keyframes reticle{50%{transform:scale(.65)}}
 @keyframes boomring{0%{opacity:1;transform:scale(.3)}100%{opacity:0;transform:scale(26)}}
-@keyframes boomgrow{to{transform:scale(1)}}
 @keyframes boomin{to{opacity:1}}
 @keyframes tollpulse{to{box-shadow:0 0 22px 4px rgba(239,68,68,.8)}}
 @keyframes boomshake{10%,50%{transform:translate(12px,-10px)}20%,60%{transform:translate(-12px,9px)}30%,70%{transform:translate(9px,7px)}40%,80%{transform:translate(-7px,-5px)}90%{transform:translate(3px,2px)}}
-@media (prefers-reduced-motion:reduce){.boom,.boom *,.boom.n,.boom.a{animation:none!important}.boom .drop,.boom .ring,.boom::after,.warn{display:none}.boom .word{opacity:1}.mush i{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.boom,.boom *,.boom.n,.boom.a{animation:none!important}.boom .drop,.boom .ring,.boom::after,.warn{display:none}.boom .word{opacity:1}}
 
 .cellbox{position:relative;height:240px;border:1px solid var(--line);border-radius:14px;background:#2a1430;overflow:hidden;cursor:pointer;margin-bottom:8px;touch-action:manipulation}
 .cellbox #egg{position:absolute;top:8%;width:52px;height:52px;margin-left:-26px;border-radius:50%;background:radial-gradient(circle at 38% 35%,#fff3d6,#f3a6b5 60%,#c2607a);box-shadow:0 0 14px #f3a6b5}
@@ -15377,6 +15369,164 @@ const rigged = () => !!(ACT.cheats && X().alwaysWin);
 let cheatBtn = () => '';
 
 
+/* the mushroom cloud: soft smoke puffs on a canvas, rolling like a vortex ring. draw(t) is seconds since impact */
+function mushroom(cv, kind, groundAt) {
+  const dpr = 0.75 /* smoke is soft, so fewer pixels cost nothing visible and keep phones smooth */,
+    W = (cv.width = innerWidth * dpr),
+    H = (cv.height = innerHeight * dpr),
+    g = cv.getContext('2d'),
+    u = (Math.min(W, H * 0.55) / 360) * (kind === 'm' ? 0.55 : 1),
+    gx = W / 2,
+    gy = H * groundAt,
+    R = Math.random,
+    out = v => 1 - Math.exp(-Math.max(0, v)),
+    ramp =
+      kind === 'a'
+        ? ['#1d1530', '#35205c', '#57299e', '#8b45e0', '#b98aff', '#e3ceff', '#ffffff']
+        : ['#2b2422', '#4d2c20', '#8c3214', '#dc5316', '#ff9a2b', '#ffd873', '#fffbea'],
+    rgb = ramp.map(c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16))),
+    STEPS = 24,
+    sprites = [];
+  const sprite = (s, light) => {
+    const key = s * 3 + light;
+    if (sprites[key]) return sprites[key];
+    const p = (s / (STEPS - 1)) * (rgb.length - 1),
+      a = rgb[Math.floor(p)],
+      b = rgb[Math.ceil(p)],
+      lit = (1 - s / STEPS) * [-22, 8, 46][light],
+      c = a.map((v, i) => Math.round(clamp(v + (b[i] - v) * (p % 1) + lit, 0, 255))),
+      e = document.createElement('canvas'),
+      q = e.getContext('2d');
+    e.width = e.height = 64;
+    /* a few off-centre blobs give each puff a lumpy, billowing edge */
+    for (let i = 0; i < 7; i++) {
+      const x = 32 + (i ? Math.cos(i * 1.05) * 13 : 0),
+        y = 32 + (i ? Math.sin(i * 1.05) * 13 : 0),
+        r = i ? 17 : 27,
+        f = q.createRadialGradient(x - 4, y - 6, 1, x, y, r),
+        top = c.map(v => Math.min(255, v + 24));
+      f.addColorStop(0, `rgba(${top},.95)`);
+      f.addColorStop(0.6, `rgba(${c},.8)`);
+      f.addColorStop(1, `rgba(${c},0)`);
+      q.fillStyle = f;
+      q.fillRect(0, 0, 64, 64);
+    }
+    return (sprites[key] = e);
+  };
+  const many = (n, f) => Array.from({ length: n }, f),
+    cap = many(330, () => ({ a: R() * 6.283, o: R() * 6.283, q: Math.sqrt(R()), s: 0.7 + R() * 0.7, n: R() })),
+    stem = many(200, () => ({ a: R() * 6.283, k: R(), q: Math.sqrt(R()), s: 0.7 + R() * 0.6, n: R() })),
+    base = many(170, () => ({ a: R() * 6.283, q: 0.2 + 0.8 * Math.sqrt(R()), y: R(), s: 0.6 + R() * 0.8, n: R() })),
+    skirt = many(70, () => ({ a: R() * 6.283, o: R() * 6.283, s: 0.7 + R() * 0.6 })),
+    sparks = many(70, () => ({ a: R() * 6.283, v: 90 + R() * 260, up: 60 + R() * 300, s: 1 + R() * 2.5 }));
+  const glow = (x, y, r, color, alpha) => {
+    if (alpha <= 0 || r <= 0) return;
+    const f = g.createRadialGradient(x, y, 0, x, y, r);
+    f.addColorStop(0, color);
+    f.addColorStop(1, 'rgba(0,0,0,0)');
+    g.globalAlpha = Math.min(1, alpha);
+    g.fillStyle = f;
+    g.fillRect(x - r, y - r, r * 2, r * 2);
+  };
+  return t => {
+    g.clearRect(0, 0, W, H);
+    if (t < 0) return;
+    const rise = out(t / 1.9),
+      top = 18 + 290 * rise,
+      big = 92 * out(t / 1.7),
+      tube = 46 * out(t / 0.25) + 16 * rise,
+      roll = 3.4 * out(t / 2.6) + 0.22 * t,
+      fire = kind === 'a' ? '#b07cff' : '#ff8a2a',
+      puffs = [],
+      put = (x, y, z, r, heat, light, alpha) => puffs.push([x, y, z, r, clamp(heat, 0, 1), light, alpha]);
+    for (const p of cap) {
+      const th = p.o - roll,
+        r = tube * p.q,
+        ring = big + r * Math.cos(th),
+        a = p.a + t * 0.05,
+        sn = Math.sin(th);
+      put(
+        Math.cos(a) * ring,
+        top + r * sn * 0.85,
+        Math.sin(a) * ring,
+        tube * 0.46 * p.s,
+        1.1 - t / 5.6 + (1 - p.q) * 0.34 - sn * 0.14 + (p.n - 0.5) * 0.22,
+        sn > 0.35 ? 2 : sn < -0.4 ? 0 : 1,
+        0.96,
+      );
+    }
+    const grown = out(t / 0.9);
+    for (const p of stem) {
+      const k = (p.k + t * (0.16 + p.n * 0.1)) % 1,
+        wide = (40 - 15 * Math.sin(Math.PI * k) + 38 * (1 - k) ** 5) * grown,
+        a = p.a + t * 0.7;
+      put(
+        Math.cos(a) * wide * p.q,
+        k * top * 0.95,
+        Math.sin(a) * wide * p.q,
+        22 * p.s * grown,
+        1 - t / 5 + (1 - p.q) * 0.3 + (p.n - 0.6) * 0.2,
+        Math.cos(a) < -0.3 ? 0 : 1,
+        Math.min(1, t * 3) * (k < 0.06 ? k / 0.06 : 0.95),
+      );
+    }
+    const spread = out(t / 1.8) + t * 0.025;
+    for (const p of base) {
+      const d = (26 + 190 * p.q) * spread;
+      put(
+        Math.cos(p.a) * d,
+        4 + p.y * p.y * 36 * grown * (1.1 - p.q),
+        Math.sin(p.a) * d,
+        (11 + 17 * grown) * p.s,
+        0.8 - t / 2.4 - p.q * 0.25 + p.n * 0.15,
+        p.y > 0.6 ? 2 : 1,
+        0.85,
+      );
+    }
+    /* the collar of condensation that forms half way up */
+    const collar = clamp((t - 1.3) / 1.2, 0, 1);
+    for (const p of skirt) {
+      const th = p.o + t,
+        ring = 52 + 20 * out(t / 3) + 9 * Math.cos(th);
+      if (collar) put(Math.cos(p.a) * ring, top * 0.6 + 9 * Math.sin(th), Math.sin(p.a) * ring, 12 * p.s, 0.1, 2, 0.34 * collar);
+    }
+    puffs.sort((a, b) => a[2] - b[2]);
+    g.globalCompositeOperation = 'source-over';
+    if (t < 1.4) {
+      g.globalAlpha = 1 - t / 1.4;
+      g.strokeStyle = '#fff';
+      g.lineWidth = 6 * u * (1 - t / 1.4) + 1;
+      g.beginPath();
+      g.ellipse(gx, gy, t * 430 * u + 1, t * 130 * u + 1, 0, 0, 6.29);
+      g.stroke();
+    }
+    g.globalCompositeOperation = 'lighter';
+    glow(gx, gy - top * u, (130 + 200 * rise) * u, fire, 0.75 - t / 9);
+    glow(gx, gy, 260 * u, fire, 0.8 - t / 6);
+    g.globalCompositeOperation = 'source-over';
+    for (const [x, y, z, r, heat, light, alpha] of puffs) {
+      const s = r * u * 2;
+      g.globalAlpha = alpha;
+      g.drawImage(sprite(Math.round(heat * (STEPS - 1)), light), gx + x * u - s / 2, gy - (y - z * 0.2) * u - s / 2, s, s);
+    }
+    g.globalCompositeOperation = 'lighter';
+    /* fire still burning inside the cap and lighting it from below */
+    glow(gx, gy - (top - 22) * u, (big + 40) * u, fire, 0.55 - t / 11);
+    if (t < 0.7) glow(gx, gy - top * u, 230 * u * out(t / 0.15), '#fff', 1 - t / 0.7);
+    g.fillStyle = kind === 'a' ? '#e3ceff' : '#ffd873';
+    if (t < 2.6)
+      for (const p of sparks) {
+        const d = p.v * t * 0.7,
+          y = p.up * t - 110 * t * t;
+        if (y < 0) continue;
+        g.globalAlpha = 1 - t / 2.6;
+        g.fillRect(gx + Math.cos(p.a) * d * u, gy - (y - Math.sin(p.a) * d * 0.2) * u, p.s * u, p.s * u);
+      }
+    g.globalAlpha = 1;
+    g.globalCompositeOperation = 'source-over';
+  };
+}
+
 /* ===== strike room: pick a country, send missiles, then the bomb ===== */
 /* [id, name, price, kind, share of the people lost, damage out of 100] */
 const ORD = [
@@ -15419,7 +15569,8 @@ function boom(kind, text, pop) {
     fall = 700,
     warn = still || !pop ? 0 : kind === 'm' ? 2400 : 3600,
     hit = still ? 0 : warn + fall,
-    life = hit + (kind === 'm' ? 3200 : 5600),
+    life = hit + (kind === 'm' ? 3600 : 7500),
+    ground = 0.66,
     e = document.createElement('div'),
     fmt = v => Math.round(v).toLocaleString('en-US');
   e.className = 'boom ' + kind + (pop ? ' onmap' : '');
@@ -15427,7 +15578,7 @@ function boom(kind, text, pop) {
   e.style.setProperty('--hit', hit + 'ms');
   e.style.setProperty('--life', life + 'ms');
   e.setAttribute('role', 'alert');
-  e.innerHTML = `${pop ? mapSVG(pop[0]).replace(' id="mapsvg"', '') : ''}${warn ? `<div class="warn"><i></i><p>⚠ ${kind === 'm' ? 'Missile' : 'Launch'} detected<br>Target: ${esc(pop[0])}</p></div>` : ''}<span class="drop" aria-hidden="true">${kind === 'm' ? '🚀' : kind === 'a' ? '🌌' : '💣'}</span><i class="ring"></i><i class="ring two"></i><div class="mush" aria-hidden="true"><i class="stem"></i><i class="cap"></i><i class="foot"></i></div><div class="word"><p>${esc(text)}</p>${
+  e.innerHTML = `${pop ? mapSVG(pop[0]).replace(' id="mapsvg"', '') : ''}${warn ? `<div class="warn"><i></i><p>⚠ ${kind === 'm' ? 'Missile' : 'Launch'} detected<br>Target: ${esc(pop[0])}</p></div>` : ''}<span class="drop" aria-hidden="true">${kind === 'm' ? '🚀' : kind === 'a' ? '🌌' : '💣'}</span><i class="ring"></i><i class="ring two"></i><canvas class="mush" aria-hidden="true"></canvas><div class="word"><p>${esc(text)}</p>${
     pop
       ? `<div class="toll"><small>👥 Population of ${esc(pop[0])}</small><b>${fmt(pop[1])}</b><em>−${fmt(pop[1] - pop[2])}</em></div>`
       : ''
@@ -15437,6 +15588,14 @@ function boom(kind, text, pop) {
     e.remove();
   };
   document.body.appendChild(e);
+  const draw = mushroom(e.querySelector('.mush'), kind, ground),
+    born = Date.now();
+  const frame = () => {
+    /* reduced motion gets one still picture of the grown cloud */
+    draw(still ? 4 : (Date.now() - born - hit) / 1000);
+    if (!still && e.isConnected) requestAnimationFrame(frame);
+  };
+  frame();
   const later_ = (ms, fn) => setTimeout(() => e.isConnected && fn(), Math.max(0, ms));
   /* each sound opens with its own whistle, so it starts that much before the hit */
   later_(hit - (kind === 'm' ? 500 : 900), () => sfx(kind === 'm' ? 'strike' : 'nuke'));
@@ -15449,7 +15608,7 @@ function boom(kind, text, pop) {
         const p = still ? 1 : clamp((Date.now() - start) / 1400, 0, 1),
           w = 1000 - 860 * (1 - (1 - p) ** 3),
           h = (w * innerHeight) / innerWidth;
-        map.setAttribute('viewBox', `${x - w / 2} ${y - h / 2} ${w} ${h}`);
+        map.setAttribute('viewBox', `${x - w / 2} ${y - h * ground} ${w} ${h}`);
         map.style.setProperty('--u', w / 500);
         if (p < 1 && e.isConnected) requestAnimationFrame(aim);
       };

@@ -68,6 +68,8 @@ function boom(kind, text, pop) {
   e.onclick = ev => {
     ev.stopPropagation();
     e.remove();
+    /* closing the strike also cuts its long rumble */
+    PLAYING.forEach(s => s.stop());
   };
   document.body.appendChild(e);
   const cv = e.querySelector('.mush'),

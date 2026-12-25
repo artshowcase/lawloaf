@@ -94,7 +94,8 @@ function sfx(k) {
 
 /* build.py fills this from assets/sfx */
 const SFX_FILES = typeof SFXDATA === 'object' ? SFXDATA : {},
-  BUFFERS = {};
+  BUFFERS = {},
+  PLAYING = new Set();
 function playFile(k) {
   const a = audio(),
     play = buf => {
@@ -105,6 +106,8 @@ function playFile(k) {
       vol.gain.value = Math.min(1, (SET.vol ?? 0.25) * 3);
       src.connect(vol).connect(a.destination);
       src.start();
+      PLAYING.add(src);
+      src.onended = () => PLAYING.delete(src);
     };
   if (BUFFERS[k]) return play(BUFFERS[k]);
   /* decoded by hand: some hosts refuse a fetch of a data: link */

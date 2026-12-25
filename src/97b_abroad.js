@@ -15,7 +15,7 @@ const blocOf = n =>
         : 'Non-aligned';
 const blocs = () => (X().bloc = X().bloc || { threat: 0, veto: {}, axis: 0, lifted: 0, timer: 0, froze: 0 });
 const weakness = () => (W_().weak = W_().weak || {});
-const canTarget = n => n !== S.loc && !held().includes(n);
+const canTarget = n => n !== S.loc && !held().includes(n) && !S.world?.gone?.[n];
 
 /* [question, [answer, reply, effects] x3] */
 const IVQ = [
@@ -148,7 +148,7 @@ const ARREST = [
 ];
 ACT.travel = n => {
   const k = travelCost(n);
-  if (S.ended || inside() || age() < 18 || n === S.loc) return;
+  if (S.ended || inside() || age() < 18 || n === S.loc || S.world?.gone?.[n]) return;
   if (S.at === n) return countrySheet(n);
   if (S.cash < k || S.ap < 1) return toast(S.ap < 1 ? 'No action points left' : 'Not enough cash');
   S.cash -= k;

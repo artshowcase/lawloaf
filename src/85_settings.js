@@ -57,4 +57,4 @@ const SETTINGS_HTML =
        `<button class="btn ${SET.theme === k ? 'pri' : ''}" data-a="setTheme" data-p="${k}" style="text-align:center">${l}</button>`,
    )
    .join('')}</div>
- <div class="row sp mt"><span>Sound effects</span><button class="tile" style="width:90px" data-a="setMute">${SET.mute ? 'Muted' : 'On'}</button></div></div>`;
+ <div class="row sp mt"><span>Sound effects</span><button class="tile" style="width:90px" data-a="setMute">${SET.mute ? 'Muted' : 'On'}</button></div><small>Strike sounds made with elevenlabs.io</small></div>`;

@@ -101,7 +101,8 @@ function playFile(k) {
       const src = a.createBufferSource(),
         vol = a.createGain();
       src.buffer = buf;
-      vol.gain.value = SET.vol ?? 1;
+      /* strikes should be felt: the game's quiet default is for clicks */
+      vol.gain.value = Math.min(1, (SET.vol ?? 0.25) * 3);
       src.connect(vol).connect(a.destination);
       src.start();
     };

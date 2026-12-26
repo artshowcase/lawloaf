@@ -17809,7 +17809,11 @@ CQ.uprising = it => {
 
 /* ===== challenge + leaderboard: collect all 100 feats in one life. One entry per player, their best clean life. ===== */
 const GOAL = 100; // the honorary 101st is a birth lottery, not something you can do
-const CLAUDE_RUN = { name: 'Claude (bot run)', country: 'Italy', age: 100, feats: 20, worth: -676829, dead: false };
+/* Claude's two lives, played through the game's own actions; real results, listed like any player */
+const CLAUDE_LIVES = [
+  { name: 'Claude', country: 'Italy', age: 100, feats: 20, worth: -676829, dead: false },
+  { name: 'Claude 2', country: 'Uganda', age: 40, feats: 29, worth: 1953561, dead: true },
+];
 let BOARD = null,
   boardAt = 0,
   boardSent = '',
@@ -17875,13 +17879,12 @@ VIEW.board = el => {
   lifeTick();
   boardLoad();
   const mine = boardLocal();
-  const list = (BOARD && BOARD.slice()) || [];
+  const list = CLAUDE_LIVES.concat(BOARD || []);
   if (mine && !list.some(r => r.me)) list.push({ ...mine, me: true });
   list.sort((a, b) => b.feats - a.feats || b.age - a.age || b.worth - a.worth);
   const now = S.cheat ? null : Object.keys(S.feats || {}).length;
   el.innerHTML = `<div class="card"><h3>The 100 challenge</h3><p class="sm">Get all ${GOAL} achievements in one life. Die first and you lose.</p>${now === null ? '<p class="sm bad">This life used cheats, so it is not ranked.</p>' : meter(now, 'This life', 'good')}</div>
-  <div class="card"><h3>Leaderboard</h3>${list.map((r, i) => boardRow(r, i + 1)).join('') || '<p class="sm mut">No ranked players yet.</p>'}<p class="sm mut">${BOARD ? 'Every player’s best life.' : 'Only this device here. The shared board works on the claude.ai page when signed in.'}</p></div>
-  <div class="card"><h3>For comparison</h3>${boardRow(CLAUDE_RUN, '🤖')}<p class="sm mut">Not a player: Claude’s automated test life, played with the normal buttons.</p></div>`;
+  <div class="card"><h3>Leaderboard</h3>${list.map((r, i) => boardRow(r, i + 1)).join('')}<p class="sm mut">${BOARD ? 'Every player’s best life.' : 'Other players show up on the claude.ai page when signed in.'}</p></div>`;
 };
 const verdictHTML = () => {
   lifeTick();

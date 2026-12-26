@@ -242,6 +242,7 @@ function countrySheet(n) {
   <div class="card mt">${meter(100 - c.corr, 'Clean government')}${meter(p.press, 'Press freedom')}${meter(p.rights, 'Civil rights')}${meter(100 - p.crimeRate, 'Safety')}${meter(p.stab, 'Stability')}
   <div class="sm mut">${GDPT[c.gdp]} · ${MILT[c.mil]} · Courts ${p.courts} · ${p.drugsLegal ? 'Drug laws relaxed' : 'Drugs illegal'} · ${p.weapons ? 'Guns widely legal' : 'Guns restricted'}</div></div>
   ${S.country === n ? '<div class="chip">Your country</div>' : ''}
+  ${n !== S.loc && (S.pres || age() >= 18) && !erased()[n] ? btn('leader', n, '📞 Call their leader', NATURES[leaderOf(n).nature], 'pri') : ''}
   ${dipButtons(n)}${warCard(n)}${n !== S.loc && canStrike() && !erased()[n] ? btn('strike', n, '🎯 Strike room', 'missiles and bombs', 'warn') : ''}${visitButtons(n)}
   ${n !== S.loc && S.at !== n && age() >= 18 ? btn('travel', n, '✈️ Travel here', 'Costs ' + money(travelCost(n))) : ''}`);
 }

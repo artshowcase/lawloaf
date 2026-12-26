@@ -240,6 +240,8 @@ VIEW.work = el => {
       btn('realms', '', '👑 Your empire', held().length + ' conquered') +
       btn('strike', '', '🎯 Strike room', nukeCount() + ' bomb(s) ready', 'warn') +
       btn('blocsOpen', '', '🌐 World blocs', blocs().invasion ? 'NATO is landing!' : 'sanctions and alliances') +
+      btn('staffList', '', '👥 Your people', myCrew().length + ' on the payroll') +
+      btn('leaders', '', '📞 World leaders', 'call, threaten, make friends') +
       btn('arsenal', '', '☢️ Arsenal and army', arsenal().n + ' warhead(s) · ' + W_().army * 10 + 'K soldiers') +
       `<div class="card"><h3>State of the nation</h3><p>👥 Population ${popTag(S.loc)}</p>${meter(pr.app, 'Approval', RAT(pr.app))}${[
         ['growth', 'Economy'],

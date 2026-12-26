@@ -14,6 +14,7 @@ const TABS = [
   ['work', '⚖️', 'Work'],
   ['world', '🌍', 'World'],
   ['me', '👤', 'Me'],
+  ['board', '🏆', 'Ranks'],
 ];
 let TAB = 'life',
   BOOT = null;
@@ -206,6 +207,11 @@ function lsSet(k, v) {
 }
 /* cash never stays below 0: a shortfall becomes an overdraft debt record (interest and repayment run yearly in 76_money) */
 function settle() {
+  // children do not carry debts: the family pays
+  if (S && S.cash < 0 && age() < 18) {
+    S.cash = 0;
+    logAdd('Your family covered what you could not pay.');
+  }
   if (S && S.cash < 0) {
     const short = Math.round(-S.cash);
     S.debt = (S.debt || 0) + short;
@@ -311,7 +317,9 @@ async function cloudInit() {
     if (snap.profile && !S) {
       const loc = loadSave(),
         cp = JSON.parse(snap.profile.d);
-      if (!loc || (snap.profile.u || 0) > (loc.savedAt || 0)) {
+      // a half-written cloud save (one shard failed) must never replace a good local one
+      const whole = snap.people && snap.inbox && snap.people.u === snap.profile.u && snap.inbox.u === snap.profile.u;
+      if (whole && (!loc || (snap.profile.u || 0) > (loc.savedAt || 0))) {
         const r = Object.assign({}, cp, { ppl: snap.people ? JSON.parse(snap.people.d) : {} });
         if (snap.inbox) Object.assign(r, JSON.parse(snap.inbox.d));
         lsSet(KEY(), JSON.stringify(r));

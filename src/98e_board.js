@@ -8,47 +8,76 @@ const CLAUDE_LIVES = [
 let BOARD = null,
   boardAt = 0,
   boardSent = '',
-  boardMineRead = false,
-  boardT = 0;
+  boardT = 0,
+  OWNER = null, // true only for the person who owns the claude.ai page
+  giftAt = 0;
+/* everyone on the board has a short id, taken from their claude.ai account id */
+const shortId = id =>
+  String(id || '')
+    .slice(-6)
+    .toUpperCase();
 const boardLocal = () => {
   try {
-    return JSON.parse(lsGet('ll2_board') || 'null');
+    return JSON.parse(lsGet('ll2_board') || '{}').list || {};
   } catch (e) {
-    return null;
+    return {};
   }
 };
-const better = (a, b) => !b || a.feats > b.feats || (a.feats === b.feats && a.age >= b.age);
+/* one row per game account, built from its saved life; `best` remembers earlier lives */
+function boardEntry(s, acct, old) {
+  const feats = Object.keys(s.feats || {}).length;
+  return {
+    acct,
+    name: s.name,
+    country: s.loc,
+    age: Math.floor(s.t / 12),
+    feats,
+    best: Math.max(feats, (old && old.best) || 0),
+    worth: Math.round(s === S ? netWorth() : (s.cash || 0) - (s.debt || 0)),
+    dead: !!s.dead,
+  };
+}
+/* every game account ever saved on this device, not only the one being played */
+function boardScan(list) {
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k.startsWith('ll2_') || k.endsWith('_bak') || k === KEY()) continue;
+      let o;
+      try {
+        o = JSON.parse(localStorage.getItem(k));
+      } catch (e) {
+        continue;
+      }
+      if (o && o.stats && o.name && typeof o.t === 'number' && !o.cheat)
+        list[k.slice(4)] = boardEntry(o, k.slice(4), list[k.slice(4)]);
+    }
+  } catch (e) {}
+}
 /* counted per life; achievements themselves are kept per account */
 function lifeTick() {
   if (!S || S.cheat) return;
   const f = (S.feats = S.feats || {});
   for (let i = 0; i < GOAL; i++) if (!f[i] && ACH[i][2]()) f[i] = 1;
-  const e = {
-    name: S.name,
-    country: S.loc,
-    age: age(),
-    feats: Object.keys(f).length,
-    worth: Math.round(netWorth()),
-    dead: !!S.dead,
-  };
-  if (better(e, boardLocal())) lsSet('ll2_board', JSON.stringify(e));
+  const list = boardLocal(),
+    k = slug(ACC);
+  list[k] = boardEntry(S, String(ACC), list[k]);
+  lsSet('ll2_board', JSON.stringify({ list }));
   boardPush();
 }
 function boardPush() {
-  if (!DB || !cloudOK || !UID) return;
+  if (!DB || !cloudOK || !UID || OWNER !== false) return;
   clearTimeout(boardT);
   boardT = setTimeout(async () => {
     try {
-      const doc = DB.doc('board/' + UID);
-      if (!boardMineRead) {
-        const old = await doc.get(); // a better life from another device wins
-        boardMineRead = true;
-        if (old.exists && !better(boardLocal(), old.data())) lsSet('ll2_board', JSON.stringify(old.data()));
-      }
-      const mine = lsGet('ll2_board');
-      if (!mine || mine === boardSent) return;
-      await doc.set(JSON.parse(mine));
-      boardSent = mine;
+      const doc = DB.doc('board/' + UID),
+        old = await doc.get(),
+        list = { ...((old.exists && old.data().list) || {}), ...boardLocal() };
+      boardScan(list);
+      const out = JSON.stringify({ list });
+      if (out === boardSent) return;
+      await doc.set(JSON.parse(out));
+      boardSent = out;
       boardAt = 0;
     } catch (e) {} // read-only visitors and offline play keep the local entry
   }, 3000);
@@ -57,26 +86,89 @@ async function boardLoad() {
   if (!DB || !cloudOK || Date.now() - boardAt < 20000) return;
   boardAt = Date.now();
   try {
-    const q = await DB.collection('board').orderBy('feats', 'desc').limit(100).get();
-    BOARD = q.docs.map(d => ({ ...d.data(), me: d.id === UID }));
+    const q = await DB.collection('board').limit(200).get();
+    BOARD = q.docs.flatMap(d => Object.values(d.data().list || {}).map(r => ({ ...r, id: d.id, me: d.id === UID })));
     if (TAB === 'board' && !_sheetOpen) render();
   } catch (e) {}
 }
+/* money sent by the page owner. Recorded as received before it is paid, so it cannot be collected twice. */
+async function giftCheck() {
+  if (!DB || !cloudOK || !UID || !S || S.dead || Date.now() - giftAt < 30000) return;
+  giftAt = Date.now();
+  try {
+    const g = await DB.doc('gifts/' + UID).get();
+    if (!g.exists) return;
+    const mine = DB.doc('data/users/' + UID + '/gift'),
+      had = await mine.get(),
+      due = Number(g.data().total) - ((had.exists && Number(had.data().claimed)) || 0);
+    if (!(due > 0) || !S || S.dead) return;
+    await mine.set({ claimed: Number(g.data().total) });
+    S.cash += due;
+    logAdd('A gift arrived: ' + money(due) + '.', 'g');
+    toast('🎁 You were sent ' + money(due));
+    save();
+    render();
+  } catch (e) {}
+}
+const GIFTS = [1e4, 1e6, 1e9];
+ACT.giveOpen = id => {
+  if (OWNER !== true) return;
+  sheet(
+    `<h2>Send money</h2><p class="sm mut">To player ID ${esc(shortId(id))}. It arrives in the life they are playing.</p>${GIFTS.map(v => btn('give', id + '|' + v, 'Send ' + money(v))).join('')}${btn('closeSheet', '', 'Cancel')}`,
+  );
+};
+ACT.give = async p => {
+  const [id, v] = p.split('|');
+  if (OWNER !== true || !DB || !GIFTS.includes(+v)) return;
+  closeSheet();
+  try {
+    const doc = DB.doc('gifts/' + id),
+      g = await doc.get();
+    await doc.set({ total: ((g.exists && Number(g.data().total)) || 0) + +v });
+    toast('Sent ' + money(+v));
+  } catch (e) {
+    toast('Could not send it. Try again.');
+  }
+};
 function boardRow(r, rank) {
-  const c = C(String(r.country));
-  return `<div class="rowx${r.me ? ' me-row' : ''}"><b style="min-width:30px">${rank}</b><span style="flex:1;min-width:0">${c ? flag(c.iso) + ' ' : ''}<b>${esc(String(r.name).slice(0, 30))}</b>${r.me ? ' (you)' : ''}<small class="mut" style="display:block">age ${Number(r.age) || 0}${r.dead ? ' · died' : ''} · ${money(Number(r.worth) || 0)}</small></span><b>${Number(r.feats) || 0}/${GOAL}</b></div>`;
+  const c = C(String(r.country)),
+    feats = Number(r.feats) || 0,
+    best = Number(r.best) || feats,
+    state = best >= GOAL ? 'complete' : r.dead ? 'died, challenge lost' : 'not complete yet';
+  return `<div class="rowx${r.me ? ' me-row' : ''}"><b style="min-width:30px">${rank}</b><span style="flex:1;min-width:0">${c ? flag(c.iso) + ' ' : ''}<b>${esc(String(r.name).slice(0, 30))}</b>${r.me ? ' (you)' : ''}<small class="mut" style="display:block">${state} · age ${Number(r.age) || 0} · ${money(Number(r.worth) || 0)}${r.acct ? ' · account ' + esc(String(r.acct).slice(0, 20)) : ''}${r.id ? ' · ID ' + esc(shortId(r.id)) : ''}${best > feats ? ' · best ' + best : ''}</small>${OWNER === true && r.id && !r.me ? `<button class="btn" data-a="giveOpen" data-p="${esc(r.id)}">💰 Send money</button>` : ''}</span><b>${feats}/${GOAL}</b></div>`;
 }
 VIEW.board = el => {
   lifeTick();
   boardLoad();
-  const mine = boardLocal();
-  const list = CLAUDE_LIVES.concat(BOARD || []);
-  if (mine && !list.some(r => r.me)) list.push({ ...mine, me: true });
-  list.sort((a, b) => b.feats - a.feats || b.age - a.age || b.worth - a.worth);
+  let local = boardLocal();
+  boardScan(local);
+  // the owner's own accounts are never listed
+  local = OWNER === true ? [] : Object.values(local).map(r => ({ ...r, id: UID, me: true }));
+  const others = (BOARD || []).filter(r => !r.me || !local.some(l => slug(l.acct) === slug(r.acct)));
+  const rank = r => Number(r.best) || Number(r.feats) || 0;
+  const list = CLAUDE_LIVES.concat(local, others).sort((a, b) => rank(b) - rank(a) || b.age - a.age || b.worth - a.worth);
   const now = S.cheat ? null : Object.keys(S.feats || {}).length;
-  el.innerHTML = `<div class="card"><h3>The 100 challenge</h3><p class="sm">Get all ${GOAL} achievements in one life. Die first and you lose.</p>${now === null ? '<p class="sm bad">This life used cheats, so it is not ranked.</p>' : meter(now, 'This life', 'good')}</div>
-  <div class="card"><h3>Leaderboard</h3>${list.map((r, i) => boardRow(r, i + 1)).join('')}<p class="sm mut">${BOARD ? 'Every player’s best life.' : 'Other players show up on the claude.ai page when signed in.'}</p></div>`;
+  el.innerHTML = `<div class="card"><h3>The 100 challenge</h3><p class="sm">Get all ${GOAL} achievements in one life. Die first and you lose.</p>${now === null ? '<p class="sm bad">This life used cheats, so it is not ranked.</p>' : meter(now, 'This life', 'good')}${UID ? `<p class="sm mut">Your player ID: <b>${esc(shortId(UID))}</b></p>` : ''}${OWNER === true ? '<p class="sm mut">You own this page, so your accounts stay off the board.</p>' : ''}</div>
+  <div class="card"><h3>Leaderboard</h3>${list.map((r, i) => boardRow(r, i + 1)).join('')}<p class="sm mut">${BOARD ? 'Everyone who has played on this page, finished or not.' : 'Other players show up on the claude.ai page when signed in.'}</p></div>`;
 };
+async function boardStart() {
+  if (!window.claude || !DB || !cloudOK) return;
+  if (OWNER === null) {
+    try {
+      const u = await claude.use('user');
+      OWNER = !!(u && (await u.isOwner()));
+      if (OWNER) await DB.doc('board/' + UID).delete(); // an entry written before we knew
+    } catch (e) {
+      if (OWNER === null) return;
+    }
+    document.body.classList.toggle('nodev', !OWNER);
+    lifeTick();
+    boardPush();
+    if (TAB === 'board' && S && !_sheetOpen) render();
+  }
+  giftCheck();
+}
+setInterval(boardStart, 4000);
 const verdictHTML = () => {
   lifeTick();
   if (S.cheat) return '';
@@ -84,12 +176,17 @@ const verdictHTML = () => {
   return `<div class="card mt"><b>${n >= GOAL ? 'Challenge won' : 'Challenge lost'}</b><p class="sm">${n} of ${GOAL} achievements in this life.</p></div>`;
 };
 /*DEV*/
-/* every dev and admin shortcut takes the life off the board, not just the ones that remember to say so */
+/* every dev and admin shortcut takes the life off the board, not just the ones that remember to say so.
+   On claude.ai only the page owner may use them: hidden and blocked until the page knows who is looking. */
+const DEVACT = /^(dev[A-Z]|adm[A-Z]|cheat)/;
+if (window.claude) document.body.classList.add('nodev');
 document.addEventListener(
   'click',
   e => {
     const b = e.target.closest('[data-a]');
-    if (S && b && /^(dev(Cash|Age|Pres|Bar|Crisis)|adm[A-Z]|cheat[A-Z])/.test(b.dataset.a)) S.cheat = true;
+    if (!b || !DEVACT.test(b.dataset.a)) return;
+    if (document.body.classList.contains('nodev')) return e.stopImmediatePropagation();
+    if (S && !/Open$|^cheats$/.test(b.dataset.a)) S.cheat = true;
   },
   true,
 );

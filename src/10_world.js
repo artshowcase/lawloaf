@@ -5,15 +5,6 @@ WORLD.forEach((c, i) => {
   CMAP[c.n] = c;
 });
 const C = n => CMAP[n] || CMAP['United States'];
-const GOV = {
-  R: 'Republic',
-  M: 'Monarchy',
-  F: 'Federal republic',
-  J: 'Military junta',
-  O: 'One-party state',
-  T: 'Theocracy',
-  P: 'Parliamentary democracy',
-};
 const GDPT = ['', 'Low income', 'Lower-middle', 'Middle', 'High income', 'Superpower economy'],
   MILT = ['', 'Token forces', 'Small army', 'Regional force', 'Strong military', 'Global military'];
 /* stable per-country traits derived from its real table row + its name, so two games agree */
@@ -22,22 +13,23 @@ function profile(n) {
   if (c.pf) return c.pf;
   const r = hrand('pf' + n);
   c.pf = {
-    pop: Math.round(['', 20, 60, 200, 600, 1500][c.gdp] * (0.2 + r() * 1.8)) / 10,
-    drugsLegal: c.gdp >= 4 && r() < 0.25,
-    gambling: r() < 0.7,
-    weapons: c.n === 'United States' || r() < 0.35,
+    pop: c.pop,
+    drugsLegal: ['Canada', 'Uruguay', 'Germany', 'Luxembourg', 'Malta', 'Netherlands', 'Portugal'].includes(c.n),
+    gambling: r() < 0.7 && c.gov !== 'T' && c.n !== 'North Korea',
+    weapons: ['United States', 'Yemen', 'Switzerland', 'Czechia', 'Pakistan'].includes(c.n),
     bribe: c.corr,
-    press: clamp(100 - c.corr + (c.gov === 'O' || c.gov === 'J' || c.gov === 'T' ? -35 : 5) + Math.round(r() * 10)),
-    rights: clamp(100 - c.corr * 0.6 - (c.gov === 'O' || c.gov === 'T' || c.gov === 'J' ? 30 : 0) + r() * 10),
+    press: clamp(100 - c.corr + (DICT(c) ? -35 : 5) + Math.round(r() * 10)),
+    rights: clamp(100 - c.corr * 0.6 - (DICT(c) ? 30 : 0) + r() * 10),
     crimeRate: clamp(20 + c.corr * 0.5 + r() * 25 - c.gdp * 4),
     stab: clamp(75 - c.corr * 0.4 - (c.gov === 'J' ? 25 : 0) + r() * 15),
-    courts: c.gov === 'M' || c.gov === 'R' || c.gov === 'F' || c.gov === 'P' ? 'independent' : 'controlled',
-    term: c.gov === 'O' || c.gov === 'J' ? 0 : c.gov === 'M' ? 0 : 4,
-    lim: c.gov === 'O' || c.gov === 'J' ? 0 : c.n === 'United States' ? 2 : r() < 0.5 ? 2 : 0,
+    courts: DICT(c) ? 'controlled' : 'independent',
+    term: DICT(c) || c.gov === 'M' ? 0 : 4,
+    lim: DICT(c) ? 0 : c.n === 'United States' ? 2 : r() < 0.5 ? 2 : 0,
   };
   return c.pf;
 }
-const GOVLABEL = c => GOV[c.gov] || 'Republic';
+const GOVLABEL = c =>
+  c.label || { M: 'Constitutional monarchy', F: 'Federal republic', P: 'Parliamentary republic' }[c.gov] || 'Republic';
 /* map: Natural Earth outlines (assets/shapes.json); countries too small for them are dots */
 const mapXY = c => [((c.lon + 180) / 360) * 1000, ((90 - c.lat) / 180) * 520 * 1.05 - 10];
 const MAPVIEWS = [
@@ -240,7 +232,7 @@ function countrySheet(n) {
   sheet(`<h2>${flag(c.iso)} ${esc(c.n)}</h2><div class="mut sm">${esc(c.r)} · ${GOVLABEL(c)} · ${c.lang.map(l => (LANGS[l] || { name: l }).name || l).join(', ')}</div>
   <p>👥 Population ${popTag(c.n)}</p>
   <div class="card mt">${meter(100 - c.corr, 'Clean government')}${meter(p.press, 'Press freedom')}${meter(p.rights, 'Civil rights')}${meter(100 - p.crimeRate, 'Safety')}${meter(p.stab, 'Stability')}
-  <div class="sm mut">${GDPT[c.gdp]} · ${MILT[c.mil]} · Courts ${p.courts} · ${p.drugsLegal ? 'Drug laws relaxed' : 'Drugs illegal'} · ${p.weapons ? 'Guns widely legal' : 'Guns restricted'}</div></div>
+  <div class="sm mut">Led by the ${c.top} · ${wealthNote(c) || GDPT[c.gdp]} · ${money(c.pc * 1000)} per person · ${MILT[c.mil]} · Courts ${p.courts} · ${p.drugsLegal ? 'Drug laws relaxed' : 'Drugs illegal'} · ${p.weapons ? 'Guns widely legal' : 'Guns restricted'}</div></div>
   ${S.country === n ? '<div class="chip">Your country</div>' : ''}
   ${n !== S.loc && (S.pres || age() >= 18) && !erased()[n] ? btn('leader', n, '📞 Call their leader', NATURES[leaderOf(n).nature], 'pri') : ''}
   ${dipButtons(n)}${warCard(n)}${n !== S.loc && canStrike() && !erased()[n] ? btn('strike', n, '🎯 Strike room', 'missiles and bombs', 'warn') : ''}${visitButtons(n)}

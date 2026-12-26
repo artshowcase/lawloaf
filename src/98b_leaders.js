@@ -25,8 +25,7 @@ function leaderOf(n) {
   let p = S.ppl[leads()[n]];
   /* ids can be reused after a new life, so check it really is that country's leader */
   if (p && p.alive && p.cat === 'leader' && p.cn === n && p.nature) return p;
-  const gov = C(n).gov,
-    title = gov === 'M' ? 'Monarch' : gov === 'R' ? 'President' : 'Prime Minister';
+  const title = C(n).top;
   p = mkNpc({ cn: n, age: between(40, 76), role: title + ' of ' + n, cat: 'leader', cls: 'rich', bond: 5 });
   p.nature = pick(Object.keys(NATURES));
   leads()[n] = p.id;

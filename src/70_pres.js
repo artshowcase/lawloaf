@@ -834,7 +834,7 @@ CQ.plot = it => {
             endTerm('Overthrown in a coup. You escaped into exile.');
             S.job = 'Exile';
             S.cash = Math.round(S.cash * 0.3);
-            S.loc = pick(WORLD.filter(c => c.gov === 'R' && c.n !== was)).n;
+            S.loc = pick(WORLD.filter(c => !DICT(c) && c.n !== was)).n;
             fx({ hap: -20, pub: -15 });
             return 'The army takes the palace. You escape with a fraction of your fortune.';
           }
@@ -853,7 +853,7 @@ function presElection() {
   const pr = S.pres,
     c = C(S.loc);
   S.flags.elecPending = 0;
-  if (['O', 'J', 'T'].includes(c.gov) || S.flags.emperor) {
+  if (DICT(c) || S.flags.emperor) {
     pr.mo = 0;
     pr.term++;
     logAdd('Sham election: you won 94%.', 'w');

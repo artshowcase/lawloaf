@@ -6,7 +6,7 @@ const LADDER = [
   ['Senator', 30, 2],
   ['President', 35, 3],
 ];
-const LIVING = [0, 2500, 7000, 14000, 26000, 38000];
+const LIVING = 30000; // a year of living in a rich country; econ() scales it
 function stageName(a) {
   return a < 5
     ? 'Early childhood'
@@ -435,9 +435,9 @@ ACT.ageUp = () => {
 };
 function yearEnd(a) {
   const c = C(S.loc);
-  S.cash += (JOBINC[S.job] || 0) * (1 + S.rep.biz / 300);
-  if (a >= 18 && S.job !== 'Student') S.cash -= LIVING[c.gdp] * (0.4 + 0.6 * (a > 22));
-  if (S.job === 'Student' && a >= 18) queueScene(schoolBill(LIVING[c.gdp] * 0.3 + 2000));
+  S.cash += (JOBINC[S.job] || 0) * econ() * (1 + S.rep.biz / 300);
+  if (a >= 18 && S.job !== 'Student') S.cash -= LIVING * econ() * (0.4 + 0.6 * (a > 22));
+  if (S.job === 'Student' && a >= 18) queueScene(schoolBill((LIVING * 0.3 + 2000) * econ()));
   if (a > 40) fx({ H: -(a - 40) / 18 - R(2) });
   S.hap = clamp(S.hap + between(-4, 3));
   YEAR_HOOKS.forEach(h => h(a));
@@ -551,22 +551,33 @@ ACT.runFor = () => {
   const nx = eligible();
   if (!nx) return;
   const rival = mkNpc({ cn: S.loc, role: 'Rival candidate', cat: 'rival', age: between(35, 65), bond: -30 });
+  const dict = DICT(C(S.loc));
+  const way = (t, price, style, note) => ({
+    t,
+    sub: money(cost(price)) + (note || ''),
+    off: S.cash < cost(price),
+    big: 1,
+    do: () => election(nx, rival, cost(price), style),
+  });
   queueScene({
     icon: '🗳️',
-    title: 'Run for ' + nx[0],
-    body: `<p>Your rival is ${esc(rival.name)}. How do you campaign?</p>`,
-    choices: [
-      { t: 'Grassroots tour', sub: money(1500), off: S.cash < 1500, big: 1, do: () => election(nx, rival, 1500, 'ground') },
-      { t: 'Big ad buy', sub: money(10000), off: S.cash < 10000, big: 1, do: () => election(nx, rival, 10000, 'ads') },
-      {
-        t: 'Smear the rival',
-        sub: money(3000) + ' · risky',
-        off: S.cash < 3000,
-        big: 1,
-        do: () => election(nx, rival, 3000, 'smear'),
-      },
-      { t: 'Not yet' },
-    ],
+    title: (dict ? 'Rise to ' : 'Run for ') + jobTitle(nx[0]),
+    body: dict
+      ? `<p>Nobody votes on this in ${esc(S.loc)}. ${esc(rival.name)} wants the same chair. Who do you work on?</p>`
+      : `<p>Your rival is ${esc(rival.name)}. How do you campaign?</p>`,
+    choices: dict
+      ? [
+          way('Show total loyalty', 1500, 'ground'),
+          way('Buy the right people', 10000, 'ads'),
+          way('Frame your rival', 3000, 'smear', ' · risky'),
+          { t: 'Not yet' },
+        ]
+      : [
+          way('Grassroots tour', 1500, 'ground'),
+          way('Big ad buy', 10000, 'ads'),
+          way('Smear the rival', 3000, 'smear', ' · risky'),
+          { t: 'Not yet' },
+        ],
   });
 };
 function election(nx, rival, cost, style) {
@@ -579,7 +590,7 @@ function election(nx, rival, cost, style) {
     S.rep.pub / 5 +
     S.rep.pol / 6 +
     (S.m > 20 ? 4 : 0) +
-    cost / 1500 +
+    cost / econ() / 1500 +
     (style === 'ground' ? S.stats.C / 20 : style === 'ads' ? 4 : 3);
   let opp = 45 + rival.respect / 5 + R(14) + LADDER.indexOf(nx) * 2;
   if (style === 'smear') {
@@ -599,16 +610,16 @@ function election(nx, rival, cost, style) {
     S.rank = LADDER.indexOf(nx);
     S.job = nx[0];
     fx({ pub: 5, pol: 6, hap: 10 });
-    logAdd('You won the race for ' + nx[0] + '.', 'g');
-    S.news.unshift({ t: S.t, h: S.name + ' elected ' + nx[0] });
+    logAdd('You are now ' + jobTitle(nx[0]) + '.', 'g');
+    S.news.unshift({ t: S.t, h: S.name + (DICT(C(S.loc)) ? ' appointed ' : ' elected ') + jobTitle(nx[0]) });
     if (nx[0] === 'President') {
       startPres();
-      return 'You are the President. The country is yours to run.';
+      return 'You are the ' + jobTitle('President') + '. The country is yours to run.';
     }
-    return `You win with ${Math.round(sup)} to ${Math.round(opp)}. You are now ${nx[0]}.`;
+    return `You win with ${Math.round(sup)} to ${Math.round(opp)}. You are now ${jobTitle(nx[0])}.`;
   }
   fx({ pub: -3, hap: -8 });
-  logAdd('You lost the race for ' + nx[0] + '.', 'b');
+  logAdd('You lost the race for ' + jobTitle(nx[0]) + '.', 'b');
   return `You lose, ${Math.round(sup)} to ${Math.round(opp)}. Rebuild and try again.`;
 }
 
@@ -621,11 +632,11 @@ function diagScene() {
       choices: [
         {
           t: 'Start full treatment',
-          sub: money(20000),
-          off: S.cash < 20000,
+          sub: money(cost(20000)),
+          off: S.cash < cost(20000),
           big: 1,
           do: () => {
-            S.cash -= 20000;
+            S.cash -= cost(20000);
             S.flags.ill = 0;
             fx({ H: 10 });
             return 'Treatment works. You recover slowly.';
@@ -633,11 +644,11 @@ function diagScene() {
         },
         {
           t: 'Cheaper treatment',
-          sub: money(6000),
-          off: S.cash < 6000,
+          sub: money(cost(6000)),
+          off: S.cash < cost(6000),
           big: 1,
           do: () => {
-            S.cash -= 6000;
+            S.cash -= cost(6000);
             S.flags.ill = chance(0.6) ? 0 : 3;
             return S.flags.ill ? 'It helps, but not enough.' : 'You recover.';
           },

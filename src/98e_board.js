@@ -10,7 +10,10 @@ let BOARD = null,
   boardSent = '',
   boardT = 0,
   OWNER = null, // true only for the person who owns the claude.ai page
-  giftAt = 0;
+  giftAt = 0,
+  SENT = {}; // owner only: when each player was last sent money
+const DAY = 864e5;
+const hoursLeft = id => Math.ceil((DAY - (Date.now() - (SENT[id] || 0))) / 36e5);
 /* everyone on the board has a short id, taken from their claude.ai account id */
 const shortId = id =>
   String(id || '')
@@ -88,6 +91,10 @@ async function boardLoad() {
   try {
     const q = await DB.collection('board').limit(200).get();
     BOARD = q.docs.flatMap(d => Object.values(d.data().list || {}).map(r => ({ ...r, id: d.id, me: d.id === UID })));
+    if (OWNER === true) {
+      const g = await DB.collection('gifts').limit(200).get();
+      SENT = Object.fromEntries(g.docs.map(d => [d.id, Number(d.data().at) || 0]));
+    }
     if (TAB === 'board' && !_sheetOpen) render();
   } catch (e) {}
 }
@@ -123,9 +130,17 @@ ACT.give = async p => {
   closeSheet();
   try {
     const doc = DB.doc('gifts/' + id),
-      g = await doc.get();
-    await doc.set({ total: ((g.exists && Number(g.data().total)) || 0) + +v });
-    toast('Sent ' + money(+v));
+      g = await doc.get(),
+      old = (g.exists && g.data()) || {};
+    // checked against the stored time, so a second tab or phone cannot skip the wait
+    SENT[id] = Number(old.at) || 0;
+    if (hoursLeft(id) > 0) toast('This player can be sent money again in ' + hoursLeft(id) + 'h.');
+    else {
+      SENT[id] = Date.now();
+      await doc.set({ total: (Number(old.total) || 0) + +v, at: SENT[id] });
+      toast('Sent ' + money(+v));
+    }
+    render();
   } catch (e) {
     toast('Could not send it. Try again.');
   }
@@ -135,7 +150,7 @@ function boardRow(r, rank) {
     feats = Number(r.feats) || 0,
     best = Number(r.best) || feats,
     state = best >= GOAL ? 'complete' : r.dead ? 'died, challenge lost' : 'not complete yet';
-  return `<div class="rowx${r.me ? ' me-row' : ''}"><b style="min-width:30px">${rank}</b><span style="flex:1;min-width:0">${c ? flag(c.iso) + ' ' : ''}<b>${esc(String(r.name).slice(0, 30))}</b>${r.me ? ' (you)' : ''}<small class="mut" style="display:block">${state} · age ${Number(r.age) || 0} · ${money(Number(r.worth) || 0)}${r.acct ? ' · account ' + esc(String(r.acct).slice(0, 20)) : ''}${r.id ? ' · ID ' + esc(shortId(r.id)) : ''}${best > feats ? ' · best ' + best : ''}</small>${OWNER === true && r.id && !r.me ? `<button class="btn" data-a="giveOpen" data-p="${esc(r.id)}">💰 Send money</button>` : ''}</span><b>${feats}/${GOAL}</b></div>`;
+  return `<div class="rowx${r.me ? ' me-row' : ''}"><b style="min-width:30px">${rank}</b><span style="flex:1;min-width:0">${c ? flag(c.iso) + ' ' : ''}<b>${esc(String(r.name).slice(0, 30))}</b>${r.me ? ' (you)' : ''}<small class="mut" style="display:block">${state} · age ${Number(r.age) || 0} · ${money(Number(r.worth) || 0)}${r.acct ? ' · account ' + esc(String(r.acct).slice(0, 20)) : ''}${r.id ? ' · ID ' + esc(shortId(r.id)) : ''}${best > feats ? ' · best ' + best : ''}</small>${OWNER === true && r.id && !r.me ? `<button class="btn" data-a="giveOpen" data-p="${esc(r.id)}" ${hoursLeft(r.id) > 0 ? 'disabled' : ''}>💰 Send money${hoursLeft(r.id) > 0 ? `<small>again in ${hoursLeft(r.id)}h</small>` : ''}</button>` : ''}</span><b>${feats}/${GOAL}</b></div>`;
 }
 VIEW.board = el => {
   lifeTick();

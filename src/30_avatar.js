@@ -25,7 +25,18 @@ function avCSS() {
   ['eyes', 'brow', 'mouth'].forEach(k =>
     AV[k].forEach((d, i) => (c += `.${k}${i}{-webkit-mask-image:url(${d});mask-image:url(${d})}`)),
   );
-  c += `.bb{-webkit-mask-size:contain;mask-size:contain;-webkit-mask-position:center;mask-position:center;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}.bbb{-webkit-mask-image:url(${AV.baby.b});mask-image:url(${AV.baby.b})}.bbf{-webkit-mask-image:url(${AV.baby.f});mask-image:url(${AV.baby.f})}.bbl{-webkit-mask-image:url(${AV.baby.l});mask-image:url(${AV.baby.l})}`;
+  Object.entries(BEARD).forEach(([k, d]) => (c += `.bd_${k}{-webkit-mask-image:url(${d});mask-image:url(${d})}`));
+  c += `.bb{-webkit-mask-size:contain;mask-size:contain;-webkit-mask-position:center;mask-position:center;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}.tt{-webkit-mask-size:100% 100%;mask-size:100% 100%}`;
+  for (const [cls, d] of [
+    ['bbb', AV.baby.b],
+    ['bbf', AV.baby.f],
+    ['bbl', AV.baby.l],
+    ['ttf', AV.tot.f],
+    ['ttl', AV.tot.l],
+    ['ttc', AV.tot.c],
+    ['ttt', AV.tot.t],
+  ])
+    c += `.${cls}{-webkit-mask-image:url(${d});mask-image:url(${d})}`;
   c += `.eyes7f{-webkit-mask-image:url(${AV.eyes7f});mask-image:url(${AV.eyes7f})}`;
   _css.textContent = c;
 }
@@ -50,7 +61,7 @@ function lookRandom(g) {
     e: pick(EYES),
     b: R(AV.brow.length),
     m: R(AV.mouth.length),
-    h: chance(0.06) ? '' : pick(pool),
+    h: g !== 'f' && chance(0.06) ? '' : pick(pool),
     c: s_ >= 3 ? pick([0, 0, 0, 1, 1, 2]) : pick([0, 0, 1, 1, 1, 2, 2, 3, 4, 6]),
   };
 }
@@ -63,15 +74,24 @@ function avatarHTML(o, w) {
   const a = o.t != null ? Math.floor(o.t / 12) : (o.age ?? 30),
     k = o.look || o.lk;
   if (!k) return `<div class="av" style="--s:${w}px"></div>`;
+  const skc = AV.skc[k.s % AV.skc.length];
   if (a < 2)
-    return `<div class="av" style="--s:${w}px"><i class="bb bbb" style="background:#bcd7ee"></i><i class="bb bbf" style="background:${AV.skc[k.s % AV.skc.length]}"></i><i class="bb bbl" style="background:#0b0b0b"></i></div>`;
+    return `<div class="av" style="--s:${w}px"><i class="bb bbb" style="background:#bcd7ee"></i><i class="bb bbf" style="background:${skc}"></i><i class="bb bbl" style="background:#0b0b0b"></i></div>`;
+  if (a <= 6) {
+    /* ages 2-6: the crying face shows when unhappy or ill */
+    const cry = stressed(o) || !!(o.flags && o.flags.ill) || (o.stats && o.stats.H < 30);
+    return `<div class="av" style="--s:${w}px"><i class="tt ttf" style="background:${skc}"></i>${cry ? '<i class="tt ttt" style="background:#7cc0ff"></i>' : ''}<i class="tt ${cry ? 'ttc' : 'ttl'}" style="background:#0b0b0b"></i></div>`;
+  }
   const col = a > 62 ? '#d6d6dc' : HC[k.c] || HC[0],
     ink = 'background:#0b0b0b';
   let hr = '';
-  if (k.h && HAIR[k.h]) {
-    hairCSS(k.h);
-    const h = HAIR[k.h];
-    hr = `<i class="hr" style="transform:translate(${h.ox || 0}%,${h.oy || 0}%) scale(${h.sc || 1})"><b class="hf_${k.h}" style="background:${col}"></b>${h.hi ? `<b class="hh_${k.h}" style="background:#fff;opacity:.35"></b>` : ''}<b class="hl_${k.h}" style="background:#17110d;opacity:.9"></b></i>`;
+  const g = o.g || o.gender,
+    hid = hairOf(o, k, g),
+    bd = beardOf(k, g, a);
+  if (hid && HAIR[hid]) {
+    hairCSS(hid);
+    const h = HAIR[hid];
+    hr = `<i class="hr" style="transform:translate(${h.ox || 0}%,${h.oy || 0}%) scale(${h.sc || 1})"><b class="hf_${hid}" style="background:${col}"></b>${h.hi ? `<b class="hh_${hid}" style="background:#fff;opacity:.35"></b>` : ''}<b class="hl_${hid}" style="background:#17110d;opacity:.9"></b></i>`;
   }
-  return `<div class="av" style="--s:${w}px"><i class="sk${k.s}" style="background-size:100% 100%"></i><i class="eyes${eyesOf(o, k, a) === 7 && (o.g || o.gender) === 'f' ? '7f' : eyesOf(o, k, a)}" style="${ink};-webkit-mask-size:100% 100%;mask-size:100% 100%"></i><i class="brow${k.b}" style="${ink};-webkit-mask-size:100% 100%;mask-size:100% 100%"></i><i class="mouth${k.m}" style="background:#7a2e2e;-webkit-mask-size:100% 100%;mask-size:100% 100%"></i>${hr}</div>`;
+  return `<div class="av" style="--s:${w}px"><i class="sk${k.s}" style="background-size:100% 100%"></i><i class="eyes${eyesOf(o, k, a) === 7 && (o.g || o.gender) === 'f' ? '7f' : eyesOf(o, k, a)}" style="${ink};-webkit-mask-size:100% 100%;mask-size:100% 100%"></i><i class="brow${k.b}" style="${ink};-webkit-mask-size:100% 100%;mask-size:100% 100%"></i><i class="mouth${k.m}" style="background:#7a2e2e;-webkit-mask-size:100% 100%;mask-size:100% 100%"></i>${bd ? `<i class="bd_${bd}" style="background:${col};-webkit-mask-size:100% 100%;mask-size:100% 100%"></i>` : ''}${hr}</div>`;
 }

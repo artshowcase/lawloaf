@@ -117,7 +117,7 @@ function milestone(a) {
   const m = a >= 18 || !S.flags.gap ? ms[a] : null;
   if (!m || (S.flags.done || {})[a]) return false;
   if (a >= 22) (S.flags.done = S.flags.done || {})[a] = 1;
-  if ((a === 22 || a === 24) && S.job === 'Hustler') return false;
+  if ((a === 22 || a === 24) && (S.job === 'Hustler' || (X().doc || {}).on)) return false;
   if (a === 24 && S.flags.barPassed) return false;
   if (a === 24) S.job = 'Law graduate';
   queueScene({
@@ -520,6 +520,7 @@ function healthTick(a) {
   if (a >= 35 && H < 55 && chance((60 - H) / 160)) {
     S.flags.ill = 1;
     S.flags.illT = S.t;
+    S.flags.cancer = 0; // until the diagnosis says otherwise
     warn('symptoms');
     sickScene();
   }
@@ -624,11 +625,15 @@ function election(nx, rival, cost, style) {
 }
 
 function diagScene() {
+  const cancer = chance(0.3);
+  S.flags.cancer = cancer ? 1 : 0;
   queueScene(
     {
       icon: '🩺',
-      title: 'A serious diagnosis',
-      body: '<p>The doctors say your condition is serious but treatable if you act now.</p>',
+      title: cancer ? 'It is cancer' : 'A serious diagnosis',
+      body: cancer
+        ? '<p>The doctors say it is cancer, and treatable if you act now. Chemotherapy will take your hair until you recover.</p>'
+        : '<p>The doctors say your condition is serious but treatable if you act now.</p>',
       choices: [
         {
           t: 'Start full treatment',

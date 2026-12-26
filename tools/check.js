@@ -137,5 +137,23 @@ await t('own icons replace emoji and warning buttons stay normal buttons',async(
    S=JSON.parse(keep);S.loc=S.country='North Korea';S.flags.barPassed=1;S.rank=0;S.job='Lawyer';S.t=360;S.cash=1e6;while(_sheetOpen)ACT.closeSheet();ACT.runFor();const txt=document.querySelector('#sheetRoot').innerText;while(_sheetOpen)closeSheet();
    return /Nobody votes/.test(txt)&&jobTitle('President','North Korea')==='Supreme Leader'&&econ('Monaco')>econ('Burundi')}finally{S=JSON.parse(keep);if(d)localStorage.setItem(DKEY,d);else localStorage.removeItem(DKEY);TAB='life';render()}});
   await t('every game account is listed while alive, the owner is not, admin stays hidden from others',()=>{const keep=JSON.stringify(S),b=localStorage.getItem('ll2_board'),o=OWNER;try{localStorage.removeItem('ll2_board');OWNER=false;S.cheat=false;S.dead=null;const other=JSON.parse(keep);other.name='Second Player';other.cheat=false;other.dead=null;localStorage.setItem('ll2_friend',JSON.stringify(other));TAB='board';render();let x=$('#app').innerText;if(!x.includes('Second Player')||!x.includes('not complete yet')||!x.includes('account friend'))return false;OWNER=true;render();x=$('#app').innerText;if(x.includes('Second Player'))return false;document.body.classList.add('nodev');const e=document.createElement('button');e.dataset.a='admCash';document.body.appendChild(e);const c=S.cash;e.click();const hid=getComputedStyle(e).display==='none';e.remove();return hid&&S.cash===c}finally{OWNER=o;document.body.classList.remove('nodev');localStorage.removeItem('ll2_friend');S=JSON.parse(keep);TAB='life';if(b)localStorage.setItem('ll2_board',b);else localStorage.removeItem('ll2_board');render()}});
+  await t('baby head, beards with a barber, and no bald women outside cancer treatment',()=>{const keep=JSON.stringify(S);try{
+   const k={s:1,e:2,b:1,m:0,h:'',c:0};const el=document.createElement('div');document.body.appendChild(el);
+   const h=(o)=>{el.innerHTML=avatarHTML(o,64);return el.innerHTML};
+   const baby=h({look:k,age:0}),woman=h({look:k,g:'f',age:30}),sick=h({look:k,g:'f',age:30,flags:{cancer:1,ill:2}}),man=h({look:{...k,bd:'full'},g:'m',age:30}),boy=h({look:{...k,bd:'full'},g:'m',age:15});el.remove();
+   if(!/bbb/.test(baby)||!/hl_/.test(woman)||/hl_/.test(sick)||!/bd_full/.test(man)||/bd_/.test(boy))return false;
+   for(let i=0;i<300;i++)if(!lookRandom('f').h)return false;
+   S.gender='m';S.t=360;S.cash=1e6;S.look=lookRandom('m');S.look.bd='full';const c=S.cash;ACT.shave('');while(_sheetOpen)closeSheet();return S.look.bd===''&&S.cash<c&&beardOf(S.look,'m',30)===''}finally{S=JSON.parse(keep);render()}});
+  await t('newborn drawing at 0-1, calm and crying faces at 2-6',()=>{const k={s:1,e:2,b:1,m:0,h:'',c:0},h=(age,hap)=>avatarHTML({look:k,age,hap},64);
+    return /bbb/.test(h(0,80))&&/bbb/.test(h(1,80))&&/ttl/.test(h(2,80))&&/ttl/.test(h(6,80))&&/ttc/.test(h(4,5))&&/ttt/.test(h(4,5))&&!/tt|bb/.test(h(7,80))});
+  await t('doctor: school, licence, surgery and promotion',()=>{const keep=JSON.stringify(S);try{
+    S.t=228;S.pres=null;S.ended=0;S.flags.inside=0;S.stats.I=80;S.cash=1e7;S.ap=9;delete S.flags.doc;
+    ACT.docEnroll();if(!doc().on||S.job!=='Med student')return false;
+    for(let i=0;i<4;i++)docYear();if(doc().yr!==4)return false;
+    ACT.docExam();while(_quiz)ACT.docAns(_quiz.opts.indexOf(_quiz.list[_quiz.i][1]));
+    if(!doc().lic||S.job!=='Doctor')return false;
+    for(let n=0;n<2;n++){ACT.docSurg();for(let i=0;i<7;i++)ACT.opCut(i);for(let i=0;i<3;i++){_op.at=50;ACT.opClamp()}for(let i=0;i<6;i++)ACT.opSew(i)}
+    if(doc().lv!==1||_op)return false;
+    ACT.docSurg();for(let i=0;i<7;i++)ACT.opCut(i);for(let i=0;i<4&&_op;i++){_op.at=0;ACT.opClamp();_op&&opHurt(30)}return !_op&&doc().w===0}finally{S=JSON.parse(keep);_op=null;while(_sheetOpen)closeSheet();render()}});
   await t('broken save is backed up and reported',()=>{lsSet(KEY(),'{broken');return loadSave()===null&&lsGet(KEY()+'_bak')==='{broken'&&!!SAVEERR});
 console.log(fails.length?'FAIL\n- '+fails.join('\n- '):'PASS',errs.length?errs:'');await b.close();process.exit(fails.length||errs.length?1:0)})();

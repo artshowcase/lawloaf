@@ -105,7 +105,7 @@ function crRender() {
     id: () => `<div class="card"><h3>Identity</h3><div class="row">${['m', 'f', 'n'].map(g => `<button class="btn ${CR.g === g ? 'pri' : ''}" data-a="crG" data-p="${g}" style="text-align:center">${{ m: 'Male', f: 'Female', n: 'Other' }[g]}</button>`).join('')}</div>
 </div><div class="card"><h3>Born in</h3><p>${flag(C(CR.cn).iso)} <b>${esc(CR.cn)}</b></p><p class="sm mut">${GOVLABEL(C(CR.cn))} · ${wealthNote(C(CR.cn)) || GDPT[C(CR.cn).gdp]} · ${money(C(CR.cn).pc * 1000)} per person</p><button class="btn" data-a="crLand" data-p="" ${CR.moves < 1 ? 'disabled' : ''}>🎲 Reroll country<small>${CR.moves} of 3 left</small></button></div>`,
     hair: () => `<div class="card"><h3>Hair</h3><div>${HC.map((c, i) => `<button class="swatch ${k.c === i ? 'on' : ''}" style="background:${c}" data-a="crF" data-p="c|${i}" aria-label="Hair colour ${i + 1}"></button>`).join('')}</div>
-   <div class="grid mt"><button class="tile ${!k.h ? 'on' : ''}" data-a="crF" data-p="h|">Bald</button>${hairs.map((i, n) => `<button class="tile honly ${k.h === i ? 'on' : ''}" data-a="crF" data-p="h|${i}" aria-label="Hairstyle ${n + 1}">${avatarHTML({ look: Object.assign({}, k, { h: i }), age: 25 }, 64)}</button>`).join('')}</div></div>`,
+   <div class="grid mt">${CR.g === 'f' ? '' : `<button class="tile ${!k.h ? 'on' : ''}" data-a="crF" data-p="h|">Bald</button>`}${hairs.map((i, n) => `<button class="tile honly ${k.h === i ? 'on' : ''}" data-a="crF" data-p="h|${i}" aria-label="Hairstyle ${n + 1}">${avatarHTML({ look: Object.assign({}, k, { h: i }), age: 25 }, 64)}</button>`).join('')}</div></div>`,
     face: () =>
       `<div class="card"><h3>Face</h3>${FEAT.map(f => `<div class="row sp" style="margin-bottom:6px"><span>${f[1]}</span><span><button class="tile" style="width:44px" data-a="crStep" data-p="${f[0]}|-1">‹</button> <b id="cr_${f[0]}">${featNo(f[0], k[f[0]]) + 1}</b>/${f[2]()} <button class="tile" style="width:44px" data-a="crStep" data-p="${f[0]}|1">›</button></span></div>`).join('')}</div>`,
     tal: () =>
@@ -204,6 +204,7 @@ VIEW.life = el => {
   el.innerHTML = `${warnHTML()}<div class="card"><h3>${pr ? (S.flags.emperor ? 'Emperor of ' : esc(C(S.loc).top) + ' of ') + esc(S.loc) : esc(stageName(a))}</h3>${meter(S.stats.H, 'Health', S.stats.H < 35 ? 'bad' : '')}${meter(S.hap, 'Happiness')}${meter((S.m + 100) / 2, 'Morality · ' + Math.round(S.m), S.m < -20 ? 'bad' : S.m > 30 ? 'good' : '')}${S.fame >= 1 ? meter(S.fame, 'Fame · ' + Math.round(S.fame)) : ''}${S.dirty ? `<div class="sm warn">Dirty cash ${money(S.dirty)}</div>` : ''}</div>
   <div class="card"><h3>On your mind</h3><i>${esc(S.t ? mindNow() : S.thoughts[0] || 'Big shapes. Warm voice.')}</i></div>
   ${!inside() && a >= 8 ? btn('phone', '', '📱 Phone', 'social, dating, news, grudges') : ''}
+  ${!inside() && a >= 18 && S.gender === 'm' ? btn('barber', '', '💈 Barber', 'shave or change your beard') : ''}
   ${gamesCard()}
   ${goalHTML()}
   ${!pr && RECAP ? `<div class="card recap"><h3>Age ${RECAP.a}</h3><div>${chips(RECAP.bag) || '<span class="mut sm">A quiet year.</span>'}</div>${RECAP.lines.map(l => `<p class="${l.c}">${esc(l.x)}</p>`).join('')}</div>` : ''}
@@ -280,12 +281,13 @@ VIEW.work = el => {
   } else {
     if (a < 18)
       h += `<div class="card"><h3>${esc(stageName(a))}</h3><div class="mut sm">Study, make friends, stay out of trouble. Next big step at ${a < 5 ? 5 : a < 11 ? 11 : a < 14 ? 14 : 18}.</div></div>`;
-    if (S.job === 'Student' || (a < 24 && S.flags.barPassed !== 1 && S.job !== 'Hustler' && a >= 22))
+    if (!(X().doc || {}).on && (S.job === 'Student' || (a < 24 && S.flags.barPassed !== 1 && S.job !== 'Hustler' && a >= 22)))
       h += `<div class="card"><h3>${esc(stageName(a))}</h3>${Object.values(ACTIONS)
         .filter(x => x.cat === 'school')
         .map(actionCard)
         .join('')}</div>`;
-    if (a >= 24 && !S.flags.barPassed)
+    h += docCard();
+    if (a >= 24 && !S.flags.barPassed && !(X().doc || {}).on)
       h += `<div class="card"><h3>Bar exam</h3>${btn('retakeBar', '', 'Take the bar exam', S.flags.barBanTill > S.t ? 'Not allowed for ' + Math.ceil((S.flags.barBanTill - S.t) / 12) + ' more year(s)' : 'Ten questions. Six to pass.')}</div>`;
     if (S.flags.barPassed) {
       const nx = eligible();

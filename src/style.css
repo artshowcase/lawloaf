@@ -295,3 +295,10 @@ h2,h3,.top b,.btn,.logo{font-family:'Sora','Outfit',system-ui,-apple-system,'Seg
 .ic5{--m:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Cpath%20d%3D%27M7%203h10v2h4v3c0%202.5-1.8%204.4-4.3%204.8A5%205%200%200%201%2013%2015.9V18h3v3H8v-3h3v-2.1a5%205%200%200%201-3.7-3.1C4.8%2012.4%203%2010.5%203%208V5h4zM5%207v1c0%201.2.8%202.2%202%202.6V7zm12%200v3.6c1.2-.4%202-1.4%202-2.6V7z%27/%3E%3C/svg%3E")}.me-row{background:color-mix(in srgb,var(--acc) 12%,transparent);border-radius:10px;padding-inline:6px}
 .tabs{grid-template-columns:repeat(6,1fr)}
 body.nodev :is(.dev,[data-a^=adm],[data-a^=cheat],[data-a^=dev]){display:none!important}
+/* surgery */
+.opfield{position:relative;height:190px;margin:10px 0;border-radius:16px;background:#f3c7b0;box-shadow:inset 0 0 0 14px #5aa39a;touch-action:none;user-select:none}
+.opdot{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:2px dashed #7a2e2e;background:#fff;color:#7a2e2e;font-weight:700;touch-action:none}
+.opdot.done{background:#7a2e2e;color:#fff;border-style:solid}
+.opbar{position:relative;height:40px;margin:14px 0;border-radius:20px;background:#d9d4c8;overflow:hidden}
+.opzone{position:absolute;left:40%;width:20%;top:0;bottom:0;background:#3e9b5f}
+.opmark{position:absolute;top:0;bottom:0;width:6px;margin-left:-3px;background:#111}

@@ -229,6 +229,10 @@ ACT.fire = id => {
   save();
   render();
   LASTHIT = { n, lost };
+  const said = worldReacts(kind === 'a' ? 'erase' : kind === 'n' ? 'nuke' : 'missile', n);
+  /* your own ministers have opinions too */
+  note += reactBlock(said) + cabinetSays(kind, n);
+  save();
   strikeSheet(note);
   const after = popNow(n);
   boom(kind, kind === 'a' ? n + ' is gone' : kind === 'n' ? 'Detonation over ' + n : 'Missile strike on ' + n, [

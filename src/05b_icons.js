@@ -402,7 +402,38 @@ const ICONS = (() => {
 const EMOJI = /\p{Extended_Pictographic}\uFE0F?(\u200D\p{Extended_Pictographic}\uFE0F?)*/gu;
 /* the chess board uses a bare ♟ as a piece, so only the emoji form of it is swapped */
 const iconFor = m => (m === '♟' ? null : ICONS[m.replace(/\uFE0F/g, '')]);
+/* every flat colour becomes a lit-from-above gradient, defined once and shared */
+const GRADS = new Set();
+let DEFS = null;
+function gloss(hex) {
+  const id = 'g' + hex.slice(1);
+  if (!GRADS.has(id)) {
+    GRADS.add(id);
+    if (!DEFS) {
+      DEFS = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      DEFS.setAttribute('aria-hidden', 'true');
+      DEFS.style.cssText = 'position:absolute;width:0;height:0';
+      document.body.appendChild(DEFS);
+    }
+    const full = hex.length === 4 ? '#' + [...hex.slice(1)].map(c => c + c).join('') : hex,
+      mix = (to, by) =>
+        '#' +
+        [1, 3, 5]
+          .map(i =>
+            Math.round(parseInt(full.slice(i, i + 2), 16) * (1 - by) + to * by)
+              .toString(16)
+              .padStart(2, '0'),
+          )
+          .join('');
+    DEFS.insertAdjacentHTML(
+      'beforeend',
+      `<linearGradient id="${id}" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="${mix(255, 0.45)}"/><stop offset=".5" stop-color="${full}"/><stop offset="1" stop-color="${mix(0, 0.3)}"/></linearGradient>`,
+    );
+  }
+  return `fill="url(#${id})"`;
+}
 function iconNode(k) {
+  k = k.replace(/fill="(#[0-9a-fA-F]{3,6})"/g, (m, hex) => gloss(hex));
   const t = document.createElement('template');
   t.innerHTML = `<svg class="emo" viewBox="0 0 24 24" aria-hidden="true" stroke="#2b211c" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round">${k}</svg>`;
   return t.content.firstChild;

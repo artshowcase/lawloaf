@@ -202,9 +202,10 @@ ACT.occupy = n => {
   (S.occ = S.occ || []).push(n);
   later('resist', between(3, 8), { n });
   toast(n + ' occupied');
+  const said = worldReacts('occupy', n);
   save();
   render();
-  realmSheet(n, '<p class="good">It is yours. Make the rules.</p>');
+  realmSheet(n, '<p class="good">It is yours. Make the rules.</p>' + reactBlock(said));
 };
 ACT.peaceTerms = n => {
   setRel(n, 'neutral');

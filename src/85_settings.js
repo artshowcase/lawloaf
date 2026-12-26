@@ -4,15 +4,23 @@ const SET = (() => {
   try {
     o = JSON.parse(localStorage.getItem('ll2_set') || '{}');
   } catch (e) {}
-  return Object.assign({ mute: false, vol: 0.25, lm: 'both', ts: 1, theme: 'auto' }, o);
+  return Object.assign({ mute: false, vol: 0.25, lm: 'both', ts: 1, theme: 'midnight' }, o);
 })();
+const THEMES = [
+  ['midnight', 'Midnight'],
+  ['crimson', 'Warlord'],
+  ['neon', 'Neon city'],
+  ['royal', 'Royal'],
+  ['paper', 'Paper'],
+];
 const saveSet = () => {
   try {
     localStorage.setItem('ll2_set', JSON.stringify(SET));
   } catch (e) {}
+  if (!THEMES.some(t => t[0] === SET.theme)) SET.theme = 'midnight';
   const d = document.documentElement;
   d.style.setProperty('--ts', SET.ts);
-  SET.theme === 'auto' ? d.removeAttribute('data-theme') : d.setAttribute('data-theme', SET.theme);
+  d.setAttribute('data-theme', SET.theme);
 };
 saveSet();
 ACT.setMute = () => {
@@ -47,14 +55,8 @@ const SETTINGS_HTML =
     )
     .join('')}</div>
  <div class="row sp mt"><span>Text size ${Math.round(SET.ts * 100)}%</span><span style="display:flex;gap:6px"><button class="tile" style="width:48px" data-a="setTS" data-p="-0.05" aria-label="Smaller">A−</button><button class="tile" style="width:48px" data-a="setTS" data-p="0.05" aria-label="Larger">A+</button></span></div>
- <div class="row mt">${[
-   ['auto', 'Auto'],
-   ['light', 'Light'],
-   ['dark', 'Dark'],
- ]
-   .map(
-     ([k, l]) =>
-       `<button class="btn ${SET.theme === k ? 'pri' : ''}" data-a="setTheme" data-p="${k}" style="text-align:center">${l}</button>`,
-   )
-   .join('')}</div>
+ <div class="sm mut mt">Theme</div><div class="themes">${THEMES.map(
+   ([k, l]) =>
+     `<button class="swat s-${k} ${SET.theme === k ? 'on' : ''}" data-a="setTheme" data-p="${k}" aria-pressed="${SET.theme === k}"><i></i>${l}</button>`,
+ ).join('')}</div>
  <div class="row sp mt"><span>Sound effects</span><button class="tile" style="width:90px" data-a="setMute">${SET.mute ? 'Muted' : 'On'}</button></div><small>Strike sounds made with elevenlabs.io</small></div>`;

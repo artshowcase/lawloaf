@@ -300,7 +300,7 @@ function chatSheet(n, lines, res, ask) {
   <div class="mt">${lines.map(l => (typeof l === 'string' ? l : bubbleHTML(l.me ? l.sp : l, l.me))).join('')}</div>${res ? `<div class="card sm">${res}</div>` : ''}
   ${ask ? replyBtns(n) : ''}
   ${n.rel === 'dating' && deck().card ? btn('lvSwipe', '', '← Keep swiping', deck().left + ' left') : ''}
-  ${romanceBtns(n)}${childButtons(n)}
+  ${staffButtons(n)}${romanceBtns(n)}${childButtons(n)}
   <div class="grid mt">${opts.map(([k, x]) => `<button class="tile" data-a="inter" data-p="${n.id}|${k}">${x.l}</button>`).join('')}</div>
   ${age() >= 5 && n.cat !== 'friend' && n.cat !== 'parent' ? `<div class="mt">${btn('befriend', n.id, 'Send friend request', n.bond >= 20 ? 'They might accept' : 'Needs more trust first')}</div>` : ''}`);
 }
@@ -364,6 +364,10 @@ VIEW.people = el => {
     sec = (h, l) => (l.length ? `<div class="card"><h3>${h}</h3>${l.map(npcCard).join('')}</div>` : '');
   el.innerHTML =
     buzzHTML() +
+      (age() >= 18
+        ? btn('staffList', '', '👥 Your people', myCrew().length + ' working for you') +
+          btn('leaders', '', '📞 World leaders', 'they remember what you did')
+        : '') +
       Object.keys(CATS)
         .map(k => sec(CATS[k], NPCS(k)))
         .join('') +

@@ -128,7 +128,7 @@ ACT.rom = v => {
 askFirst('rom', v => String(v).endsWith('|dump') && 'Break up with them?');
 /* ---- forced labour: it pays, and the world comes looking ---- */
 const LABOUR_PAY = e =>
-  e.labour ? 800000 + Math.round((e.builds || []).reduce((s, id) => s + BUILDS.find(b => b[0] === id)[3], 0) * 0.4) : 0;
+  e.labour ? crewPay(e) + Math.round((e.builds || []).reduce((s, id) => s + BUILDS.find(b => b[0] === id)[3], 0) * 0.4) : 0;
 const labourCard = e =>
   age() < 18
     ? ''
@@ -139,10 +139,12 @@ ACT.labour = id => {
   if (e.labour) {
     if (!pay(500000)) return toast('You cannot afford the compensation');
     e.labour = 0;
+    e.crew = [];
     fx({ m: 6 });
     logAdd('You freed the workers on your island.', 'g');
   } else {
     e.labour = 1;
+    crewOf(e);
     fx({ m: -25, und: 15, hap: -4 });
     addHeat(15);
     logAdd('You started forcing people to work on your island.', 'b');

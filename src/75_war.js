@@ -62,7 +62,7 @@ ACT.dip = p => {
         S.stats.C / 200 +
         (relOf(n) === 'neutral' ? 0.2 : -0.1) -
         c.corr / 400 +
-        (c.gov === 'R' ? 0.1 : 0) +
+        ('RFP'.includes(c.gov) ? 0.1 : 0) +
         looksMod() * 0.04,
       0.05,
       0.85,

@@ -13,13 +13,15 @@ function draft() {
     if (d && d.looks >= 1 && d.looks <= 100 && d.stats) return d;
   } catch (e) {}
   const d = { looks: Math.random() < 1e-12 ? 100 : 1 + Math.floor(Math.random() * 99), stats: newStats(), rolls: 3 };
+  d.cn = pick(WORLD).n;
+  d.moves = 3;
   lsSet(DKEY, JSON.stringify(d));
   return d;
 }
 VIEW.menu = el => {
   const sv = loadSave();
   el.innerHTML = `<div class="body" style="padding-top:28px"><div class="c" style="font-size:44px">⚖️</div><h1 class="c" style="margin:4px 0 2px">Law Life</h1><p class="c mut">From the schoolyard to the highest office.</p>
-  ${sv && !sv.ended ? `<div class="card">${avatarHTML(sv, 60)}<b>${esc(sv.name)}</b><div class="mut sm">Age ${Math.floor(sv.t / 12)} · ${esc(sv.job)} · ${esc(sv.loc)}</div>${cloudBusy ? '<div class="sm mut">Checking your cloud save…</div>' : btn('cont', '', 'Continue', '', 'pri')}</div>` : ''}
+  ${sv && !sv.ended ? `<div class="card">${avatarHTML(sv, 60)}<b>${esc(sv.name)}</b><div class="mut sm">Age ${Math.floor(sv.t / 12)} · ${esc(jobTitle(sv.job, sv.loc))} · ${esc(sv.loc)}</div>${cloudBusy ? '<div class="sm mut">Checking your cloud save…</div>' : btn('cont', '', 'Continue', '', 'pri')}</div>` : ''}
   ${btn('newLife', '', 'New life', sv && !sv.ended ? 'Replaces your current life when you press Begin' : '', 'pri')}
   ${SAVEERR ? `<div class="card sm bad">${esc(SAVEERR)}</div>` : ''}${btn('impOpen', '', 'Import a save')}
   <div class="card mt"><h3>Account</h3><div class="sm mut">${esc(cloudMsg)}</div><input class="field mt" id="acc" value="${esc(ACC)}" maxlength="20" aria-label="Account name">${btn('setAcc', '', 'Switch account')}</div></div>`;
@@ -56,8 +58,14 @@ ACT.newLife = () => {
 ACT.newLifeGo = () => {
   closeSheet();
   const g = 'm',
-    cn = pick(WORLD).n;
-  CR = { name: '', g, cn, rolls: draft().rolls, look: null, traits: [], q: '' };
+    d = draft();
+  // saved with the draft, so leaving the screen cannot buy more rerolls
+  if (!CMAP[d.cn]) {
+    d.cn = pick(WORLD).n;
+    d.moves = 3;
+    lsSet(DKEY, JSON.stringify(d));
+  }
+  CR = { name: '', g, cn: d.cn, moves: d.moves, rolls: d.rolls, look: null, traits: [] };
   crRoll(true);
   crRender();
 };
@@ -95,15 +103,7 @@ function crRender() {
     hairs = hairLook(CR.g === 'n' ? 'b' : CR.g).concat(CR.g === 'n' ? HAIRIDS.filter(i => HAIR[i].g !== 'b') : []);
   const body = {
     id: () => `<div class="card"><h3>Identity</h3><div class="row">${['m', 'f', 'n'].map(g => `<button class="btn ${CR.g === g ? 'pri' : ''}" data-a="crG" data-p="${g}" style="text-align:center">${{ m: 'Male', f: 'Female', n: 'Other' }[g]}</button>`).join('')}</div>
-   <label class="sm mut">Birth country</label><input class="field" id="crSearch" placeholder="Search countries" value="${esc(CR.q)}" aria-label="Search countries"><div class="grid" style="max-height:150px;overflow:auto">${WORLD.filter(
-     c => c.n.toLowerCase().includes(CR.q.toLowerCase()),
-   )
-     .slice(0, 40)
-     .map(
-       c =>
-         `<button class="tile ${CR.cn === c.n ? 'on' : ''}" data-a="crC" data-p="${esc(c.n)}">${flag(c.iso)}<br>${esc(c.n)}</button>`,
-     )
-     .join('')}</div></div>`,
+</div><div class="card"><h3>Born in</h3><p>${flag(C(CR.cn).iso)} <b>${esc(CR.cn)}</b></p><p class="sm mut">${GOVLABEL(C(CR.cn))} · ${wealthNote(C(CR.cn)) || GDPT[C(CR.cn).gdp]} · ${money(C(CR.cn).pc * 1000)} per person</p><button class="btn" data-a="crLand" data-p="" ${CR.moves < 1 ? 'disabled' : ''}>🎲 Reroll country<small>${CR.moves} of 3 left</small></button></div>`,
     hair: () => `<div class="card"><h3>Hair</h3><div>${HC.map((c, i) => `<button class="swatch ${k.c === i ? 'on' : ''}" style="background:${c}" data-a="crF" data-p="c|${i}" aria-label="Hair colour ${i + 1}"></button>`).join('')}</div>
    <div class="grid mt"><button class="tile ${!k.h ? 'on' : ''}" data-a="crF" data-p="h|">Bald</button>${hairs.map((i, n) => `<button class="tile honly ${k.h === i ? 'on' : ''}" data-a="crF" data-p="h|${i}" aria-label="Hairstyle ${n + 1}">${avatarHTML({ look: Object.assign({}, k, { h: i }), age: 25 }, 64)}</button>`).join('')}</div></div>`,
     face: () =>
@@ -125,16 +125,6 @@ ACT.crTab = t => {
 function sheetFull(html) {
   const r = $('#app');
   r.innerHTML = `<div class="body">${html}</div>`;
-  const i = $('#crSearch');
-  if (i)
-    i.addEventListener('input', e => {
-      CR.q = e.target.value;
-      const p = e.target.selectionStart;
-      crRender();
-      const n = $('#crSearch');
-      n.focus();
-      n.setSelectionRange(p, p);
-    });
   const nm = $('#crName');
   if (nm) nm.addEventListener('input', e => (CR.name = e.target.value));
 }
@@ -152,7 +142,14 @@ ACT.crG = g => {
   CR.name = makeNameC(C(CR.cn).nm, g === 'n' ? 'x' : g);
   crRender();
 };
-ACT.crC = n => {
+ACT.crLand = () => {
+  const d = draft();
+  if (!(d.moves > 0)) return;
+  d.moves--;
+  d.cn = pick(WORLD.filter(c => c.n !== d.cn)).n;
+  lsSet(DKEY, JSON.stringify(d));
+  const n = d.cn;
+  CR.moves = d.moves;
   CR.cn = n;
   CR.name = makeNameC(C(n).nm, CR.g === 'n' ? 'x' : CR.g);
   crRender();
@@ -204,7 +201,7 @@ ACT.crGo = () => {
 VIEW.life = el => {
   const a = age(),
     pr = S.pres;
-  el.innerHTML = `${warnHTML()}<div class="card"><h3>${pr ? (S.flags.emperor ? 'Emperor of ' : 'President of ') + esc(S.loc) : esc(stageName(a))}</h3>${meter(S.stats.H, 'Health', S.stats.H < 35 ? 'bad' : '')}${meter(S.hap, 'Happiness')}${meter((S.m + 100) / 2, 'Morality · ' + Math.round(S.m), S.m < -20 ? 'bad' : S.m > 30 ? 'good' : '')}${S.fame >= 1 ? meter(S.fame, 'Fame · ' + Math.round(S.fame)) : ''}${S.dirty ? `<div class="sm warn">Dirty cash ${money(S.dirty)}</div>` : ''}</div>
+  el.innerHTML = `${warnHTML()}<div class="card"><h3>${pr ? (S.flags.emperor ? 'Emperor of ' : esc(C(S.loc).top) + ' of ') + esc(S.loc) : esc(stageName(a))}</h3>${meter(S.stats.H, 'Health', S.stats.H < 35 ? 'bad' : '')}${meter(S.hap, 'Happiness')}${meter((S.m + 100) / 2, 'Morality · ' + Math.round(S.m), S.m < -20 ? 'bad' : S.m > 30 ? 'good' : '')}${S.fame >= 1 ? meter(S.fame, 'Fame · ' + Math.round(S.fame)) : ''}${S.dirty ? `<div class="sm warn">Dirty cash ${money(S.dirty)}</div>` : ''}</div>
   <div class="card"><h3>On your mind</h3><i>${esc(S.t ? mindNow() : S.thoughts[0] || 'Big shapes. Warm voice.')}</i></div>
   ${!inside() && a >= 8 ? btn('phone', '', '📱 Phone', 'social, dating, news, grudges') : ''}
   ${gamesCard()}
@@ -292,12 +289,12 @@ VIEW.work = el => {
       h += `<div class="card"><h3>Bar exam</h3>${btn('retakeBar', '', 'Take the bar exam', S.flags.barBanTill > S.t ? 'Not allowed for ' + Math.ceil((S.flags.barBanTill - S.t) / 12) + ' more year(s)' : 'Ten questions. Six to pass.')}</div>`;
     if (S.flags.barPassed) {
       const nx = eligible();
-      h += `<div class="card"><h3>${esc(S.job)}</h3>${Object.values(ACTIONS)
+      h += `<div class="card"><h3>${esc(jobTitle(S.job))}</h3>${Object.values(ACTIONS)
         .filter(x => x.cat === 'work' && (!x.when || x.when()))
         .map(actionCard)
         .join(
           '',
-        )}${nx ? btn('runFor', '', 'Run for ' + nx[0], 'Age ' + nx[1] + '+', '') : `<div class="mut sm">${LADDER[S.rank + 1] ? 'Next: ' + LADDER[S.rank + 1][0] + ' at age ' + LADDER[S.rank + 1][1] : 'You reached the top.'}</div>`}</div>`;
+        )}${nx ? btn('runFor', '', (DICT(C(S.loc)) ? 'Rise to ' : 'Run for ') + jobTitle(nx[0]), 'Age ' + nx[1] + '+', '') : `<div class="mut sm">${LADDER[S.rank + 1] ? 'Next: ' + jobTitle(LADDER[S.rank + 1][0]) + ' at age ' + LADDER[S.rank + 1][1] : 'You reached the top.'}</div>`}</div>`;
     }
     if (S.flags.formerPres)
       h += `<div class="card"><h3>Former President</h3><div class="mut sm">You left office. Write your memoir, mentor, or just live.</div></div>`;
@@ -328,7 +325,7 @@ VIEW.world = el => {
       .map(n => `<div style="margin-top:6px">${esc(String(n.h).replace('{S}', S.name))}</div>`)
       .join('') || '<div class="mut">A quiet news day.</div>'
   }${btn('tv', '', 'Open TV', 'Home, world and market reporters')}</div>
-  <div class="card"><h3>${flag(c.iso)} ${esc(c.n)}</h3><div class="sm mut">${GOVLABEL(c)} · ${GDPT[c.gdp]} · ${MILT[c.mil]}</div>${meter(100 - c.corr, 'Clean government')}${meter(profile(c.n).press, 'Press freedom')}</div>${(
+  <div class="card"><h3>${flag(c.iso)} ${esc(c.n)}</h3><div class="sm mut">${GOVLABEL(c)} · led by the ${c.top}<br>${wealthNote(c) || GDPT[c.gdp]} · ${money(c.pc * 1000)} per person · ${MILT[c.mil]}</div>${meter(100 - c.corr, 'Clean government')}${meter(profile(c.n).press, 'Press freedom')}</div>${(
     X().inv || []
   )
     .filter(isIsle)

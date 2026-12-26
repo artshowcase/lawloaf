@@ -181,7 +181,7 @@ function goalHTML() {
   } else {
     const nx = LADDER[S.rank + 1];
     if (!nx) return '';
-    g = 'Become ' + nx[0];
+    g = 'Become ' + jobTitle(nx[0]);
     n = a < nx[1] ? 'Opens at age ' + nx[1] + '. Build reputation with cases and events.' : 'You can run now, on the Work tab.';
   }
   return `<div class="card goal"><h3>Next goal</h3><b>${g}</b><div class="sm mut">${n}</div></div>`;

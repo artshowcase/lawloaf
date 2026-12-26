@@ -94,7 +94,7 @@ CQ.crimeSeen = it => {
   };
 };
 CQ.complicit = it => {
-  const c = S.court[it.pl.cid];
+  const c = (S.court || {})[it.pl.cid];
   if (!c) return;
   return {
     icon: '⚖️',
@@ -129,7 +129,7 @@ CQ.complicit = it => {
   };
 };
 CQ.arrest = it => {
-  const c = S.court[it.pl.cid],
+  const c = (S.court || {})[it.pl.cid],
     n = c && S.ppl[c.who];
   if (!c || !n) return;
   c.st = 1;
@@ -139,7 +139,7 @@ CQ.arrest = it => {
   return null;
 };
 CQ.trial = it => {
-  const c = S.court[it.pl.cid],
+  const c = (S.court || {})[it.pl.cid],
     n = c && S.ppl[c.who];
   if (!c || !n) return;
   c.st = 2;

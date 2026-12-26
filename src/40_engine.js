@@ -135,12 +135,17 @@ function queueScene(sc, re) {
 }
 /* every waiting event, on one page; events of one kind share a card and one answer */
 let DECK = [];
+/* `off` was worked out when the event was queued; money may have been spent since */
+function short(c) {
+  const m = c.off !== undefined && /^\$([\d,.]+)([KMBT]?)$/.exec(c.sub || '');
+  return !!m && parseFloat(m[1].replace(/,/g, '')) * ({ K: 1e3, M: 1e6, B: 1e9, T: 1e12 }[m[2]] || 1) > S.cash;
+}
 function sceneButtons(sc, ci) {
   sc.choices = sc.choices || [{ t: 'OK', do: () => '' }];
   return sc.choices
     .map(
       (c, i) =>
-        `<button class="btn ${c.cls || ''}" data-a="sc" data-p="${ci}|${i}" ${c.off ? 'disabled' : ''}>${esc(c.t)}${c.sub ? `<small>${esc(c.sub)}</small>` : ''}</button>`,
+        `<button class="btn ${c.cls || ''}" data-a="sc" data-p="${ci}|${i}" ${c.off || short(c) ? 'disabled' : ''}>${esc(c.t)}${c.sub ? `<small>${esc(c.sub)}</small>` : ''}</button>`,
     )
     .join('');
 }
@@ -174,7 +179,7 @@ ACT.sc = p => {
     [ci, i] = s.includes('|') ? s.split('|') : [0, s],
     d = DECK[+ci],
     c = d && d[0].choices[+i];
-  if (!c || !SCQ.includes(d[0])) return;
+  if (!c || !SCQ.includes(d[0]) || short(c)) return;
   if (c.big) UNDO = JSON.stringify(S);
   CUR = d[0];
   const said = [];
@@ -243,7 +248,7 @@ function die(cause, note) {
 function showDeath() {
   const d = S.dead;
   sheet(
-    `<div class="c" style="font-size:40px">🕯️</div><h2 class="c">${esc(S.name)} died at ${d.age}</h2><div class="card mt"><b>${esc(d.cause)}</b><p>${esc(d.note)}</p>${d.warned.length ? `<div class="sm mut">Warnings you got: ${d.warned.map(esc).join(' → ')}</div>` : '<div class="sm mut">There were no warnings. That is a bug if you see this for a murder.</div>'}</div>${summaryHTML()}
+    `<div class="c" style="font-size:40px">🕯️</div><h2 class="c">${esc(S.name)} died at ${d.age}</h2><div class="card mt"><b>${esc(d.cause)}</b><p>${esc(d.note)}</p>${d.warned.length ? `<div class="sm mut">Warnings you got: ${d.warned.map(esc).join(' → ')}</div>` : '<div class="sm mut">There were no warnings. That is a bug if you see this for a murder.</div>'}</div>${verdictHTML()}${summaryHTML()}
   ${d.trans ? btn('transmigrate', '', '🌀 Transmigrate', 'Wake up in a new body', 'pri') : ''}${heirBtns()}${btn('toMenu', '', 'Back to menu', '')}`,
     { lock: true },
   );

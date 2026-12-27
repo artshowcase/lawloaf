@@ -11629,7 +11629,8 @@ YEAR_HOOKS.push(a => {
   }
   x.art = [];
   if (a >= 18) {
-    const n = between(2, 3);
+    /* never ask for more pieces than are left, or this loops forever and freezes the game */
+    const n = Math.min(between(2, 3), 50 - new Set(x.inv.filter(e => e.k === 'a').map(e => e.i)).size);
     while (x.art.length < n) {
       const i = R(50);
       if (!x.art.some(o => o.i === i) && !x.inv.some(e => e.k === 'a' && e.i === i)) {

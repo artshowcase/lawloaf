@@ -327,3 +327,6 @@ body.nodev :is(.dev,[data-a^=adm],[data-a^=cheat],[data-a^=dev]){display:none!im
 .chside small{font-weight:700}
 .chside .plunger{position:absolute;top:-26px;width:44px;height:14px;border-radius:8px 8px 2px 2px;border:2px solid #1c1712;background:linear-gradient(#f4f6f8,#8b96a5)}
 .chside:not(.on) .plunger{height:7px;top:-19px}
+.pbars{display:flex;align-items:flex-end;gap:8px;height:88px}.pbars i{flex:1;background:var(--good,#3f7d4e);border-radius:6px 6px 0 0}.pbars i.neg{background:var(--bad,#9d3b34)}
+.coev{border:2px solid var(--bad,#9d3b34)}
+.newpart .stars{font-size:28px;font-weight:800}

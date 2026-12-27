@@ -197,5 +197,15 @@ await t('own icons replace emoji and warning buttons stay normal buttons',async(
     OWNER=true;S.cheat=false;TAB='board';render();if($('#app').innerText.includes('Cheaty Person')||!document.querySelector('[data-a="playersOpen"]'))return false;
     playersSheet();const y=$('#sheetRoot').textContent;if(!y.includes('Cheaty Person')||!y.includes('used cheats'))return false;closeSheet();
     OWNER=false;render();playersSheet();return !_sheetOpen&&!document.querySelector('[data-a="playersOpen"]')}finally{OWNER=o;localStorage.removeItem('ll2_cheaty');S=JSON.parse(keep);closeSheet();TAB='life';if(b)localStorage.setItem('ll2_board',b);else localStorage.removeItem('ll2_board');render()}});
+  await t('company depth: plan, team, rivals, problems, IPO, sell',()=>{const keep=JSON.stringify(S);try{
+    S.t=360;S.pres=null;S.ended=0;S.flags.inside=0;S.loc='Italy';S.cash=1e9;S.ap=9;delete X().co;ACT.coPick('phone');const c=coFix(co());c.funds=1e9;
+    for(const k in c.parts)c.parts[k]=2;ACT.coHire('ops');ACT.coHire('ops');ACT.coHire('mkt');if(coMaxRun(c)!==2)return false;
+    for(const k in CO_TABS){ACT.coTab(k);if(!$('#sheetRoot').textContent.includes('Fund'))return false}
+    ACT.coLaunch();ACT.coSet('t|2');ACT.coSet('r|1');ACT.coGo();if(c.gen!==1||c.sold!==age()||!c.hist.length)return false;
+    c.ev='recall';const f=c.funds;ACT.coEv(0);if(c.ev||c.funds>=f)return false;
+    ACT.coExpand();if(c.area!==1)return false;ACT.coRival('0|buy');if(c.rivals.length!==2)return false;
+    c.ev='strike';coYear();if(!co()||c.ev==='strike'&&c.morale>70)return false;
+    c.rep=80;c.gen=3;c.funds=1e9;ACT.coIPO();if(c.ipo!==25||coShare(c)!==75||coFree(c)>c.funds-c.put+1)return false;
+    const cash=S.cash,v=coValue(c);ACT.coExit();ACT.yes();return !co()&&S.cash===cash+v}finally{S=JSON.parse(keep);SCQ.length=0;coTab='make';closeSheet();render()}});
   await t('broken save is backed up and reported',()=>{lsSet(KEY(),'{broken');return loadSave()===null&&lsGet(KEY()+'_bak')==='{broken'&&!!SAVEERR});
 console.log(fails.length?'FAIL\n- '+fails.join('\n- '):'PASS',errs.length?errs:'');await b.close();process.exit(fails.length||errs.length?1:0)})();

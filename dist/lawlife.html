@@ -19375,6 +19375,8 @@ const shortId = id =>
   String(id || '')
     .slice(-6)
     .toUpperCase();
+/* the page owner's default account is the dev one and is never listed; their other accounts play like anyone's */
+const listable = list => (OWNER === true ? Object.fromEntries(Object.entries(list).filter(([k]) => k !== 'main')) : list);
 const boardLocal = () => {
   try {
     return JSON.parse(lsGet('ll2_board') || '{}').list || {};
@@ -19425,7 +19427,7 @@ function lifeTick() {
   boardPush();
 }
 function boardPush() {
-  if (!DB || !cloudOK || !UID || OWNER !== false) return;
+  if (!DB || !cloudOK || !UID || OWNER === null) return;
   clearTimeout(boardT);
   boardT = setTimeout(async () => {
     try {
@@ -19433,7 +19435,7 @@ function boardPush() {
         old = await doc.get(),
         list = { ...((old.exists && old.data().list) || {}), ...boardLocal() };
       boardScan(list);
-      const out = JSON.stringify({ list });
+      const out = JSON.stringify({ list: listable(list) });
       if (out === boardSent) return;
       await doc.set(JSON.parse(out));
       boardSent = out;
@@ -19513,8 +19515,7 @@ VIEW.board = el => {
   boardLoad();
   let local = boardLocal();
   boardScan(local);
-  // the owner's own accounts are never listed
-  local = OWNER === true ? [] : Object.values(local).map(r => ({ ...r, id: UID, me: true }));
+  local = Object.values(listable(local)).map(r => ({ ...r, id: UID, me: true }));
   const others = (BOARD || []).filter(r => !r.me || !local.some(l => slug(l.acct) === slug(r.acct)));
   const rank = r => Number(r.best) || Number(r.feats) || 0;
   const list = CLAUDE_LIVES.concat(local, others).sort((a, b) => rank(b) - rank(a) || b.age - a.age || b.worth - a.worth);
@@ -19528,7 +19529,6 @@ async function boardStart() {
     try {
       const u = await claude.use('user');
       OWNER = !!(u && (await u.isOwner()));
-      if (OWNER) await DB.doc('board/' + UID).delete(); // an entry written before we knew
     } catch (e) {
       if (OWNER === null) return;
     }

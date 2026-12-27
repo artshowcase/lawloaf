@@ -301,7 +301,11 @@ VIEW.work = el => {
     if (S.flags.formerPres)
       h += `<div class="card"><h3>Former President</h3><div class="mut sm">You left office. Write your memoir, mentor, or just live.</div></div>`;
   }
-  if (!pr && a >= 8) h += CARDS.map(f => f()).join('');
+  if (shut()) h += regimeCard();
+  else {
+    h += secCard() + coCard();
+    if (!pr && a >= 8) h += CARDS.map(f => f()).join('');
+  }
   el.innerHTML = h || '<div class="card mut">Nothing here yet.</div>';
 };
 document.addEventListener('input', e => {

@@ -215,7 +215,7 @@ document.addEventListener('click', () => {
   const t = tapped;
   tapped = null;
   if (document.querySelector('.boom')) return;
-  if (!t || t.a === 'ageUp' || t.a === 'mapPick') return t && t.a === 'mapPick' && sfx('flip');
+  if (!t || t.a === 'ageUp' || t.a === 'chTap' || t.a === 'mapPick') return t && t.a === 'mapPick' && sfx('flip');
   const d = S && S.id === t.id ? purseNow() - t.$ : 0,
     no = /^(Need |No |Not |Too |The treasury needs)|refus|declin|cannot/i.test(lastToast);
   const [snd, bits] = KIND[no ? 'no' : d < 0 ? 'spent' : d > 0 ? 'earned' : kindOf(t.a, t.p)];

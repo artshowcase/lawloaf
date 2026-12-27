@@ -42,9 +42,10 @@ const TAUNT = {
   ],
 };
 function taunt(name, when) {
-  let pool = TAUNT[when];
+  /* grown-ups get the filthier mouths most of the time */
+  let pool = age() >= 18 && chance(0.7) ? SPICE[when] : TAUNT[when];
   /* nobody trusts a player who never loses */
-  if (when === 'lost' && rigged()) pool = pool.filter(t => t[0] === 'suspect' || t[0] === 'rage');
+  if (when === 'lost' && rigged()) pool = TAUNT.lost.filter(t => t[0] === 'suspect' || t[0] === 'rage');
   const [mood, line] =
     pool[
       fresh(

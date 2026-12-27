@@ -546,7 +546,7 @@ function healthTick(a) {
 /* ---- elections ---- */
 function eligible() {
   const nx = LADDER[S.rank + 1];
-  return nx && age() >= nx[1] && S.job !== 'Student' && S.flags.barPassed ? nx : null;
+  return nx && !shut() && age() >= nx[1] && S.job !== 'Student' && S.flags.barPassed ? nx : null;
 }
 ACT.runFor = () => {
   const nx = eligible();

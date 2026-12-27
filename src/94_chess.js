@@ -278,8 +278,12 @@ function chEnd(res) {
 }
 function chPlay(m) {
   const c = chess(),
-    g = chMake(chLoad(c.fen), m);
+    g = chMake(chLoad(c.fen), m),
+    men = f => f.split(' ')[0].replace(/[^a-z]/gi, '').length,
+    had = men(c.fen);
   c.fen = chFen(g);
+  /* ElevenLabs recordings in assets/sfx; silent until the files are there */
+  recorded(men(c.fen) < had ? 'chtake' : 'chmove');
   c.last = [m.from, m.to];
   let res = chResult(g);
   if (c.t) {

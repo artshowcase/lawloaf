@@ -305,13 +305,13 @@ const ACTV = [
 function actvHTML() {
   if (inside()) return prisonCard();
   const a = age(),
-    l = ACTV.filter(x => a >= x[3] && a <= x[4]),
+    l = ACTV.filter(x => a >= x[3] && a <= x[4] && (!shut() || x[4] < 18)),
     o = ONE.filter(oneOpen);
   return `<div class="card"><h3>Activities</h3><div class="grid2">${l.map(x => btn('actv', x[0], x[1], x[2] || '1 AP')).join('')}${o.map(x => btn('one', x[0], x[1], x[2] || '1 AP')).join('')}</div>${PUR.some(purOpen) ? btn('careers', '', '🏅 Careers and hobbies', 'Sport, arts, service, law and more', 'pri') : ''}</div>`;
 }
 ACT.actv = id => {
   const x = ACTV.find(v => v[0] === id);
-  if (!x || inside() || age() < x[3] || age() > x[4]) return;
+  if (!x || inside() || age() < x[3] || age() > x[4] || (shut() && x[4] >= 18)) return;
   if (S.ap < 1) return toast('No AP left this year');
   S.ap--;
   const sc = scnChain(id);

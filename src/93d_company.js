@@ -89,8 +89,20 @@ const indOf = id => IND.find(i => i.id === id);
 const coCost = i => cost(indOf(i).size);
 const co = () => X().co;
 const coOpen = () => age() >= 18 && !inside() && !S.ended && !shut();
-const partCost = (c, k) => cost(indOf(c.ind).size * 0.08 * (c.parts[k] + 1) ** 1.6);
-const coShare = c => c.inv.reduce((a, b) => a - b.share, 100);
+/* engineers make research cheaper, up to half price */
+const partCost = (c, k) =>
+  cost(indOf(c.ind).size * 0.08 * (c.parts[k] + 1) ** 1.6 * (1 - 0.05 * Math.min(10, (c.staff || {}).eng || 0)));
+/* older companies get the newer fields the first time they are opened */
+function coFix(c) {
+  c.staff = c.staff || { eng: 0, mkt: 0, ops: 0 };
+  if (c.morale == null) c.morale = 70;
+  c.area = c.area || 0;
+  c.hist = c.hist || [];
+  if (!c.rivals)
+    c.rivals = ['Vantor', 'Kessai', 'Brightline'].map((n, k) => ({ n: n + ' ' + indOf(c.ind).name, q: 0.8 + k * 0.7 }));
+  return c;
+}
+const coShare = c => c.inv.reduce((a, b) => a - b.share, 100 - (c.ipo || 0));
 /* c.put is investor money: it can be spent on the business but never pocketed */
 const coFree = c => Math.max(0, c.funds - (c.put || 0));
 const coQual = c => indOf(c.ind).parts.reduce((a, k) => a + c.parts[k], 0) / indOf(c.ind).parts.length;
@@ -107,22 +119,12 @@ function coSheet(note = '') {
     );
     return;
   }
+  coFix(c);
   const i = indOf(c.ind),
     q = coQual(c);
-  sheet(`<div class="rowx">${cart(i.art, 72)}<span><h2 style="margin:0">${esc(c.name)}</h2><small class="mut">${i.name} · you own ${coShare(c)}%</small></span></div>${note}
-  <div class="clocks"><span>Fund <b>${money(c.funds)}</b></span><span>Name <b>${Math.round(c.rep)}</b></span></div>${meter(q * 20, 'Product quality', q > 3 ? 'good' : '')}
-  <h3 class="grp">Research and development</h3>${i.parts
-    .map(k => {
-      const lv = c.parts[k],
-        [n, a, spec] = PART[k],
-        sp = spec.split(','),
-        price = lv < 5 ? partCost(c, k) : 0;
-      return `<button class="btn part" data-a="coDev" data-p="${k}" ${lv < 5 && c.funds >= price ? '' : 'disabled'}>${cart(a, 56, lv)}<span>${n}<small>${lv ? sp[lv - 1] : 'Not developed yet'}</small><small>${lv < 5 ? 'Next: ' + sp[lv] + ' · ' + money(price) : 'Best in the world'}</small></span></button>`;
-    })
-    .join('')}
-  <h3 class="grp">Business</h3>${bar(c.sold !== age() && q > 0 && S.ap > 0, 'coLaunch', '', '🚀 Launch a product', c.sold === age() ? 'One launch a year' : q ? '1 AP' : 'Develop a part first', 'pri')}
-  <div class="grid2">${btn('coInv', '', 'Investors', c.inv.length + ' on board')}${btn('coMarket', '', 'Invest elsewhere', 'other companies')}${bar(S.cash >= cost(100000), 'coPut', '', 'Put money in', money(cost(100000)))}${bar(S.cash >= cost(1000000), 'coPut', '1', 'Put money in', money(cost(1000000)))}${bar(coFree(c) > 1000, 'coTake', '', 'Pay a dividend', 'half of ' + money(coFree(c)))}${btn('coClose', '', 'Close the company', 'sell what is left')}</div>
-  ${c.log.length ? `<h3 class="grp">History</h3>${c.log.map(x => `<p class="sm mut">${x}</p>`).join('')}` : ''}`);
+  sheet(`<div class="rowx">${cart(i.art, 72)}<span><h2 style="margin:0">${esc(c.name)}</h2><small class="mut">${i.name} · you own ${coShare(c)}%${c.ipo ? ' · public' : ''}</small></span></div>${note}${coEventHTML(c)}
+  <div class="clocks"><span>Fund <b>${money(c.funds)}</b></span><span>Name <b>${Math.round(c.rep)}</b></span><span>Team <b>${coHeads(c)}</b></span></div>${meter(q * 20, 'Product quality', q > 3 ? 'good' : '')}
+  ${pillsRow(Object.entries(CO_TABS), coTab, 'coTab')}${coPage[coTab](c, i, q)}`);
 }
 ACT.company = () => coSheet();
 ACT.coPick = id => {
@@ -158,42 +160,69 @@ ACT.coDev = k => {
   save();
   coSheet(`<div class="card newpart">${cart(a, 120, c.parts[k])}<b>${n}: ${spec.split(',')[c.parts[k] - 1]}</b></div>`);
 };
-function coLaunch(luck = 0.65 + Math.random() * 0.8) {
-  const c = co(),
-    size = coCost(c.ind),
+/* what a run would cost, sell for and be wanted at, before luck */
+function coQuote(c, tier, run) {
+  const B = coCost(c.ind) / 1000,
     q = coQual(c),
-    sales = Math.round(size * (0.1 + q ** 1.6 * 0.17) * luck * (1 + c.rep / 200)),
-    spent = Math.round(size * (0.1 + q * 0.09)),
-    profit = sales - spent,
-    investors = profit > 0 ? Math.round((profit * (100 - coShare(c))) / 100) : 0;
+    T = COTIERS[tier],
+    fit = T.pull * clamp(1 + (q - T.need) * 0.25, 0.25, 1.25),
+    rival = c.rivals.length ? c.rivals.reduce((a, r) => a + r.q, 0) / c.rivals.length : 0,
+    units = RUNS[run][1],
+    price = B * T.price * (0.6 + q * 0.25),
+    demand =
+      1000 *
+      (0.15 + q * 0.15) *
+      (1 + c.rep / 150) *
+      (1 + 0.06 * c.staff.mkt) *
+      (1 + 0.25 * c.area) *
+      (1.15 - 0.05 * c.rivals.length) *
+      clamp(1 + (q - rival) * 0.15, 0.5, 1.5) *
+      fit;
+  return { units, price, demand, build: Math.round(units * B * (0.35 + q * 0.08)) };
+}
+function coLaunch(luck = 0.65 + Math.random() * 0.8, tier = 1, run = 0) {
+  const c = coFix(co()),
+    q = coQual(c),
+    o = coQuote(c, tier, run),
+    sold = Math.min(o.units, Math.round(o.demand * luck * (0.8 + c.morale / 350))),
+    /* leftovers go in a clearance sale at 30% */
+    sales = Math.round(sold * o.price + (o.units - sold) * o.price * 0.3),
+    profit = sales - o.build,
+    investors = profit > 0 ? Math.round((profit * (100 - coShare(c))) / 100) : 0,
+    score = clamp(Math.round(2 + q * 1.5 + (q - COTIERS[tier].need) * 0.5 + (luck - 1) * 2), 1, 10);
   c.funds += profit - investors;
   c.sold = age();
   c.gen++;
-  c.rep = clamp(c.rep + (profit > 0 ? 3 + q * 2 : -8));
+  c.last = profit;
+  c.rep = clamp(c.rep + (score - 5) * 2 + (sold === o.units ? 3 : 0) - (sold < o.units / 2 ? 5 : 0));
+  c.hist = [...c.hist, profit].slice(-6);
   c.log = [
-    `${year()} · model ${c.gen}: sold ${money(sales)}, profit ${money(profit)}${investors ? ', investors took ' + money(investors) : ''}.`,
+    `${year()} · model ${c.gen} (${COTIERS[tier].n}): ${sold} of ${o.units} sold, ${score}/10, profit ${money(profit)}${investors ? ', investors took ' + money(investors) : ''}.`,
     ...c.log,
   ].slice(0, 8);
-  return { sales, profit, investors };
+  return { sales, profit, investors, sold, units: o.units, score };
 }
-ACT.coLaunch = () => {
+ACT.coLaunch = () => coPlanSheet();
+ACT.coGo = () => {
   const c = co();
   if (!c || !coOpen() || c.sold === age() || !coQual(c) || S.ap < 1) return;
+  const [tier, run] = coPick_;
+  if (run > coMaxRun(c) || c.funds < coQuote(c, tier, run).build) return toast('The fund cannot pay for that run');
   S.ap--;
-  const r = coLaunch(),
+  const r = coLaunch(undefined, tier, run),
     i = indOf(c.ind);
   if (r.profit > 0) fx({ hap: 5, fame: 2 });
   else fx({ hap: -5 });
   S.news.unshift({
     t: S.t,
-    h: c.name + (r.profit > 0 ? ' launch sells out' : ' launch flops'),
+    h: c.name + (r.sold === r.units ? ' launch sells out' : r.profit > 0 ? ' launch turns a profit' : ' launch flops'),
     k: r.profit > 0 ? 'good' : 'bad',
   });
   logAdd(c.log[0], r.profit > 0 ? 'g' : 'b');
   save();
   render();
   coSheet(
-    `<div class="card newpart">${cart(i.art, 130)}<b>${esc(c.name)} model ${c.gen}</b><span>${r.profit > 0 ? 'Profit ' + money(r.profit) : 'Loss ' + money(-r.profit)}</span></div>`,
+    `<div class="card newpart">${cart(i.art, 130)}<b>${esc(c.name)} model ${c.gen}</b><span class="stars">${r.score}/10</span><small>"${CRITIC[Math.min(4, Math.floor((r.score - 1) / 2))]}"</small><span>${r.sold} of ${r.units} sold · ${r.profit > 0 ? 'Profit ' + money(r.profit) : 'Loss ' + money(-r.profit)}</span></div>`,
   );
 };
 ACT.coPut = big => {
@@ -330,7 +359,16 @@ function coYear() {
     v.paid = (v.paid || 0) + v.year;
     return true;
   });
-  c.funds -= Math.round(coCost(c.ind) * 0.04);
+  coFix(c);
+  if (c.ev) coChoose(c, EVENTS[c.ev].opts.length - 1); // ignored problems take the do-nothing answer
+  c.funds -= Math.round(coCost(c.ind) * (0.04 + 0.01 * c.area)) + coHeads(c) * coWage(c);
+  for (const r of c.rivals) r.q = Math.min(5, r.q + Math.random() * 0.3);
+  c.morale = clamp(c.morale - between(2, 9));
+  if (c.morale < 25) {
+    const k = Object.keys(c.staff).find(k => c.staff[k] > 0);
+    if (k) (c.staff[k]--, logAdd('Someone at ' + c.name + ' quit. Morale is low.', 'b'));
+  }
+  if (c.gen && chance(0.45)) c.ev = pick(Object.keys(EVENTS));
   if (c.funds < 0) {
     logAdd(c.name + ' went bankrupt.', 'b');
     fx({ hap: -10 });

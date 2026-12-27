@@ -11580,6 +11580,8 @@ const RARS = [
   ['Mythic', 4, 75e6, 200e6, [25, 35], 40, 'r5'],
 ];
 const artRar = i => {
+  /* three fixed Mythic pieces, or "Own 3 Mythic pieces" cannot be earned */
+  if (i % 17 === 5) return 4;
   let r = hrand('art' + i)() * 100,
     a = 0;
   for (let k = 0; k < 5; k++) {

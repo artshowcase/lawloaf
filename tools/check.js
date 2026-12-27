@@ -209,5 +209,6 @@ await t('own icons replace emoji and warning buttons stay normal buttons',async(
     const cash=S.cash,v=coValue(c);ACT.coExit();ACT.yes();return !co()&&S.cash===cash+v}finally{S=JSON.parse(keep);SCQ.length=0;coTab='make';closeSheet();render()}});
   await t('owning almost all the art does not freeze the year',()=>{const keep=JSON.stringify(S);try{
     S.t=360;S.ended=0;X().inv=[...Array(49)].map((_,i)=>({k:'a',i,r:0,paid:1,v:1,ap:6,yr:2000}));YEAR_HOOKS.forEach(h=>{if(String(h).includes('x.art'))h(30)});return X().art.length===1}finally{S=JSON.parse(keep);render()}});
+  await t('there are enough Mythic pieces to own three',()=>[...Array(50).keys()].filter(i=>artRar(i)===4).length>=3&&[0,1,2,3].every(r=>[...Array(50).keys()].some(i=>artRar(i)===r)));
   await t('broken save is backed up and reported',()=>{lsSet(KEY(),'{broken');return loadSave()===null&&lsGet(KEY()+'_bak')==='{broken'&&!!SAVEERR});
 console.log(fails.length?'FAIL\n- '+fails.join('\n- '):'PASS',errs.length?errs:'');await b.close();process.exit(fails.length||errs.length?1:0)})();

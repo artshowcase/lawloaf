@@ -11,15 +11,28 @@ function chClockHTML(c, side) {
   return `<div id="chclock" class="chclock" aria-label="Chess clock, ${c.t ? 'time left' : 'time used'}">${face(1, 'Them')}${face(0, 'You')}</div>`;
 }
 
-/* a hand seen from above, fingertips pinching at (50,40); the sleeve runs far down off the screen */
-const chHandSVG = (skin, sleeve) =>
-  `<svg viewBox="0 0 100 620" aria-hidden="true"><g stroke="#1c1712" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
-  <path d="M28 170h52l8 450H20z" fill="${sleeve}"/><path d="M26 160h56l2 24H24z" fill="#f4f1ea"/>
-  <path d="M30 162C22 132 16 112 22 92c4-14 14-20 24-18l22 4c12 4 18 16 17 32-1 20-6 36-9 52z" fill="${skin}"/>
-  <path d="M60 80c2-16 16-18 19-2l2 22c-4 10-14 10-19 2z" fill="${skin}"/><path d="M75 92c8-8 16-2 15 10l-3 24c-6 8-14 4-14-6z" fill="${skin}"/>
-  <path d="M38 94c-6-18-4-38 4-50 5-8 15-8 17 1 2 8-4 14-4 24 0 8 8 10 9 18-4 14-18 18-26 7z" fill="${skin}"/>
-  <path d="M26 112C10 100 8 76 18 62c6-9 17-14 24-10 7 5 2 13-5 17-7 5-9 12-6 20 4 8 10 12 9 22z" fill="${skin}"/>
-  <path d="M47 42q5-3 9 2M28 58q6-5 11-4M48 100q10 6 22 2" fill="none" stroke-width="1.8"/></g></svg>`;
+/* back of a right hand picking something up: thumb and index meet at (50,40), the other three curl beside them.
+   Fingers are left open at the base so they grow out of the hand without a seam. */
+const chHandSVG = (skin, sleeve) => {
+  const f = d => `<path d="${d}" fill="${skin}"/>`,
+    line = (d, w = 1.2, col = 'rgba(60,25,10,.45)') => `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}"/>`,
+    nail = (x, y, turn) =>
+      `<g transform="translate(${x} ${y}) rotate(${turn})"><path d="M-3.6 5C-4.6-3-2.5-7 0-7S4.6-3 3.6 5Q0 7-3.6 5Z" fill="#f2c4bd" stroke-width="1.1"/>${line('M-1.6-3.5V1', 1.1, 'rgba(255,255,255,.7)')}</g>`;
+  return `<svg viewBox="0 0 100 620" aria-hidden="true"><g stroke="#1c1712" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M29 214L22 620H82L75 214Z" fill="${sleeve}"/><path d="M28 200Q52 195 76 200L77 222Q52 217 27 222Z" fill="#f4f1ea"/>
+  <path d="M34 204C35 186 33 176 29 164C25 150 26 134 36 118C46 112 58 112 66 116C76 119 85 122 86 130C87 148 80 163 73 176C70 185 70 194 71 204Z" fill="${skin}" stroke="none"/>
+  ${line('M34 204C35 186 33 176 29 164C25 150 26 134 36 118M86 130C87 148 80 163 73 176C70 185 70 194 71 204', 2, '#1c1712')}
+  ${f('M74 126C76 112 76 103 78 96C80 89 88 89 89 97C91 107 90 120 84 138')}
+  ${f('M65 126C66 100 66 88 68 80C70 71 80 71 81 81C83 95 81 110 79 130')}
+  ${f('M54 124C55 96 55 80 57 70C59 60 70 60 71 70C73 86 71 104 69 126')}
+  ${f('M31 168C20 152 12 134 13 118C13 106 16 98 22 88C28 76 32 62 38 48C40 40 47 37 50 42C53 48 48 55 45 63C41 74 40 82 37 92C34 102 34 106 37 116C40 126 43 130 45 136')}
+  ${f('M38 122C40 106 39 92 41 80C42 70 43 62 45 52C46 44 47 36 52 33C59 30 64 36 63 44C61 56 59 62 59 70C58 84 58 100 56 118')}
+  ${nail(54.5, 40, 14)}${nail(43.5, 47, 40)}
+  ${line('M43 68Q50 65 57 69M44 72Q50 70 56 73M41 92Q49 88 56 92M59 72Q64 69 70 73M69 83Q74 80 79 84M78 98Q83 96 87 99M19 98Q25 97 31 103')}
+  ${line('M47 116Q48 138 45 164M62 114Q60 140 54 168M75 122Q69 144 62 166', 2.4, 'rgba(255,255,255,.18)')}
+  ${line('M38 186Q52 190 68 185M30 158Q34 146 34 134')}
+  </g></svg>`;
+};
 
 function chHand(m, white, piece, taken, onLand, onPress, done) {
   const box = $('#chbox'),

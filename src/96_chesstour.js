@@ -60,6 +60,8 @@ ACT.ctPlay = () => {
   if (!ctOk() || !t) return;
   if (ctLive()) return ACT.chResume();
   const [, min] = CTC[t.tc];
+  CHGEN++;
+  CHHOLD = null;
   X().chess = { fen: CH_START, lvl: ctLevel(t.opp.r), over: '', last: [], tour: 1, t: [min * 60, min * 60], inc: CTC[t.tc][2] };
   CHSEL = -1;
   CHPRO = null;
@@ -114,7 +116,13 @@ setInterval(() => {
     dt = (now - CTLAST) / 1000;
   CTLAST = now;
   const c = S && chess();
-  if (!c || !c.t || c.over || CHBUSY || document.hidden || !_sheetOpen || !$('#chbox')) return;
+  if (!c || c.over || CHBUSY || document.hidden || !_sheetOpen || !$('#chbox') || !chLoad(c.fen).w) return;
+  if (!c.t) {
+    c.u = c.u || [0, 0];
+    c.u[0] += Math.min(dt, 1);
+    $('#chme').textContent = chClock(c.u[0]);
+    return;
+  }
   c.t[0] -= Math.min(dt, 1);
   if (c.t[0] <= 0) {
     c.t[0] = 0;

@@ -232,7 +232,7 @@ function chDraw() {
     })
     .join('');
   const say = c.over || (CHBUSY ? 'Thinking…' : check >= 0 ? 'Check! Your move.' : 'Your move.');
-  const html = `<div id="chbox"><div class="rowx"><b>♟️ Chess · ${CHLVL[c.lvl]}</b></div><p class="chsay" role="status">${esc(say)}</p>${c.over && c.taunt ? c.taunt : ''}${c.t ? `<div class="clocks"><span>Them <b>${chClock(c.t[1])}</b></span><span>You <b id="chme">${chClock(c.t[0])}</b></span></div>` : ''}<div class="chess">${cells}</div>${
+  const html = `<div id="chbox"><div class="rowx"><b>♟️ Chess · ${CHLVL[c.lvl]}</b></div><p class="chsay" role="status">${esc(say)}</p>${c.over && c.taunt ? c.taunt : ''}<div class="chess">${cells}</div>${chClockHTML(c, CHHOLD ? CHHOLD.side : g.w ? 0 : 1)}${
     CHPRO
       ? `<p>Promote to:</p><div class="grid">${[...'qrbn'].map(k => btn('chPro', k, CHG[k] + '\uFE0E ' + CHN[k])).join('')}</div>`
       : ''
@@ -278,14 +278,12 @@ function chEnd(res) {
 }
 function chPlay(m) {
   const c = chess(),
-    g = chMake(chLoad(c.fen), m),
-    men = f => f.split(' ')[0].replace(/[^a-z]/gi, '').length,
-    had = men(c.fen);
+    g = chMake(chLoad(c.fen), m);
   c.fen = chFen(g);
-  /* ElevenLabs recordings in assets/sfx; silent until the files are there */
-  recorded(men(c.fen) < had ? 'chtake' : 'chmove');
   c.last = [m.from, m.to];
   let res = chResult(g);
+  /* casual games: note the computer's thinking time on its side of the clock */
+  if (!c.t && c.u && g.w) c.u[1] += 1 + rnd() * 4;
   if (c.t) {
     const mover = g.w ? 1 : 0;
     /* the computer answers instantly, so charge it a believable think */
@@ -317,13 +315,14 @@ function chFen(g) {
 function chReply() {
   CHBUSY = 1;
   chDraw();
+  const gen = CHGEN;
   setTimeout(() => {
+    if (gen !== CHGEN) return;
     CHBUSY = 0;
     const c = chess();
-    if (!S || !c || c.over) return;
+    if (!S || !c || c.over || !$('#chbox')) return;
     const g = chLoad(c.fen);
-    if (!g.w) chPlay(chBest(g, c.lvl));
-    if ($('#chbox')) chDraw();
+    if (!g.w) chTurn(chBest(g, c.lvl));
   }, 250);
 }
 const chessOk = () => !S.ended && age() >= 6;
@@ -336,6 +335,8 @@ ACT.chNew = l => {
   CHSEL = -1;
   CHPRO = null;
   CHBUSY = 0;
+  CHGEN++;
+  CHHOLD = null;
   save();
   chDraw();
 };
@@ -344,6 +345,9 @@ ACT.chResume = () => {
   if (!c) return chessMenu();
   CHSEL = -1;
   CHPRO = null;
+  CHBUSY = 0;
+  CHGEN++;
+  CHHOLD = null;
   if (!c.over && !chLoad(c.fen).w) return chReply();
   chDraw();
 };
@@ -361,7 +365,7 @@ ACT.chTap = i => {
   }
   if (ms.length) {
     CHSEL = -1;
-    return chPlay(ms[0]) ? chReply() : chDraw();
+    return chTurn(ms[0], chReply);
   }
   CHSEL = own(g.b[i], true) ? i : -1;
   chDraw();
@@ -371,7 +375,7 @@ ACT.chPro = k => {
   if (!m) return;
   CHPRO = null;
   CHSEL = -1;
-  return chPlay(m) ? chReply() : chDraw();
+  return chTurn(m, chReply);
 };
 ACT.chQuit = () => {
   const c = chess();

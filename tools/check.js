@@ -181,5 +181,11 @@ await t('own icons replace emoji and warning buttons stay normal buttons',async(
     S.t=360;S.pres=null;S.ended=0;S.flags.inside=0;S.loc='Italy';S.rank=1;S.cash=1e6;S.debt=500;
     const n=mkNpc({age:30,bond:20,cat:'friend'});secSheet();if(!/secretary/.test($('#sheetRoot').textContent))return false;
     ACT.secDo('gift|'+n.id);ACT.secDo('gift|'+n.id);ACT.secDo('debt|');return n.bond===28&&S.debt===0}finally{S=JSON.parse(keep);closeSheet();render()}});
+  await t('chess: a hand moves the piece, presses the clock, and the computer answers',async()=>{const keep=JSON.stringify(S);try{
+    while(_sheetOpen)ACT.closeSheet();SCQ.length=0;S.t=360;S.pres=null;S.ended=0;S.flags.inside=0;X().chess=null;delete X().ctour;
+    ACT.chNew('0');if(document.querySelectorAll('.chside').length!==2)return false;
+    ACT.chTap(chSq('e2'));ACT.chTap(chSq('e4'));if(!chStill()&&!document.querySelector('.chhand'))return false;
+    for(let i=0;i<60&&!(chLoad(chess().fen).w&&!CHBUSY);i++)await new Promise(r=>setTimeout(r,100));
+    return chLoad(chess().fen).w&&!CHBUSY&&!document.querySelector('.chfx')&&document.querySelector('[data-side="0"]').classList.contains('on')&&chess().u[1]>0}finally{S=JSON.parse(keep);CHGEN++;CHBUSY=0;CHHOLD=null;closeSheet();render()}});
   await t('broken save is backed up and reported',()=>{lsSet(KEY(),'{broken');return loadSave()===null&&lsGet(KEY()+'_bak')==='{broken'&&!!SAVEERR});
 console.log(fails.length?'FAIL\n- '+fails.join('\n- '):'PASS',errs.length?errs:'');await b.close();process.exit(fails.length||errs.length?1:0)})();

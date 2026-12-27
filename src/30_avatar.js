@@ -69,6 +69,24 @@ function hairLook(g) {
   const m = HAIRIDS.filter(i => HAIR[i].g === g || HAIR[i].g === 'b');
   return m;
 }
+/* a few more strands every year from 2 to 6, in the hair colour chosen at creation */
+function totHair(a, col) {
+  const n = [0, 0, 9, 20, 36, 56, 84][a] || 0;
+  if (!n) return '';
+  let d = '';
+  for (let i = 0; i < n; i++) {
+    /* golden-ratio spread, so earlier strands stay put as new ones arrive */
+    const t = (i * 0.618 + 0.5) % 1,
+      u = (i * 0.377) % 1,
+      x = 210 + (t - 0.5) * 280,
+      top = 4 + Math.pow(Math.abs(t - 0.5) * 2, 2.2) * 92,
+      y = top + u * (14 + a * 9),
+      len = 16 + a * 6 + ((i * 7) % 11),
+      lean = (t - 0.5) * 34 + (i % 2 ? 9 : -9);
+    d += `M${x.toFixed(0)} ${y.toFixed(0)}q${(lean * 0.2).toFixed(0)} ${(len * 0.2 - 12).toFixed(0)} ${lean.toFixed(0)} ${(len * 0.75).toFixed(0)}`;
+  }
+  return `<svg class="toth" viewBox="0 0 420 515" aria-hidden="true"><path d="${d}" fill="none" stroke="${col}" stroke-width="${4 + a * 0.5}" stroke-linecap="round"/></svg>`;
+}
 function avatarHTML(o, w) {
   avCSS();
   const a = o.t != null ? Math.floor(o.t / 12) : (o.age ?? 30),
@@ -80,7 +98,7 @@ function avatarHTML(o, w) {
   if (a <= 6) {
     /* ages 2-6: the crying face shows when unhappy or ill */
     const cry = stressed(o) || !!(o.flags && o.flags.ill) || (o.stats && o.stats.H < 30);
-    return `<div class="av" style="--s:${w}px"><i class="tt ttf" style="background:${skc}"></i>${cry ? '<i class="tt ttt" style="background:#7cc0ff"></i>' : ''}<i class="tt ${cry ? 'ttc' : 'ttl'}" style="background:#0b0b0b"></i></div>`;
+    return `<div class="av" style="--s:${w}px"><i class="tt ttf" style="background:${skc}"></i>${cry ? '<i class="tt ttt" style="background:#7cc0ff"></i>' : ''}<i class="tt ${cry ? 'ttc' : 'ttl'}" style="background:#0b0b0b"></i>${totHair(a, HC[k.c] || HC[0])}</div>`;
   }
   const col = a > 62 ? '#d6d6dc' : HC[k.c] || HC[0],
     ink = 'background:#0b0b0b';

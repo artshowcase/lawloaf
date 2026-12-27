@@ -134,7 +134,7 @@ await t('own icons replace emoji and warning buttons stay normal buttons',async(
    if(C('North Korea').top!=='Supreme Leader'||!DICT(C('North Korea'))||DICT(C('Japan'))||C('Luxembourg').pc<=C('Switzerland').pc||C('Monaco').pc<=C('Luxembourg').pc)return false;
    localStorage.removeItem(DKEY);ACT.newLifeGo();if(CR.moves!==3||document.querySelector('[data-a=crC],#crSearch'))return false;const a=CR.cn;ACT.crLand();if(CR.cn===a||CR.moves!==2)return false;
    const b=CR.cn;ACT.newLifeGo();if(CR.cn!==b||CR.moves!==2)return false;ACT.crLand();ACT.crLand();const e=CR.cn;ACT.crLand();if(CR.cn!==e||CR.moves!==0||!document.querySelector('[data-a=crLand]').disabled)return false;
-   S=JSON.parse(keep);S.loc=S.country='North Korea';S.flags.barPassed=1;S.rank=0;S.job='Lawyer';S.t=360;S.cash=1e6;while(_sheetOpen)ACT.closeSheet();ACT.runFor();const txt=document.querySelector('#sheetRoot').innerText;while(_sheetOpen)closeSheet();
+   S=JSON.parse(keep);X().dynasty=1;S.loc=S.country='North Korea';S.flags.barPassed=1;S.rank=0;S.job='Lawyer';S.t=360;S.cash=1e6;while(_sheetOpen)ACT.closeSheet();ACT.runFor();const txt=document.querySelector('#sheetRoot').innerText;while(_sheetOpen)closeSheet();
    return /Nobody votes/.test(txt)&&jobTitle('President','North Korea')==='Supreme Leader'&&econ('Monaco')>econ('Burundi')}finally{S=JSON.parse(keep);if(d)localStorage.setItem(DKEY,d);else localStorage.removeItem(DKEY);TAB='life';render()}});
   await t('every game account is listed while alive, the owner is not, admin stays hidden from others',()=>{const keep=JSON.stringify(S),b=localStorage.getItem('ll2_board'),o=OWNER;try{localStorage.removeItem('ll2_board');OWNER=false;S.cheat=false;S.dead=null;const other=JSON.parse(keep);other.name='Second Player';other.cheat=false;other.dead=null;localStorage.setItem('ll2_friend',JSON.stringify(other));TAB='board';render();let x=$('#app').innerText;if(!x.includes('Second Player')||!x.includes('not complete yet')||!x.includes('account friend'))return false;OWNER=true;render();x=$('#app').innerText;if(x.includes('Second Player'))return false;document.body.classList.add('nodev');const e=document.createElement('button');e.dataset.a='admCash';document.body.appendChild(e);const c=S.cash;e.click();const hid=getComputedStyle(e).display==='none';e.remove();return hid&&S.cash===c}finally{OWNER=o;document.body.classList.remove('nodev');localStorage.removeItem('ll2_friend');S=JSON.parse(keep);TAB='life';if(b)localStorage.setItem('ll2_board',b);else localStorage.removeItem('ll2_board');render()}});
   await t('baby head, beards with a barber, and no bald women outside cancer treatment',()=>{const keep=JSON.stringify(S);try{
@@ -155,5 +155,31 @@ await t('own icons replace emoji and warning buttons stay normal buttons',async(
     for(let n=0;n<2;n++){ACT.docSurg();for(let i=0;i<7;i++)ACT.opCut(i);for(let i=0;i<3;i++){_op.at=50;ACT.opClamp()}for(let i=0;i<6;i++)ACT.opSew(i)}
     if(doc().lv!==1||_op)return false;
     ACT.docSurg();for(let i=0;i<7;i++)ACT.opCut(i);for(let i=0;i<4&&_op;i++){_op.at=0;ACT.opClamp();_op&&opHurt(30)}return !_op&&doc().w===0}finally{S=JSON.parse(keep);_op=null;while(_sheetOpen)closeSheet();render()}});
+  await t('a career picked from the list shows its scene at once',()=>{const keep=JSON.stringify(S);try{
+    S.t=84;S.pres=null;S.ended=0;S.flags.inside=0;S.loc='Italy';S.ap=5;careersSheet();document.querySelector('#sheetRoot [data-a="purGo"]').click();
+    return S.ap===4&&!!document.querySelector('#sheetRoot [data-a="sc"]')}finally{S=JSON.parse(keep);SCQ.length=0;closeSheet();render()}});
+  await t('toddler hair grows each year in the chosen colour',()=>{const k={s:1,e:2,b:1,m:0,h:'',c:3},h=a=>avatarHTML({look:k,age:a,hap:80},64),n=a=>(h(a).match(/q/g)||[]).length;
+    return h(4).includes(HC[3])&&n(2)<n(3)&&n(3)<n(6)&&!/toth/.test(h(7))});
+  await t('company: found, research, launch, friends invest, stakes, bankruptcy',()=>{const keep=JSON.stringify(S);try{
+    S.t=360;S.pres=null;S.ended=0;S.flags.inside=0;S.loc='Italy';S.cash=1e9;S.ap=9;delete S.flags.co;delete X().co;delete X().stk;
+    for(const i of IND){if(!CART[i.art]||i.parts.some(k=>!PART[k]||!CART[PART[k][1]]||PART[k][2].split(',').length!==5))return false}
+    ACT.coPick('phone');const c=co();if(!c||IND.length<50)return false;
+    ACT.coDev('chip');if(c.parts.chip!==1)return false;
+    const n=mkNpc({age:30,bond:80,cat:'friend'});ACT.coAsk(n.id);if(c.inv.length!==1||coShare(c)!==92)return false;
+    const r=coLaunch(1.45);if(r.profit<=0||r.investors<=0)return false;
+    ACT.coBuy('0|10000');if(X().stk.length!==1)return false;ACT.coSell('0');if(X().stk.length)return false;
+    n.bond=5;c.funds=-1e12;coYear();return !co()}finally{S=JSON.parse(keep);SCQ.length=0;closeSheet();render()}});
+  await t('North Korea: no business, sport or office; escape is possible',()=>{const keep=JSON.stringify(S);try{
+    S.t=360;S.pres=null;S.ended=0;S.flags.inside=0;S.loc='North Korea';S.flags.barPassed=1;X().dynasty=0;
+    let i=0;while(royal()&&i<50)S.id='x'+i++;
+    if(!shut()||coOpen()||eligible()||PUR.filter(purOpen).some(p=>p[0]!=='school'&&p[0]!=='army'))return false;
+    TAB='work';render();if(!document.querySelector('[data-a="escape"]')||document.querySelector('[data-a="company"]'))return false;
+    const b=document.createElement('button');b.dataset.a='casino';document.body.appendChild(b);b.click();b.remove();
+    if(_sheetOpen)return false;
+    for(let j=0;j<60&&S.loc==='North Korea';j++){S.flags.inside=0;S.cash=1e6;ACT.escape();ACT.yes()}return S.loc==='South Korea'}finally{S=JSON.parse(keep);SCQ.length=0;closeSheet();render()}});
+  await t('secretary reports and carries out orders',()=>{const keep=JSON.stringify(S);try{
+    S.t=360;S.pres=null;S.ended=0;S.flags.inside=0;S.loc='Italy';S.rank=1;S.cash=1e6;S.debt=500;
+    const n=mkNpc({age:30,bond:20,cat:'friend'});secSheet();if(!/secretary/.test($('#sheetRoot').textContent))return false;
+    ACT.secDo('gift|'+n.id);ACT.secDo('gift|'+n.id);ACT.secDo('debt|');return n.bond===28&&S.debt===0}finally{S=JSON.parse(keep);closeSheet();render()}});
   await t('broken save is backed up and reported',()=>{lsSet(KEY(),'{broken');return loadSave()===null&&lsGet(KEY()+'_bak')==='{broken'&&!!SAVEERR});
 console.log(fails.length?'FAIL\n- '+fails.join('\n- '):'PASS',errs.length?errs:'');await b.close();process.exit(fails.length||errs.length?1:0)})();

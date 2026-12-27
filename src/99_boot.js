@@ -104,3 +104,4 @@ setTimeout(() => {
     if (!S && !$('#crName')) render();
   }
 }, 6000);
+adultGate();

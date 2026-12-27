@@ -363,7 +363,8 @@ YEAR_HOOKS.push(a => {
     logAdd('Career earnings: ' + money(n), 'g');
   }
 });
-const purOpen = p => !S.pres && !inside() && !S.ended && age() >= p[4] && age() <= p[5];
+const purOpen = p =>
+  !S.pres && !inside() && !S.ended && age() >= p[4] && age() <= p[5] && (!shut() || p[0] === 'school' || p[0] === 'army');
 function careersSheet() {
   const l = PUR.filter(purOpen);
   sheet(
@@ -389,6 +390,7 @@ ACT.purGo = id => {
   if (!p || !purOpen(p) || (p[9] && p[9]())) return;
   if (S.ap < 1) return toast('No AP left this year');
   S.ap--;
+  closeSheet();
   const sc = scnChain('p_' + id);
   queueScene(sc, sc.re0);
   save();
@@ -447,7 +449,7 @@ const ONE = [
   ['lottery', 'Lottery ticket', '$5', 18, 95],
   ['museum', 'Museum heist', 'prison risk', 18, 65],
 ];
-const oneOpen = o => !S.pres && !inside() && !S.ended && age() >= o[3] && age() <= o[4];
+const oneOpen = o => !S.pres && !inside() && !S.ended && age() >= o[3] && age() <= o[4] && (!shut() || o[0] === 'bully');
 const WHERE = ['the coast', 'the mountains', 'Tokyo', 'Paris', 'a safari park', 'Rome', 'a quiet island'];
 ACT.one = id => {
   const o = ONE.find(x => x[0] === id);

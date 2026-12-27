@@ -131,7 +131,8 @@ function queueScene(sc, re) {
   }
   SCQ.push(sc);
   /* a second event while the first is still unanswered joins it on the same page */
-  if (!_sheetOpen || document.querySelector('#sheetRoot [data-a="sc"]')) nextScene();
+  const fromSheet = typeof event !== 'undefined' && event?.type === 'click' && event.target?.closest?.('#sheetRoot');
+  if (!_sheetOpen || fromSheet || document.querySelector('#sheetRoot [data-a="sc"]')) nextScene();
 }
 /* every waiting event, on one page; events of one kind share a card and one answer */
 let DECK = [];

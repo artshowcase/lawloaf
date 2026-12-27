@@ -192,5 +192,10 @@ await t('own icons replace emoji and warning buttons stay normal buttons',async(
     const n=mkNpc({age:30,bond:80,cat:'friend'});ACT.coAsk(n.id);ACT.coTake();const took=S.cash-start;ACT.coClose();ACT.yes();
     if(co()||S.cash-start>own||took>own)return false;
     startPres();TAB='work';render();return !!document.querySelector('#app [data-a="secretary"]')}finally{S=JSON.parse(keep);SCQ.length=0;closeSheet();TAB='life';render()}});
+  await t('owner panel lists cheated and dev accounts that the leaderboard hides',()=>{const keep=JSON.stringify(S),o=OWNER,b=localStorage.getItem('ll2_board');try{
+    localStorage.removeItem('ll2_board');const x=JSON.parse(keep);x.name='Cheaty Person';x.cheat=true;x.dead=null;localStorage.setItem('ll2_cheaty',JSON.stringify(x));
+    OWNER=true;S.cheat=false;TAB='board';render();if($('#app').innerText.includes('Cheaty Person')||!document.querySelector('[data-a="playersOpen"]'))return false;
+    playersSheet();const y=$('#sheetRoot').textContent;if(!y.includes('Cheaty Person')||!y.includes('used cheats'))return false;closeSheet();
+    OWNER=false;render();playersSheet();return !_sheetOpen&&!document.querySelector('[data-a="playersOpen"]')}finally{OWNER=o;localStorage.removeItem('ll2_cheaty');S=JSON.parse(keep);closeSheet();TAB='life';if(b)localStorage.setItem('ll2_board',b);else localStorage.removeItem('ll2_board');render()}});
   await t('broken save is backed up and reported',()=>{lsSet(KEY(),'{broken');return loadSave()===null&&lsGet(KEY()+'_bak')==='{broken'&&!!SAVEERR});
 console.log(fails.length?'FAIL\n- '+fails.join('\n- '):'PASS',errs.length?errs:'');await b.close();process.exit(fails.length||errs.length?1:0)})();

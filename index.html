@@ -19566,7 +19566,12 @@ const shortId = id =>
     .slice(-6)
     .toUpperCase();
 /* the page owner's default account is the dev one and is never listed; their other accounts play like anyone's */
-const listable = list => (OWNER === true ? Object.fromEntries(Object.entries(list).filter(([k]) => k !== 'main')) : list);
+/* every account is recorded; cheated ones and the owner's dev account show only in the owner's player panel */
+const ranked = r => !r.cheat && !r.dev;
+const marked = list => {
+  if (OWNER === true && list.main) list.main = { ...list.main, dev: true };
+  return list;
+};
 const boardLocal = () => {
   try {
     return JSON.parse(lsGet('ll2_board') || '{}').list || {};
@@ -19586,6 +19591,7 @@ function boardEntry(s, acct, old) {
     best: Math.max(feats, (old && old.best) || 0),
     worth: Math.round(s === S ? netWorth() : (s.cash || 0) - (s.debt || 0)),
     dead: !!s.dead,
+    cheat: !!s.cheat,
   };
 }
 /* every game account ever saved on this device, not only the one being played */
@@ -19600,16 +19606,15 @@ function boardScan(list) {
       } catch (e) {
         continue;
       }
-      if (o && o.stats && o.name && typeof o.t === 'number' && !o.cheat)
-        list[k.slice(4)] = boardEntry(o, k.slice(4), list[k.slice(4)]);
+      if (o && o.stats && o.name && typeof o.t === 'number') list[k.slice(4)] = boardEntry(o, k.slice(4), list[k.slice(4)]);
     }
   } catch (e) {}
 }
 /* counted per life; achievements themselves are kept per account */
 function lifeTick() {
-  if (!S || S.cheat) return;
+  if (!S) return;
   const f = (S.feats = S.feats || {});
-  for (let i = 0; i < GOAL; i++) if (!f[i] && ACH[i][2]()) f[i] = 1;
+  if (!S.cheat) for (let i = 0; i < GOAL; i++) if (!f[i] && ACH[i][2]()) f[i] = 1;
   const list = boardLocal(),
     k = slug(ACC);
   list[k] = boardEntry(S, String(ACC), list[k]);
@@ -19625,7 +19630,7 @@ function boardPush() {
         old = await doc.get(),
         list = { ...((old.exists && old.data().list) || {}), ...boardLocal() };
       boardScan(list);
-      const out = JSON.stringify({ list: listable(list) });
+      const out = JSON.stringify({ list: marked(list) });
       if (out === boardSent) return;
       await doc.set(JSON.parse(out));
       boardSent = out;
@@ -19666,6 +19671,40 @@ async function giftCheck() {
   } catch (e) {}
 }
 const GIFTS = [1e4, 1e6, 1e9];
+
+/* owner only: everyone who has an account here, ranked or not */
+function playersSheet(note = '') {
+  if (OWNER !== true) return;
+  const mine = marked(boardLocal());
+  boardScan(mine);
+  const here = Object.values(marked(mine)).map(r => ({ ...r, id: UID, me: true })),
+    rows = here.concat((BOARD || []).filter(r => !r.me || !here.some(l => slug(l.acct) === slug(r.acct)))),
+    ids = [...new Set(rows.map(r => r.id))];
+  sheet(`<h2>🛠️ All players</h2>${note}<p class="sm mut">${rows.length} account(s), ${ids.length} player(s). Money goes to the life that player has open. One gift per player a day.</p>
+  ${ids
+    .map(id => {
+      const accts = rows.filter(r => r.id === id),
+        wait = id ? hoursLeft(id) : 0;
+      return `<div class="card"><p><b>${accts[0].me ? 'You' : 'Player'}</b> <span class="mut sm">ID ${esc(shortId(id) || 'not signed in')}</span></p>${accts
+        .map(r => {
+          const c = C(String(r.country)),
+            why = r.dev ? 'your dev account' : r.cheat ? 'used cheats' : '';
+          return `<p class="sm">${c ? flag(c.iso) + ' ' : ''}<b>${esc(String(r.name).slice(0, 30))}</b> <span class="mut">account ${esc(String(r.acct).slice(0, 20))} · age ${Number(r.age) || 0} · ${money(Number(r.worth) || 0)} · ${Number(r.feats) || 0}/${GOAL}${r.dead ? ' · died' : ''}${why ? ' · not ranked: ' + why : ''}</span></p>`;
+        })
+        .join(
+          '',
+        )}${id ? `<div class="grid">${GIFTS.map(v => `<button class="btn" data-a="give" data-p="${esc(id)}|${v}" ${wait > 0 ? 'disabled' : ''}>${money(v)}<small>${wait > 0 ? 'in ' + wait + 'h' : 'send'}</small></button>`).join('')}</div>` : ''}</div>`;
+    })
+    .join('')}
+  ${BOARD ? '' : '<p class="sm bad">Only your own device is shown. Open the claude.ai page signed in to see other players.</p>'}`);
+}
+ACT.playersOpen = async () => {
+  if (OWNER !== true) return;
+  playersSheet();
+  boardAt = 0;
+  await boardLoad();
+  if (/All players/.test($('#sheetRoot').textContent)) playersSheet();
+};
 ACT.giveOpen = id => {
   if (OWNER !== true) return;
   sheet(
@@ -19675,6 +19714,7 @@ ACT.giveOpen = id => {
 ACT.give = async p => {
   const [id, v] = p.split('|');
   if (OWNER !== true || !DB || !GIFTS.includes(+v)) return;
+  const panel = /All players/.test($('#sheetRoot').textContent);
   closeSheet();
   try {
     const doc = DB.doc('gifts/' + id),
@@ -19689,6 +19729,7 @@ ACT.give = async p => {
       toast('Sent ' + money(+v));
     }
     render();
+    if (panel) playersSheet();
   } catch (e) {
     toast('Could not send it. Try again.');
   }
@@ -19705,12 +19746,14 @@ VIEW.board = el => {
   boardLoad();
   let local = boardLocal();
   boardScan(local);
-  local = Object.values(listable(local)).map(r => ({ ...r, id: UID, me: true }));
-  const others = (BOARD || []).filter(r => !r.me || !local.some(l => slug(l.acct) === slug(r.acct)));
+  local = Object.values(marked(local))
+    .filter(ranked)
+    .map(r => ({ ...r, id: UID, me: true }));
+  const others = (BOARD || []).filter(r => ranked(r) && (!r.me || !local.some(l => slug(l.acct) === slug(r.acct))));
   const rank = r => Number(r.best) || Number(r.feats) || 0;
   const list = CLAUDE_LIVES.concat(local, others).sort((a, b) => rank(b) - rank(a) || b.age - a.age || b.worth - a.worth);
   const now = S.cheat ? null : Object.keys(S.feats || {}).length;
-  el.innerHTML = `<div class="card"><h3>The 100 challenge</h3><p class="sm">Get all ${GOAL} achievements in one life. Die first and you lose.</p>${now === null ? '<p class="sm bad">This life used cheats, so it is not ranked.</p>' : meter(now, 'This life', 'good')}${UID ? `<p class="sm mut">Your player ID: <b>${esc(shortId(UID))}</b></p>` : ''}${OWNER === true ? '<p class="sm mut">You own this page, so your accounts stay off the board.</p>' : ''}</div>
+  el.innerHTML = `<div class="card"><h3>The 100 challenge</h3><p class="sm">Get all ${GOAL} achievements in one life. Die first and you lose.</p>${now === null ? '<p class="sm bad">This life used cheats, so it is not ranked.</p>' : meter(now, 'This life', 'good')}${UID ? `<p class="sm mut">Your player ID: <b>${esc(shortId(UID))}</b></p>` : ''}${OWNER === true ? btn('playersOpen', '', '🛠️ All players', 'every account, and send money · only you see this', 'pri') : ''}</div>
   <div class="card"><h3>Leaderboard</h3>${list.map((r, i) => boardRow(r, i + 1)).join('')}<p class="sm mut">${BOARD ? 'Everyone who has played on this page, finished or not.' : 'Other players show up on the claude.ai page when signed in.'}</p></div>`;
 };
 async function boardStart() {

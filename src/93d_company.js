@@ -91,6 +91,8 @@ const co = () => X().co;
 const coOpen = () => age() >= 18 && !inside() && !S.ended && !shut();
 const partCost = (c, k) => cost(indOf(c.ind).size * 0.08 * (c.parts[k] + 1) ** 1.6);
 const coShare = c => c.inv.reduce((a, b) => a - b.share, 100);
+/* c.put is investor money: it can be spent on the business but never pocketed */
+const coFree = c => Math.max(0, c.funds - (c.put || 0));
 const coQual = c => indOf(c.ind).parts.reduce((a, k) => a + c.parts[k], 0) / indOf(c.ind).parts.length;
 const bar = (on, a, p, label, sub, cls) =>
   `<button class="btn ${cls || ''}" data-a="${a}" data-p="${p}" ${on ? '' : 'disabled'}>${label}<small>${sub}</small></button>`;
@@ -119,7 +121,7 @@ function coSheet(note = '') {
     })
     .join('')}
   <h3 class="grp">Business</h3>${bar(c.sold !== age() && q > 0 && S.ap > 0, 'coLaunch', '', '🚀 Launch a product', c.sold === age() ? 'One launch a year' : q ? '1 AP' : 'Develop a part first', 'pri')}
-  <div class="grid2">${btn('coInv', '', 'Investors', c.inv.length + ' on board')}${btn('coMarket', '', 'Invest elsewhere', 'other companies')}${bar(S.cash >= cost(100000), 'coPut', '', 'Put money in', money(cost(100000)))}${bar(S.cash >= cost(1000000), 'coPut', '1', 'Put money in', money(cost(1000000)))}${bar(c.funds > 1000, 'coTake', '', 'Pay a dividend', 'half the fund')}${btn('coClose', '', 'Close the company', 'sell what is left')}</div>
+  <div class="grid2">${btn('coInv', '', 'Investors', c.inv.length + ' on board')}${btn('coMarket', '', 'Invest elsewhere', 'other companies')}${bar(S.cash >= cost(100000), 'coPut', '', 'Put money in', money(cost(100000)))}${bar(S.cash >= cost(1000000), 'coPut', '1', 'Put money in', money(cost(1000000)))}${bar(coFree(c) > 1000, 'coTake', '', 'Pay a dividend', 'half of ' + money(coFree(c)))}${btn('coClose', '', 'Close the company', 'sell what is left')}</div>
   ${c.log.length ? `<h3 class="grp">History</h3>${c.log.map(x => `<p class="sm mut">${x}</p>`).join('')}` : ''}`);
 }
 ACT.company = () => coSheet();
@@ -205,18 +207,18 @@ ACT.coPut = big => {
 };
 ACT.coTake = () => {
   const c = co();
-  if (!c || !coOpen() || c.funds <= 1000) return;
-  const half = Math.floor(c.funds / 2),
-    mine = Math.round((half * coShare(c)) / 100);
+  if (!c || !coOpen() || coFree(c) <= 1000) return;
+  /* investors already take their cut of every profit at launch */
+  const half = Math.floor(coFree(c) / 2);
   c.funds -= half;
-  S.cash += mine;
+  S.cash += half;
   save();
-  coSheet(coNote(`Dividend paid. Your part: ${money(mine)}.`));
+  coSheet(coNote(`Dividend paid: ${money(half)}.`));
 };
 ACT.coClose = () => {
   const c = co();
   if (!c || !coOpen()) return;
-  S.cash += Math.max(0, Math.round((c.funds * coShare(c)) / 100));
+  S.cash += coFree(c);
   logAdd('You closed ' + c.name + '.');
   delete X().co;
   save();
@@ -237,7 +239,7 @@ function coInvSheet(note = '') {
     .sort((a, b) => b.bond - a.bond)
     .slice(0, 12);
   sheet(`<h2>Investors</h2>${note}<p class="sm mut">A friend with bond 50+ can put money in every year. Each one takes 8% of profits. Up to five.</p>
-  ${c.inv.map(v => `<button class="btn" data-a="coDrop" data-p="${v.id}">${esc(v.name)}<small>${money(v.year)} a year for ${v.share}% · tap to buy them out for ${money(v.year)}</small></button>`).join('')}
+  ${c.inv.map(v => `<button class="btn" data-a="coDrop" data-p="${v.id}">${esc(v.name)}<small>${money(v.year)} a year for ${v.share}% · tap to pay back ${money(v.paid || v.year)} and buy them out</small></button>`).join('')}
   <h3 class="grp">Who could invest</h3>${list.map(n => bar(c.inv.length < 5 && n.bond >= 50, 'coAsk', n.id, esc(n.name), `${'★'.repeat(wealthOf(n))}${'☆'.repeat(5 - wealthOf(n))} potential · bond ${Math.round(n.bond)} · ${n.bond >= 50 ? money(coPledge(n)) + ' a year' : 'not close enough yet'}`)).join('') || '<p class="sm">You have no grown-up friends yet.</p>'}
   ${btn('coFind', '', 'Meet someone with money', '1 AP')}${btn('company', '', 'Back')}`);
 }
@@ -247,8 +249,9 @@ ACT.coAsk = id => {
     n = S.ppl[id];
   if (!c || !coOpen() || !n || !n.alive || n.bond < 50 || c.inv.length >= 5 || c.inv.some(v => v.id === n.id)) return;
   const year_ = coPledge(n);
-  c.inv.push({ id: n.id, name: n.name, year: year_, share: 8 });
+  c.inv.push({ id: n.id, name: n.name, year: year_, share: 8, paid: year_ });
   c.funds += year_;
+  c.put = (c.put || 0) + year_;
   logAdd(n.name + ' invested ' + money(year_) + ' in ' + c.name + '.', 'g');
   save();
   coInvSheet(coNote(`${esc(n.first)} is in. First ${money(year_)} has arrived.`));
@@ -256,8 +259,10 @@ ACT.coAsk = id => {
 ACT.coDrop = id => {
   const c = co(),
     v = c && c.inv.find(x => String(x.id) === String(id));
-  if (!v || c.funds < v.year) return toast('The fund cannot cover the buyout');
-  c.funds -= v.year;
+  const back = v && (v.paid || v.year);
+  if (!v || c.funds < back) return toast('The fund cannot cover the buyout');
+  c.funds -= back;
+  c.put = Math.max(0, (c.put || 0) - back);
   c.inv.splice(c.inv.indexOf(v), 1);
   save();
   coInvSheet();
@@ -321,6 +326,8 @@ function coYear() {
     const n = S.ppl[v.id];
     if (!n || !n.alive || n.bond < 25) return (logAdd(v.name + ' stopped investing in ' + c.name + '.', 'b'), false);
     c.funds += v.year;
+    c.put = (c.put || 0) + v.year;
+    v.paid = (v.paid || 0) + v.year;
     return true;
   });
   c.funds -= Math.round(coCost(c.ind) * 0.04);

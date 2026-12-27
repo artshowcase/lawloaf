@@ -187,5 +187,10 @@ await t('own icons replace emoji and warning buttons stay normal buttons',async(
     ACT.chTap(chSq('e2'));ACT.chTap(chSq('e4'));if(!chStill()&&!document.querySelector('.chhand'))return false;
     for(let i=0;i<60&&!(chLoad(chess().fen).w&&!CHBUSY);i++)await new Promise(r=>setTimeout(r,100));
     return chLoad(chess().fen).w&&!CHBUSY&&!document.querySelector('.chfx')&&document.querySelector('[data-side="0"]').classList.contains('on')&&chess().u[1]>0}finally{S=JSON.parse(keep);CHGEN++;CHBUSY=0;CHHOLD=null;closeSheet();render()}});
+  await t('investor money cannot be pocketed, and a president has a secretary',()=>{const keep=JSON.stringify(S);try{
+    S.t=360;S.pres=null;S.ended=0;S.flags.inside=0;S.loc='Italy';S.cash=1e9;delete X().co;ACT.coPick('phone');const c=co(),start=S.cash,own=c.funds;
+    const n=mkNpc({age:30,bond:80,cat:'friend'});ACT.coAsk(n.id);ACT.coTake();const took=S.cash-start;ACT.coClose();ACT.yes();
+    if(co()||S.cash-start>own||took>own)return false;
+    startPres();TAB='work';render();return !!document.querySelector('#app [data-a="secretary"]')}finally{S=JSON.parse(keep);SCQ.length=0;closeSheet();TAB='life';render()}});
   await t('broken save is backed up and reported',()=>{lsSet(KEY(),'{broken');return loadSave()===null&&lsGet(KEY()+'_bak')==='{broken'&&!!SAVEERR});
 console.log(fails.length?'FAIL\n- '+fails.join('\n- '):'PASS',errs.length?errs:'');await b.close();process.exit(fails.length||errs.length?1:0)})();

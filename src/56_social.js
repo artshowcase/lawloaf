@@ -41,11 +41,10 @@ const feed = () => {
   return (x.feed = x.feed || []);
 };
 function rename(n) {
-  let nm = makeName(C(n.cn).nm, n.g);
-  /* bounded: never loop forever looking for a name that is not yours */
-  for (let i = 0; i < 25 && nm.first === S.name.split(' ')[0]; i++) nm = makeName(C(n.cn).nm, n.g);
+  const nm = makeName(C(n.cn).nm, n.g);
   n.first = nm.first;
   n.name = nm.full;
+  NameDeck.claim(n);
 }
 function pushFeed(c) {
   const f = feed();
@@ -63,23 +62,22 @@ function convo(a, b) {
     op = moodOf(a);
   let c, t;
   if (r < 0.4 && age() < 12) {
-    const t = (age() < 4 ? fresh('t_baby', TALK.baby) : fresh('t_kid', TALK.kid)).replace('{me}', me);
     c = {
       topic: 'me',
       d: 1,
       kid: 1,
       lines: [
-        [a.id, t],
-        [b.id, fresh('t_kre', TALK.kre)],
+        [a.id, say(a, 'ABOUT_KID', { peer: b })],
+        [b.id, say(b, 'RE_GOOD', { peer: a })],
       ],
       s: a.first + ' and ' + b.first + ' talked about how you are growing',
     };
   } else if (r < 0.4) {
     const rich = tl() > 0 && chance(0.5),
       d = op > 5 ? 1 : op < -5 ? -1 : 0,
-      kind = rich ? 'rich' : d > 0 ? 'good' : d < 0 ? 'bad' : 'meh',
-      re = fresh('g_re_' + kind, GOSSIP['re' + kind[0].toUpperCase() + kind.slice(1)]);
-    t = fresh('g_' + kind, GOSSIP[kind]).replace('{me}', me);
+      kind = rich ? 'RICH' : d > 0 ? 'GOOD' : d < 0 ? 'BAD' : 'MEH';
+    t = say(a, 'GOSSIP_' + kind, { peer: b });
+    const re = say(b, 'RE_' + kind, { peer: a });
     b.bond = clamp(b.bond + d * 2, -100, 100);
     remember(b, 'heard about you from ' + a.first, d * 3, 'gossip');
     if (rich && ['greedy', 'proud'].includes(b.trait)) b.bond -= 1;
@@ -101,7 +99,7 @@ function convo(a, b) {
     c = {
       topic: 'bond',
       d: up ? 1 : -1,
-      lines: fresh(up ? 't_up' : 't_down', up ? TALK.up : TALK.down).map((t, i) => [i ? b.id : a.id, t]),
+      lines: [a, b].map((s, i) => [s.id, say(s, up ? 'WARMER' : 'COLDER', { peer: i ? a : b })]),
       s: a.first + ' and ' + b.first + (up ? ' grew closer' : ' had an argument'),
     };
   } else if (r < 0.8) {
@@ -115,8 +113,8 @@ function convo(a, b) {
         x: x.id,
         d: -1,
         lines: [
-          [a.id, 'Do not tell anyone, but ' + x.first + ' ' + x.secret + '.'],
-          [b.id, fresh('t_secret', TALK.secret)],
+          [a.id, say(a, 'SECRET', { who2: x.first, dirt: x.secret, peer: b })],
+          [b.id, say(b, 'WHOA', { peer: a })],
         ],
         s: a.first + ' shared a secret about ' + x.first + ' with ' + b.first,
       };
@@ -124,27 +122,20 @@ function convo(a, b) {
       c = {
         topic: 'chat',
         lines: [
-          [a.id, 'Did you see ' + x.first + ' today?'],
-          [b.id, fresh('t_saw', TALK.saw)],
+          [a.id, say(a, 'SAW_ASK', { who2: x.first, peer: b })],
+          [b.id, say(b, 'SAW', { who2: x.first, peer: a })],
         ],
         s: a.first + ' and ' + b.first + ' talked about ' + x.first,
       };
     }
   } else {
-    const wk = pick([
-      'work is slow',
-      'prices keep climbing',
-      'the news is crazy',
-      'the weather has been awful',
-      'a new place opened downtown',
-    ]);
     c = {
       topic: 'chat',
       lines: [
-        [a.id, 'Can you believe it? ' + wk[0].toUpperCase() + wk.slice(1) + '.'],
-        [b.id, fresh('t_news', TALK.news)],
+        [a.id, say(a, 'NEWS_ASK', { peer: b })],
+        [b.id, say(b, 'NEWS_RE', { peer: a })],
       ],
-      s: a.first + ' and ' + b.first + ' chatted (' + wk + ')',
+      s: a.first + ' and ' + b.first + ' chatted about nothing much',
     };
     a.nb[b.id] = clamp((a.nb[b.id] || 0) + 1, -100, 100);
   }
@@ -344,15 +335,7 @@ CQ.beg = () => {
   return {
     icon: '🙏',
     title: n.name + ' asks for money',
-    body:
-      npcLine(
-        n,
-        pick([
-          'I am in trouble and you are the only one I can ask.',
-          'You have done so well. Could you spare something for me?',
-          'Just a loan, I will pay you back. I promise.',
-        ]),
-      ) + `<p class="sm mut">${esc(n.role)} · asks for ${money(amt)}</p>`,
+    body: npcLine(n, say(n, 'NEED')) + `<p class="sm mut">${esc(n.role)} · asks for ${money(amt)}</p>`,
     choices: [
       {
         t: 'Give it',
@@ -609,7 +592,7 @@ CQ.investorReturn = it => {
   return {
     icon: '📈',
     title: n.name + ' wants returns',
-    body: npcLine(n, 'It has been a while. I would like to see what my ' + money(amt) + ' turned into.'),
+    body: npcLine(n, say(n, 'RETURNS')),
     choices: [
       {
         t: 'Pay 1.5x',
@@ -711,7 +694,7 @@ function prisonTick() {
 }
 function prisonSheet(n, res) {
   sheet(`<div class="row" style="align-items:center">${avatarHTML(n, 54)}<div style="flex:3"><h2>${esc(n.name)}</h2><div class="mut sm">${esc(n.role)} · <span class="rar r1">In prison</span> · ${Math.max(0, n.jail - S.t)} months left</div></div></div>
-  ${res || lineFor(n).join('') + replyBtns(n)}<div class="grid mt">${btn('prVisit', n.id, 'Visit', '1 AP')}${age() >= 6 ? btn('prLetter', n.id, 'Write a letter', '1 AP') : ''}${S.pres ? btn('pardon', n.id, 'Pardon', 'costs public support') : ''}</div>`);
+  ${res || npcLine(n, say(n, 'PRISON'))}<div class="grid mt">${btn('prVisit', n.id, 'Visit', '1 AP')}${age() >= 6 ? btn('prLetter', n.id, 'Write a letter', '1 AP') : ''}${S.pres ? btn('pardon', n.id, 'Pardon', 'costs public support') : ''}</div>`);
 }
 ACT.prVisit = id => {
   const n = S.ppl[id];

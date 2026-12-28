@@ -89,27 +89,6 @@ ACT.secDo = p => {
 };
 const secCard = () => (isBoss() ? `<div class="card">${btn('secretary', '', '🗂️ Secretary', 'Reports and orders')}</div>` : '');
 
-/* ===== 18+ trash talk: grown-up players only, added on top of the usual lines ===== */
-const SPICE = {
-  pre: [
-    ['cocky', 'Stretch first, sweetheart. You are about to get absolutely fucked up.'],
-    ['confident', 'Hope you brought lube, because this is going to be rough on you.'],
-  ],
-  lost: [
-    ['suspect', 'I can feel a vibrator on your ass down there! That’s the only way you saw that coming.'],
-    ['rage', 'Holy shit. You just bent me over that board.'],
-    ['doubt', 'Fuck me sideways, you actually did it.'],
-    ['rage', 'You smug son of a bitch. You screwed me so hard I need a cigarette.'],
-    ['suspect', 'Those hands are wired to something that buzzes, I know it.'],
-  ],
-  won: [
-    ['cocky', 'That was quicker than your last date, wasn’t it?'],
-    ['cocky', 'You play like you’ve got one hand down your pants.'],
-    ['confident', 'Bend over and kiss that trophy goodbye.'],
-    ['cocky', 'Cry about it, then take your sorry ass home.'],
-    ['doubt', 'Good game? No. That was a goddamn massacre.'],
-  ],
-};
 /* a one-time notice before the first life on this device */
 function adultGate() {
   if (navigator.webdriver || lsGet('ll2_18')) return;

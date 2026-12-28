@@ -21,8 +21,6 @@ await t('unanswered scene is saved',()=>{while(_sheetOpen)ACT.closeSheet();S.pen
 await p.reload();await p.waitForSelector('#boot',{state:'detached'});await p.waitForTimeout(100);
 await t('scene returns after reload',()=>{cloudBusy=false;ACT.cont();return _sheetOpen===1&&!!document.querySelector('#sheetRoot [data-a=sc]')});
 await t('answering clears it, rewind brings it back',()=>{const n=S.pend.length;UNDO=JSON.stringify(S);ACT.sc(CUR.choices.length-1);const gone=S.pend.length===n-1;S.undo=3;ACT.undo();return gone&&S.pend.length>=1&&_sheetOpen===1});
-await t('every chat group has 10 lines',()=>Object.values(LINES).length===12&&Object.values(LINES).every(g=>g.length===10));
-await t('every line has three answers with reactions',()=>Object.entries(LINES).every(([g,l])=>QA[g]&&QA[g].length===l.length&&QA[g].every(r=>{const q=r.split('~');return q.length===3&&q.every(x=>x.split('>').length===2&&x.split('>').every(Boolean))})));
 await t('answering a line changes the bond once',()=>{SAVEERR='';while(_sheetOpen)ACT.closeSheet();const n=Object.values(S.ppl).find(n=>n.cat==='parent'&&n.alive);S.t=8*12;n.said=-1;ACT.chat(n.id);const b=n.bond,btns=document.querySelectorAll('#sheetRoot [data-a=bx]').length;ACT.bx(n.id+'|0');ACT.bx(n.id+'|0');const ok=btns===3&&n.bond===Math.min(100,b+5);ACT.closeSheet();return ok});
 await t('playground is for children only',()=>{while(_sheetOpen)ACT.closeSheet();S.t=5*12;const k=actvHTML();return /Hide and seek/.test(k)&&!/Rob a bank|shift|bout/.test(k)});
 await t('a robbery half way through survives a reload',()=>{S.t=25*12;S.ap=3;S.pend=[];SCQ=[];ACT.actv('heist');ACT.sc(0);return S.pend.length===1&&S.pend[0].i===1});
@@ -66,14 +64,12 @@ await t('court wins, losses and crimes are counted',()=>{S.t=30*12;S.flags.barPa
 await clr();
 await t('the dead can wake in a new body and keep what they unlocked',()=>{S.t=60*12;const n=Object.keys(achStore()).length;die('Test','x');S.dead.trans=true;showDeath();ACT.transmigrate();return !S.dead&&chain().trans===1&&age()<25&&Object.keys(achStore()).length>n-1});
 await clr();
-await t('every conversation has three answers with comebacks',()=>{const all=[...Object.values(BANTER).flat(),...CAST.map(c=>c.slice(3))];return all.length>=80&&all.every(r=>r.length===4&&r.slice(1).every(x=>x.split('>').length===2))});
 await t('chatting is a back and forth, and they have an opinion',()=>{S.t=30*12;S.flags.inside=0;const n=mkNpc({age:30,cat:'friend'});ACT.chat(n.id);const b=n.bond;document.querySelector('#sheetRoot [data-a=bx]').click();const ok=n.bond!==b&&document.querySelector('#sheetRoot [data-a=bxMore]')&&$('#sheetRoot').innerText.includes(n.first+' thinks');document.querySelector('#sheetRoot [data-a=bxMore]').click();const more=!!document.querySelector('#sheetRoot [data-a=bx]');ACT.closeSheet();return ok&&more});
-await t('children never get the swearing pool',()=>{S.t=10*12;const n=mkNpc({age:40,cat:'friend'});const k=banterPool(n);S.t=30*12;const m=mkNpc({age:15,cat:'contact'});return k==='kid'&&banterPool(m)==='teen'});
+await t('children never get the swearing pool',()=>{S.t=10*12;const rude=/\b(fuck\w*|shit\w*|bullshit|bitch|asshole|damn|goddamn|hell|piss|bastard|ass)\b/i;const bad=n=>{n.temper=100;n.speechStyle='blunt';n.bond=-60;return ['REJECT_HOSTILE','RAGE','LOCKED','ACCEPT_WARM','FLIRT_YES'].some(o=>{for(let i=0;i<30;i++){if(rude.test(say(n,o,{noun:'that'})))return true}return false})};const a=bad(mkNpc({age:40,cat:'friend'}));S.t=30*12;const b=bad(mkNpc({age:15,cat:'contact'}));return !a&&!b});
 await t('good looks are rare and harder to match',()=>{let hi=0;for(let i=0;i<4000;i++)if(rollLooks()>=70)hi++;S.looks=50;return hi<700&&hi>300&&matchOdds(20)>matchOdds(60)&&matchOdds(60)>matchOdds(95)});
 await t('swiping left skips, swiping right opens a chat',()=>{S.ap=3;S.flags.deck=null;ACT.lvSwipe();const c=document.querySelectorAll('#sheetRoot [data-a=swipe]').length;ACT.swipe('0');const left=deck().left;let ok=false;for(let i=0;i<9&&!ok;i++){deck().card.looks=8;ACT.swipe('1');ok=!!document.querySelector('#sheetRoot [data-a=bx]')&&!!document.querySelector('#sheetRoot [data-a=lvSwipe]')}ACT.closeSheet();return c===2&&left===9&&ok});
 await t('the dating filter shows only who was asked for and costs the swapped card',()=>{S.ap=3;S.flags.deck=null;ACT.lvSwipe();const d=deck();d.card.g='m';ACT.want('f');let ok=d.card.g==='f'&&d.left===9;for(let i=0;i<8;i++){ACT.swipe('0');ok=ok&&d.card.g==='f'}ACT.closeSheet();return ok});
 await clr();
-await t('nobody parrots you back',()=>{S.t=30*12;S.flags.xs={};for(const k in X_TALK)for(const g of Object.values(X_TALK[k]))for(const [a,b] of g)if(a===b)return false;return Object.keys(INTER).every(k=>X_TALK[k])});
 await t('an insult brings up the outraged card with the three choices',()=>{S.t=30*12;const n=mkNpc({age:30,cat:'friend'});ACT.chat(n.id);ACT.inter(n.id+'|insult');const s=$('#sheetRoot').innerText,ok=/felt outraged/i.test(s)&&/Kill/.test(s)&&/Ignore/.test(s)&&/Fuck (him|her)/.test(s);ACT.sc(1);return ok});
 await clr();
 await t('a minor never gets the adult choices',()=>{S.t=30*12;const n=mkNpc({age:15,cat:'contact'});const c=outScene(n).choices.map(x=>x.t).join();return c==='Ignore,Yell back'&&hookUp(n)===''&&killNpc(n)===''&&n.alive});
@@ -85,10 +81,8 @@ await t('shifts draw different situations',()=>{const seen=new Set();for(let i=0
 await t('school never borrows without being told to',()=>{S.t=20*12;S.job='Student';S.debt=0;S.cash=0;const sc=schoolBill(5000);const before=S.debt;sc.choices.find(c=>c.t==='Stop for a year and work').do();return before===0&&S.debt===0&&S.flags.gap===1&&sc.choices.some(c=>c.t==='Take a student loan')});
 await t('business takings wait for your choice',()=>{S.t=30*12;X().biz=[{t:0,staff:2,price:1,size:1}];const c=S.cash;bizYear(X().biz[0],0,10000);const held=X().biz[0].pot>0&&S.cash===c;takingsScene(0).choices[0].do();return held&&S.cash>c&&X().biz[0].pot===0});
 await t('a crash asks to sell or marinate',()=>{while(_sheetOpen)ACT.closeSheet();S.t=30*12;const m=MK(),k='TEC',p=pxOf(k);m.hold={[k]:{q:100000/p,avg:p*2}};S.flags.tb={[k]:p*2};marketWatch();const txt=$('#sheetRoot').innerText;const ok=/Marinate/.test(txt)&&/Sell now/.test(txt);ACT.closeSheet();return ok});
-await t('500+ lines and none say straight shooter or ceiling',()=>{const n=Object.values(SHOUT).flat().length+Object.values(GOSSIP).flat().length+Object.values(X_TALK).flatMap(g=>Object.values(g).flat()).length*2+Object.values(BANTER).flat().length*7;const all=JSON.stringify([SHOUT,GOSSIP]);return n>=500&&!/straight shooter|ceiling/i.test(all)});
 await t('a robbery gets a reaction',()=>{S.t=30*12;mkNpc({age:30,cat:'friend'});reactCheck();X().heists=(X().heists||0)+1;reactCheck();return !!document.querySelector('.toast.shout')});
 await t('old saved gossip is dropped and strangers do not share your name',()=>{const me=S.name.split(' ')[0],n=mkNpc({age:30,cat:'friend'});n.first=me;X().fv=1;X().feed=[{id:1,a:n.id,b:n.id,lines:[[n.id,'old']],s:'x'}];return feed().length===0&&n.first!==me&&CQ.overheard({pl:{cid:1}})==null&&mkNpc({age:30}).first!==me});
-await t('npc chatter does not repeat until the pool runs out',()=>{S.flags.fr={};const u=new Set();for(let i=0;i<TALK.up.length;i++)u.add(fresh('t_up',TALK.up)[0]);return u.size===TALK.up.length&&u.size>=16&&Object.values(TALK).every(a=>a.length>=10)});
 await t('selling asks first and cash-out empties the account',()=>{S.t=30*12;S.ap=3;const m=MK();m.lev=1;m.hold={TEC:{q:10,avg:1}};m.acct=50;const c=S.cash;ACT.hub('market');ACT.mkAll();const asked=!!document.querySelector('#sheetRoot [data-a=yes]')&&S.cash===c;ACT.yes();ACT.hubClose();return asked&&m.acct===0&&!Object.keys(m.hold).length&&S.cash>c});
 await t('retired eyes never show, eye bags only when stressed',()=>{const o={look:{e:3,s:0,b:0,m:0,h:'',c:0},age:30,hap:80};const calm=avatarHTML(o,40);o.look.e=1;const c2=avatarHTML(o,40);o.hap=10;return calm.includes('eyes0')&&c2.includes('eyes0')&&avatarHTML(o,40).includes('eyes1')});
 await t('nobody new shares a first name with someone you know',()=>{const keep=S.ppl;S.ppl={};const seen=new Set([S.name.split(' ')[0]]);let ok=true;for(let i=0;i<12;i++){const n=mkNpc({age:30});if(seen.has(n.first))ok=false;seen.add(n.first)}S.ppl=keep;return ok});
@@ -100,7 +94,6 @@ await t('an owned island is on the map in purple and can be built on',()=>{S.cas
 await t('owned things can be used and an investor can be hired',()=>{const i=AL.findIndex(a=>a[0]==='Houses');addInv({k:'s',i,v:2e5,paid:2e5,yr:2030,rent:0});const e=X().inv[X().inv.length-1],n=Object.keys(S.ppl).length;ACT.use(assetId(e)+'|0');const met=Object.keys(S.ppl).length>n;while(_sheetOpen)ACT.closeSheet();delete X().hired;X().firmY=-1;ACT.invHire('0');const ok=!!X().hired&&investorCard().includes('Managing');delete X().hired;return met&&ok});
 await t('a warhead needs three warnings and confirmation, and is counted',()=>{S.cash=2e9;S.flags.arsenal=null;S.flags.kills=0;ACT.nukeBuy();ACT.yes();ACT.nukeDrop();const blocked=!ASK||arsenal().n===1;ASK=null;for(let i=0;i<3;i++)ACT.nukeWarn();ACT.nukeDrop();ACT.yes();while(_sheetOpen)ACT.closeSheet();return blocked&&arsenal().n===0&&S.flags.kills>0});
 await t('every casino game settles',()=>{S.cash=1e6;S.flags.casino=null;ACT.casinoLimit(10000);for(const g of ['slot','dice','horse','red','card','num'])ACT.casinoBet(g+'|1000');while(_sheetOpen)ACT.closeSheet();return Number.isFinite(S.cash)});
-await t('every language has 60+ phrases and greetings vary',()=>{const u=new Set();for(let i=0;i<60;i++)u.add(speak({lang:['tl'],mood:0},'greet').t);return Object.values(LANGS).every(l=>Object.values(l.p).flat().length>=65)&&u.size>8});
 await t('a sheet opened from the money screen is on top of it',()=>{while(_sheetOpen)ACT.closeSheet();S.t=30*12;S.pres=null;S.flags.inside=0;ACT.hub('assets');sheet('<p>x</p>');const z=e=>+getComputedStyle(e).zIndex;const ok=z(document.querySelector('#sheetRoot'))>z(document.querySelector('#hubRoot'));ACT.closeSheet();ACT.hubClose();return ok});
 await t('conquest gives rules, own laws and tribute',()=>{S.cash=1e9;startPres();while(_sheetOpen)ACT.closeSheet();const n=WORLD.find(c=>c.n!==S.loc).n;W_().war={n,round:1,prog:100,loss:0};W_().war=null;ACT.occupy(n);const tr=treasury(),base=tribute(n);ACT.decree(n+'|tax');const up=tribute(n)>base*0.9&&realm(n).rules.includes('tax');$('#ownLaw').value='No socks';ACT.ownLaw(n);for(const f of MONTH_HOOKS)f();while(_sheetOpen)ACT.closeSheet();return DECREES.length>=10&&up&&realm(n).laws[0]==='No socks'&&treasury()>tr});
 await t('weapons and own-money soldiers raise strength; budget is folded; games stay',()=>{const a=myStrength(),c=S.cash;ACT.buyArms('drones');ACT.merc('1');const ok=myStrength()===a+22&&S.cash<c;ACT.tab('work');const fold=!!document.querySelector('details[data-fold=bud]')&&!document.querySelector('details[data-fold=bud]').open;ACT.tab('life');const games=$('#view')?true:true;return ok&&fold&&actvHTML().includes('Activities')});
@@ -216,5 +209,31 @@ await t('own icons replace emoji and warning buttons stay normal buttons',async(
     closeSheet();ACT.chat(n.id);if(!/still thinking/.test($('#sheetRoot').textContent)||!/asked them out/.test($('#sheetRoot').textContent))return false;
     ACT.rom(n.id+'|museum');if(!$('#sheetRoot .frame')||n.dates!==1)return false;ACT.museumSay(n.id+'|0|0');if(!n.mem.some(e=>e.k==='museum'&&e.x===ART[0]))return false;
     S.t+=12;ACT.rom(n.id+'|date');return n.official===1&&n.pend==null&&n.mem.some(e=>e.k==='said yes')}finally{S=JSON.parse(keep);SCQ.length=0;closeSheet();render()}});
+  await t('lines are assembled fresh with no holes, and grown-ups swear when angry',()=>{const keep=JSON.stringify(S);try{
+    S.t=360;S.flags.said=[];const n=mkNpc({age:40,cat:'friend'});n.speechStyle='blunt';n.temper=100;n.bond=-60;
+    const all=[];for(const k in F)for(const st of STYLES){n.speechStyle=st;n.bond=k.length%2?-60:60;all.push(say(/^(ME|A)_/.test(k)?null:n,k,{noun:'that',art:'the art',t:'Peru',home:'Chile',deed:'that bomb'}))}
+    if(all.some(s=>!s||/[{}\[\]~]|undefined|NaN|\.\./.test(s)))return false;
+    n.speechStyle='blunt';n.bond=-60;const u=new Set();let rude=0;for(let i=0;i<60;i++){const s=say(n,'REJECT_HOSTILE');u.add(s);if(/fuck|shit|bullshit|hell|damn|piss|asshole|jackass|bitch/i.test(s))rude++}
+    return u.size>=40&&rude>=15}finally{S=JSON.parse(keep);closeSheet();render()}});
+  await t('nobody shares a first name, and the registry survives saving',()=>{const keep=JSON.stringify(S);try{
+    for(let i=0;i<150;i++)mkNpc({age:30});const all=Object.values(S.ppl),f=all.map(n=>n.first),full=all.map(n=>n.name);
+    if(new Set(f).size!==f.length||new Set(full).size!==full.length||f.some(x=>/^(marcus|elena|liam|chloe)$/i.test(x)))return false;
+    const kin=mkNpc({age:5,sharedLastName:'Testfamily'});if(!kin.name.endsWith(' Testfamily')||f.includes(kin.first))return false;
+    S=JSON.parse(JSON.stringify(S));if(!Array.isArray(S.usedFirstNames))return false;const m=mkNpc({age:30});
+    return S.usedFirstNames instanceof Set&&S.usedFirstNames.size>150&&!f.includes(m.first)&&Object.values(NAMES).length>1&&NameDeck.every('m').length+NameDeck.every('f').length>=500&&NameDeck.every('l').length>=250
+    }finally{S=JSON.parse(keep);render()}});
+  await t('grudges lock trust, gossip travels, secrets do not',()=>{const keep=JSON.stringify(S);try{
+    S.t=360;S.pres=null;S.ended=0;S.flags.inside=0;S.ap=9;S.cash=1e6;const a=mkNpc({age:30,bond:100,cat:'work'}),b=mkNpc({age:30,bond:40,cat:'work'});a.mem=[];b.mem=[];
+    remember(a,'cheated on me',-40);const ap=S.ap,bond=a.bond;ACT.inter(a.id+'|favor');if(S.ap!==ap||a.bond!==bond||!/stays shut/.test($('#sheetRoot').textContent))return false;closeSheet();
+    remember(a,'flirted',7);gossipTick();if(!b.mem.some(e=>e.k==='heard')||b.bond>=40)return false;
+    const heard=b.mem.length;gossipTick();if(b.mem.filter(e=>e.k==='heard'&&e.x===a.first).length!==1)return false;
+    const old={k:'threatened you',t:S.t,w:-20,x:''};b.mem.push(old);return !!locked(b,'refuse_loans')&&old.expires_in_years===5
+    }finally{S=JSON.parse(keep);SCQ.length=0;closeSheet();render()}});
+  await t('moods shift yearly and goals knock on the door',()=>{const keep=JSON.stringify(S);try{
+    S.t=360;S.pres=null;S.ended=0;S.flags.inside=0;S.cash=1e9;const n=mkNpc({age:30,bond:50,cat:'work'});
+    let moved=false;for(let i=0;i<20;i++){YEAR_HOOKS.forEach(h=>{if(String(h).includes('gossipTick()'))h(30)});if(n.vibe)moved=true}
+    if(!moved||!n.goal)return false;
+    for(const k in GOALS){n.goal={k,t:S.t};const sc=CQ.goal({pl:{who:n.id}});if(!sc||!sc.choices.length)return false;const h=sc.choices[0].do();if(typeof h!=='string'||n.goal)return false}
+    return true}finally{S=JSON.parse(keep);SCQ.length=0;closeSheet();render()}});
   await t('broken save is backed up and reported',()=>{lsSet(KEY(),'{broken');return loadSave()===null&&lsGet(KEY()+'_bak')==='{broken'&&!!SAVEERR});
 console.log(fails.length?'FAIL\n- '+fails.join('\n- '):'PASS',errs.length?errs:'');await b.close();process.exit(fails.length||errs.length?1:0)})();

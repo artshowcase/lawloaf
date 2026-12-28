@@ -32,65 +32,8 @@ function leaderOf(n) {
   return p;
 }
 
-/* what each nature says, per thing you did. {t} is the target, {me} is your country */
-const SAY = {
-  missile: {
-    hawk: ['Those were missiles on {t}. Ours are already fuelled.', 'You knocked on the wrong door. We are answering it.'],
-    coward: [
-      'We saw nothing over {t}. Nothing at all. Please do not look at us.',
-      'Is that… are those coming here? Please say no.',
-    ],
-    preacher: ['Children sleep in {t}. Shame on {me}.', 'I will read the names of the dead at the assembly, one by one.'],
-    dealer: [
-      '{t} was a customer of ours. You owe me a customer.',
-      'Lovely missiles. What would it cost for them to never point here?',
-    ],
-    fan: ['Very clean work on {t}. I watched it twice.', 'Do not tell my parliament, but that was impressive.'],
-  },
-  nuke: {
-    hawk: [
-      'You used the bomb on {t}. Every launch code we have is on my desk.',
-      'There is no more talking, {me}. There is only range.',
-    ],
-    coward: [
-      'Take our gold. Take our ports. Just never say our name.',
-      'I have moved my cabinet underground. We agree with everything you say.',
-    ],
-    preacher: [
-      'History has a new worst day and your signature is on it.',
-      'We are burying strangers from {t}. What are you doing tonight?',
-    ],
-    dealer: [
-      'The markets are in flames and so is {t}. My price for silence just rose.',
-      'Ash on my farms, refugees at my gate. Send money.',
-    ],
-    fan: ['Nobody has had the nerve in decades. Terrifying. Call me.', 'Remind me to stay your best friend forever.'],
-  },
-  erase: {
-    hawk: ['There is no {t} anymore. We will make sure there is no you.', 'Every army left is being asked to join mine.'],
-    coward: ['Where is {t}? Where is it?! We surrender in advance.', 'I have renamed our capital after you. Is that enough?'],
-    preacher: [
-      'A whole people, gone before breakfast. There is no word for you.',
-      'My country will not speak your name again except in court.',
-    ],
-    dealer: [
-      '{t} owed me nine billion. You are inheriting the debt.',
-      'I am selling maps with the hole already in them. Forgive me.',
-    ],
-    fan: ['You deleted a country. I did not even know that button existed.', 'I want one. Name the price.'],
-  },
-  occupy: {
-    hawk: ['{t} today, us tomorrow? Try it.', 'Our border with your new property is now mined.'],
-    coward: [
-      'Congratulations on {t}! Such a nice addition. Please stop there.',
-      'We have always thought {t} looked better on you.',
-    ],
-    preacher: ['An occupation is a theft with a flag on it.', 'The people of {t} have our prayers and our radios.'],
-    dealer: ['Who handles the ports of {t} now? I would like to bid.', 'Occupy what you like, honour our contracts.'],
-    fan: ['Bigger maps suit you.', 'Teach me how you did {t} so quickly.'],
-  },
-};
-const fillLine = (s, t) => s.replace(/\{t\}/g, t).replace(/\{me\}/g, S.loc);
+/* what you did, as a leader would name it */
+const DEED = { missile: 'those missiles', nuke: 'that bomb', erase: 'the hole on the map', occupy: 'that occupation' };
 /* the leaders who have something to say about what happened to t */
 function worldReacts(kind, t) {
   const who = [
@@ -106,7 +49,7 @@ function worldReacts(kind, t) {
       friendly = l.nature === 'fan' || (l.nature === 'coward' && kind !== 'missile');
     moveAtt(n, friendly ? weight / 3 : -weight * (n === t ? 1.6 : 1));
     l.fear = clamp(l.fear + weight / 2);
-    const line = fillLine(pick(SAY[kind][l.nature]), t);
+    const line = say(l, 'WORLD_' + l.nature, { t, home: S.loc, deed: DEED[kind] });
     remember(
       l,
       'saw you ' + (kind === 'erase' ? 'erase ' : kind === 'nuke' ? 'bomb ' : kind === 'occupy' ? 'occupy ' : 'shell ') + t,
@@ -140,36 +83,6 @@ const LEADER_TALK = [
   ['threaten', '☢️ Threaten them', 'fear buys silence, sometimes'],
   ['mock', '😏 Mock them on live TV', 'your crowd loves it'],
 ];
-const ANSWER = {
-  greet: [
-    ['It is pleasant to hear a calm voice for once.', 'Friendship is cheap on the phone. We will see.'],
-    ['I have nothing to say to you.', 'My translator refuses to translate you.'],
-  ],
-  aid: [
-    ['The hospitals thank you. So, reluctantly, do I.', 'This will be remembered at the next vote.'],
-    ['We took the money. We did not forget.', 'Blood money still spends.'],
-  ],
-  deal: [
-    ['Signed. Our ships leave on Monday.', 'Good terms. Suspiciously good.'],
-    ['We do not trade with people who aim at us.', 'Ask again when the smoke clears.'],
-  ],
-  sorry: [
-    ['An apology and a wire transfer. My favourite kind.', 'Accepted. Do not make me accept another.'],
-    ['Keep your sorry. We kept your money.', 'Sorry does not rebuild a street.'],
-  ],
-  demand: [
-    ['Here. Take it and leave us be.', 'The transfer is sent. I hate you quietly.'],
-    ['Not one coin.', 'Come and collect it yourself.'],
-  ],
-  threaten: [
-    ['Please. Whatever you want.', 'We will say nothing. Nothing!'],
-    ['We have bombs too. Think.', 'Say that again and every ally I own hears it.'],
-  ],
-  mock: [
-    ['Ha. Ha. Very funny.', 'My own people are laughing. I will remember that.'],
-    ['You will regret that broadcast.', 'My ambassador is already packing.'],
-  ],
-};
 function leaderSheet(n, said = '') {
   if (erased()[n])
     return sheet(`<h2>${esc(n)}</h2><p class="bad">There is nobody left to answer.</p>${btn('closeSheet', '', 'Close')}`);
@@ -192,7 +105,7 @@ ACT.leader = n => {
 ACT.talk = v => {
   const [n, k] = v.split('|'),
     used = (W_().talked = W_().talked || {});
-  if (!ANSWER[k] || erased()[n] || used[n + k] === year()) return;
+  if (!LEADER_TALK.some(t => t[0] === k) || erased()[n] || used[n + k] === year()) return;
   const l = leaderOf(n),
     cost = { aid: 2e6, sorry: 1e7 }[k];
   if (cost && !pay(cost)) return toast('You cannot afford that');
@@ -239,7 +152,7 @@ ACT.talk = v => {
     earn(sum, true);
     toast(money(sum) + ' received');
   }
-  const line = pick(ANSWER[k][good ? 0 : 1]);
+  const line = say(l, good && (k === 'threaten' || k === 'demand') ? 'LEAD_SCARED' : good ? 'LEAD_GOOD' : 'LEAD_BAD');
   remember(l, k === 'mock' ? 'was mocked by you on TV' : 'took your call', good ? 4 : -4);
   logAdd(`${n}: ${line}`, good ? 'g' : 'b');
   if (k === 'mock' || k === 'threaten') publish(S.name + (k === 'mock' ? ' mocks ' : ' threatens ') + n, 'world', 'neutral');

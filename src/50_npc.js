@@ -54,17 +54,25 @@ function mkNpc(o) {
     vis: 0,
     nw: npcNW(ag, o),
   };
+  /* family share a surname; the first name is still theirs alone */
+  if (o.sharedLastName) n.name = n.first + ' ' + o.sharedLastName;
+  voiceOf(n);
+  NameDeck.claim(n);
   S.ppl[n.id] = n;
-  for (let i = 0; i < 25 && taken(n); i++) rename(n);
   linkUp(n);
   return n;
 }
-/* a first name already used by you or anyone living you know */
-const taken = n =>
-  (S.name && n.first === S.name.split(' ')[0]) || Object.values(S.ppl).some(o => o !== n && o.alive && o.first === n.first);
 function remember(n, k, w, txt) {
-  n.mem.push({ k, t: S.t, w, x: txt || '' });
-  if (n.mem.length > 30) n.mem.shift();
+  n.mem.push({ k, t: S.t, w, x: txt || '', ...memTraits(k, w) });
+  /* grudges that lock things are the last to be forgotten */
+  if (n.mem.length > 30)
+    n.mem.splice(
+      Math.max(
+        0,
+        n.mem.findIndex(e => !memTraits(e.k, e.w).mechanical_locks.length),
+      ),
+      1,
+    );
 }
 function moodOf(n) {
   let m = 0;
@@ -72,7 +80,7 @@ function moodOf(n) {
     const dt = S.t - e.t;
     m += e.w * Math.max(0, 1 - dt / 48);
   }
-  return clamp(m + (n.bond - 30) * 0.4 - n.fear * 0.15, -100, 100);
+  return clamp(m + (n.bond - 30) * 0.4 - n.fear * 0.15 + (n.vibe || 0), -100, 100);
 }
 function isFriend(n) {
   return n.cat === 'friend' || n.cat === 'parent';
@@ -278,18 +286,17 @@ ACT.chat = id => {
   /* a pending answer comes once time has passed; otherwise they bring up what they last remember */
   const first = n.pend != null && S.t > n.pend ? answerAsk(n) : recallLine(n);
   save();
-  /* from six up people hold a real conversation; babies keep the simple lines */
+  /* from six up people hold a real conversation; little ones just get greeted */
   if (age() >= 6 && n.age >= 6) {
-    n.bxk = n.said === S.t ? null : n.bxk || pickBanter(banterPool(n));
-    const hello = n.bxk && n.lang[0] !== 'en' && fluent(n.lang[0]) < 85 ? [bubbleHTML(speak(n, 'greet'))] : [];
-    chatSheet(n, [first, ...(n.bxk ? [...hello, npcLine(n, bxSay(n.bxk))] : [])], '', false);
-    if (n.bxk) $('#sheetRoot .grid').insertAdjacentHTML('beforebegin', banterBtns(n));
+    n.ask = n.said === S.t ? null : n.ask || makeTopic(n);
+    const opener = hello(n) + say(n, n.mood < -25 ? 'GREET_COLD' : 'GREET');
+    chatSheet(n, [first, npcLine(n, opener), ...(n.ask ? [npcLine(n, n.ask.q)] : [])], '');
+    if (n.ask) $('#sheetRoot .grid').insertAdjacentHTML('beforebegin', banterBtns(n));
     return;
   }
-  const said = age() >= 1 ? lineFor(n) : [];
-  chatSheet(n, [first, speak(n, n.mood < -25 ? 'warn' : 'greet'), ...said], '', said.length > 0);
+  chatSheet(n, [first, npcLine(n, hello(n) + say(n, n.mood < -25 ? 'GREET_COLD' : 'GREET'))], '');
 };
-function chatSheet(n, lines, res, ask) {
+function chatSheet(n, lines, res) {
   const mood = n.mood < -25 ? '😠' : n.mood < 5 ? '😐' : n.mood < 35 ? '🙂' : '😄';
   const opts = Object.entries(INTER).filter(
     ([k, x]) =>
@@ -301,7 +308,6 @@ function chatSheet(n, lines, res, ask) {
   );
   sheet(`<div class="c">${avatarHTML(n, 150)}<h2>${esc(n.first)}${age() >= 4 ? ' felt ' + FELT[opinion(n)] : ''}</h2><div class="mut sm">${esc(n.name)} · ${esc(n.role)} · ${n.age} · ${mood} · speaks ${n.lang.map(LNAME).join(', ')}</div></div>${age() >= 4 ? `<div class="c sm thinks">${esc(thinks(n))}</div>` : ''}
   ${memCard(n)}<div class="mt">${lines.map(l => (typeof l === 'string' ? l : bubbleHTML(l.me ? l.sp : l, l.me))).join('')}</div>${res ? `<div class="card sm">${res}</div>` : ''}
-  ${ask ? replyBtns(n) : ''}
   ${n.rel === 'dating' && deck().card ? btn('lvSwipe', '', '← Keep swiping', deck().left + ' left') : ''}
   ${staffButtons(n)}${romanceBtns(n)}${childButtons(n)}
   <div class="grid mt">${opts.map(([k, x]) => `<button class="tile" data-a="inter" data-p="${n.id}|${k}">${x.l}</button>`).join('')}</div>
@@ -312,16 +318,19 @@ ACT.inter = p => {
     n = S.ppl[id],
     x = INTER[k];
   if (!n || !x || n.pr || (x.can && !x.can(n)) || age() < (x.min || 0) || age() > (x.max ?? 999)) return;
+  const grudge = locked(n, LOCK_OF[k]);
+  if (grudge) return refuseLocked(n, k, grudge);
   if (x.ap) S.ap -= x.ap;
   if (x.cash) S.cash -= x.cash;
   if (x.dirty) S.dirty += 0;
-  const ok = chance(clamp(x.p(n), 0.02, 0.98));
+  const ok = chance(clamp(x.p(n) + goalBias(n, k), 0.02, 0.98));
   let r = (ok ? x.ok : x.no)(n) || '';
   r += ripple(n, k, ok);
   n.mood = moodOf(n);
   /* a minor never answers the adult actions in kind */
   const said = safeI(n, ok ? x.sayOk : x.sayNo),
-    [mine, theirs] = exchange(n, k, said === 'refuse' ? false : ok);
+    mine = say(null, 'ME_' + (Math.min(age(), n.age) < 13 && !['hug', 'cry', 'play'].includes(k) ? 'kid' : k)),
+    theirs = say(n, outcomeOf(n, k, said === 'refuse' ? false : ok));
   if (said === 'curse' || said === 'insult') {
     const sw = (cnt().swore = cnt().swore || []);
     if (!sw.includes(n.id)) sw.push(n.id);
@@ -349,6 +358,8 @@ function render0() {
 ACT.befriend = id => {
   const n = S.ppl[id];
   if (!n || age() < 5) return;
+  const grudge = locked(n, 'block_friend');
+  if (grudge) return refuseLocked(n, 'befriend', grudge);
   if (n.bond >= 20 && chance(0.7 + n.bond / 300)) {
     n.cat = 'friend';
     remember(n, 'became friends', 10);

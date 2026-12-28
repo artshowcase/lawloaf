@@ -120,28 +120,21 @@ ACT.kiddo = v => {
   if (what === 'allow' && !pay(100)) return;
   k.did[what] = age();
   k.bond = clamp(k.bond + 8, -100, 100);
-  let say;
+  let gift = 0;
   if (what === 'play') {
     raised(k, 4);
     fx({ hap: 6 });
-    say = pick(['Again! Again!', 'You are bad at hiding.', 'I win. I always win.']);
-  } else if (what === 'teach') {
-    raised(k, 10);
-    say = pick(['Oh! I get it now.', 'Why did nobody tell me this?', 'Can we do one more?']);
-  } else if (what === 'allow') {
-    raised(k, -2);
-    say = 'Best parent in the world. Today.';
-  } else if (what === 'hug') {
-    raised(k, 5);
-    say = k.age < 2 ? 'Ba!' : pick(['...stop, you will make me cry.', 'I know. Say it again though.']);
-  } else {
-    const gift = k.bond > 40 ? Math.round((k.up ?? 40) ** 2 * between(2, 8)) : 0;
+  } else if (what === 'teach') raised(k, 10);
+  else if (what === 'allow') raised(k, -2);
+  else if (what === 'hug') raised(k, 5);
+  else {
+    gift = k.bond > 40 ? Math.round((k.up ?? 40) ** 2 * between(2, 8)) : 0;
     if (gift) earn(gift);
-    say = gift ? `Take this. ${money(gift)}. No arguing.` : 'Now you remember my number?';
   }
+  const say0 = say(k, what === 'help' ? (gift ? 'ACCEPT_WARM' : 'REJECT_SOFT') : 'THANK') + (gift ? ' ' + money(gift) + '.' : '');
   save();
   render();
-  chatSheet(k, [npcLine(k, say)]);
+  chatSheet(k, [npcLine(k, say0)]);
 };
 /* [youngest, oldest, title, what happens, [choice, result, bond, upbringing, cost, effects] x2] */
 const KIDEV = [

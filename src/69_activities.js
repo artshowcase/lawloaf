@@ -433,11 +433,15 @@ ACT.heir = id => {
     bond: 70,
   });
   late.name = old.name;
+  late.first = old.name.split(' ')[0];
+  NameDeck.claim(late);
   late.alive = false;
   S.fam = [late.id];
   if (sp && sp.alive) {
     const m = mkNpc({ cn: old.loc, age: sp.age, g: sp.g, role: sp.g === 'f' ? 'Mother' : 'Father', cat: 'parent', bond: 60 });
     m.name = sp.name;
+    m.first = sp.first;
+    NameDeck.claim(m);
     m.look = sp.look;
     S.fam.push(m.id);
   }

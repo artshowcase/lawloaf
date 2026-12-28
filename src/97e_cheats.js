@@ -1,5 +1,5 @@
 /* ===== what your opponents say, and the winning panel ===== */
-/* [mood, line] */
+/* what an opponent is feeling picks the words */
 const FACE = {
   cocky: '😏 cocky',
   confident: '😤 confident',
@@ -7,53 +7,13 @@ const FACE = {
   doubt: '🤨 doubting you',
   suspect: '🕵️ suspicious',
 };
-const TAUNT = {
-  pre: [
-    ['cocky', 'You? Against me? I cancelled nothing for this.'],
-    ['cocky', 'I already told my mother I won.'],
-    ['cocky', 'Want me to go easy? No? Too bad, I was never going to.'],
-    ['confident', 'I trained for this. Did you?'],
-    ['confident', 'No talking. You will understand in a minute.'],
-    ['confident', 'Good luck. I mean that. You will need it.'],
-    ['doubt', 'Are you sure you are in the right place?'],
-    ['doubt', 'They said you were good. They say a lot of things.'],
-    ['suspect', 'I have heard things about your “luck”. I am watching your hands.'],
-  ],
-  lost: [
-    ['rage', 'NO! No, no, NO! Run it back!'],
-    ['rage', 'Are you kidding me?! I had you! I HAD you!'],
-    ['rage', 'Somebody hold my things before I break them.'],
-    ['rage', 'This is not over. I know where you train.'],
-    ['doubt', 'One win. Anyone can get one.'],
-    ['doubt', 'I slipped. You did not beat me, the floor did.'],
-    ['doubt', 'Do that again and maybe I believe it.'],
-    ['suspect', 'That was too clean. What are you not telling me?'],
-    ['suspect', 'Check their pockets. Check the judges. Check everything.'],
-    ['suspect', 'Nobody is that lucky. Who did you pay?'],
-  ],
-  won: [
-    ['cocky', 'Aww. Do you want a photo with the winner?'],
-    ['cocky', 'Was that your best? Please say no.'],
-    ['cocky', 'I will think of you when I spend it.'],
-    ['confident', 'Exactly how I planned it.'],
-    ['confident', 'Come back when you have practised.'],
-    ['doubt', 'I expected more, honestly.'],
-    ['suspect', 'You lost on purpose, didn’t you? What is the trick?'],
-  ],
-};
+const TAUNT_MOODS = { pre: ['cocky', 'confident'], lost: ['rage', 'doubt'], won: ['cocky', 'confident'] };
 function taunt(name, when) {
-  /* grown-ups get the filthier mouths most of the time */
-  let pool = age() >= 18 && chance(0.7) ? SPICE[when] : TAUNT[when];
   /* nobody trusts a player who never loses */
-  if (when === 'lost' && rigged()) pool = TAUNT.lost.filter(t => t[0] === 'suspect' || t[0] === 'rage');
-  const [mood, line] =
-    pool[
-      fresh(
-        'taunt_' + when + (rigged() ? 'x' : ''),
-        pool.map((_, i) => i),
-      )
-    ];
-  return `<div class="card sm"><b>${esc(name)}</b> <span class="chip">${FACE[mood]}</span><p>“${line}”</p></div>`;
+  const sus = when === 'lost' && rigged(),
+    mood = sus ? 'suspect' : pick(TAUNT_MOODS[when]),
+    line = say(null, sus ? 'TAUNT_sus' : 'TAUNT_' + when);
+  return `<div class="card sm"><b>${esc(name)}</b> <span class="chip">${FACE[mood]}</span><p>“${esc(line)}”</p></div>`;
 }
 const someName = () => {
   const p = NAMES[C(S.loc).nm] || NAMES.en;

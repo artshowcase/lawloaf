@@ -352,7 +352,7 @@ function runAction(id, ctx) {
   let rx = null;
   if (rc) {
     rc.mood = moodOf(rc);
-    rx = speak(rc, gk === 'good' ? 'agree' : gk === 'bad' ? 'warn' : 'greet');
+    rx = hello(rc) + say(rc, gk === 'good' ? 'ACCEPT_WARM' : gk === 'bad' ? 'REJECT_HOSTILE' : 'GREET');
     remember(rc, 'saw you ' + a.name.toLowerCase(), gk === 'good' ? 2 : -2);
   }
   save();
@@ -362,7 +362,7 @@ function actResult(r) {
   if (!r) return;
   const m = r.mult < 0.7 ? `<div class="sm warn mt">Repeating this keeps paying less.</div>` : '';
   sheet(
-    `<h2>${esc(r.pk.k === 'great' ? 'Excellent' : r.pk.k === 'good' ? 'Worked' : r.pk.k === 'mixed' ? 'Mixed' : r.pk.k === 'bad' ? 'It went badly' : 'Disaster')}</h2><p>${esc(r.txt)}</p><div>${chips(r.eff)}</div>${m}${r.rx ? `<div class="mt sm mut">${esc(r.rc.name)} · ${esc(r.rc.role)}</div>${bubbleHTML(r.rx)}` : ''}${btn('closeSheet', '', 'Continue', '', 'pri')}`,
+    `<h2>${esc(r.pk.k === 'great' ? 'Excellent' : r.pk.k === 'good' ? 'Worked' : r.pk.k === 'mixed' ? 'Mixed' : r.pk.k === 'bad' ? 'It went badly' : 'Disaster')}</h2><p>${esc(r.txt)}</p><div>${chips(r.eff)}</div>${m}${r.rx ? `<div class="mt sm mut">${esc(r.rc.name)} · ${esc(r.rc.role)}</div>${npcLine(r.rc, r.rx)}` : ''}${btn('closeSheet', '', 'Continue', '', 'pri')}`,
   );
 }
 ACT.doAct = id => {

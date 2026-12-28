@@ -330,3 +330,5 @@ body.nodev :is(.dev,[data-a^=adm],[data-a^=cheat],[data-a^=dev]){display:none!im
 .pbars{display:flex;align-items:flex-end;gap:8px;height:88px}.pbars i{flex:1;background:var(--good,#3f7d4e);border-radius:6px 6px 0 0}.pbars i.neg{background:var(--bad,#9d3b34)}
 .coev{border:2px solid var(--bad,#9d3b34)}
 .newpart .stars{font-size:28px;font-weight:800}
+.museum .frame{display:inline-block;padding:10px;margin:8px 0;border:8px solid #8a6a2f;border-radius:4px;background:#f6efdf;box-shadow:0 8px 20px #0003}
+.memc .rowx{padding:3px 0}

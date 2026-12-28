@@ -5240,7 +5240,7 @@ const SK = {
     fx: { pub: 3, C: 1 },
     steps: [
       [
-        '"Is it true that...?"',
+        () => '"' + say(null, 'Q_rumour') + '"',
         [
           ['Answer plainly', 'S'],
           ['Deflect smoothly', 'C'],
@@ -5248,7 +5248,7 @@ const SK = {
         ],
       ],
       [
-        'A hard follow-up.',
+        () => '"' + say(null, 'Q_danger') + '"',
         [
           ['Stay on message', 'S'],
           ['Give specifics', 'I'],
@@ -5256,7 +5256,7 @@ const SK = {
         ],
       ],
       [
-        '"One last question."',
+        () => '"' + say(null, 'Q_youth') + '"',
         [
           ['Be gracious', 'C'],
           ['Be firm', 'P'],
@@ -5306,7 +5306,7 @@ function sceneAt(k, i, st) {
     re0: { k: 'scn', sk: k, i, st },
     icon: d.icon,
     title: d.t + ' (' + (i + 1) + '/3)',
-    body: '<p>' + cur[0] + '</p>',
+    body: '<p>' + (typeof cur[0] === 'function' ? cur[0]() : cur[0]) + '</p>',
     choices: cur[1].map(([l, sk]) => ({
       t: l,
       do: () => {
@@ -5592,48 +5592,6 @@ const PRESS = {
     'The mayor of the capital of {c}',
     'Teachers in {c}',
   ],
-  did: L(`walks out after an all-night session
-announces an emergency budget
-bans a popular app overnight
-opens a record-breaking rail line
-resigns in protest
-blocks the main highway with tractors
-wins a landmark case against a mining giant
-denies everything, then admits half
-declares a national day off
-reports a sharp fall in crime
-loses millions of records in a hack
-signs a surprise peace deal
-demands new elections
-unveils a plan to tax empty mansions
-rescues hundreds from floods
-votes to raise the retirement age
-seizes a smuggler's fleet
-discovers a huge lithium deposit
-ends a month-long strike
-orders an audit of every minister
-cuts power for three days to save fuel
-apologises on live television
-approves the first city run partly by AI
-arrests its own former chief
-refuses to pay a foreign debt
-celebrates a shock sporting upset
-shuts schools over a heatwave
-launches a satellite built by teenagers
-sues a neighbour over a river
-finds gold under a car park`),
-  color: L(`Crowds are still growing tonight.
-Markets barely blinked.
-The opposition calls it theatre.
-Residents say they saw it coming.
-No one has claimed responsibility.
-Officials promise details "very soon".
-Neighbouring states are watching closely.
-The hashtag is already everywhere.
-An inquiry has been promised.
-Shops nearby have pulled their shutters.
-One witness called it "the strangest Tuesday of my life".
-Foreign embassies have issued advice.`),
   mkt: L(`{co} shares jump {n}% after a surprise profit
 {co} sinks {n}% as its boss quits
 Oil swings {n}% on tanker trouble
@@ -5652,13 +5610,14 @@ Shipping costs leap {n}% overnight
 const fill = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k] ?? '');
 function worldStory(at) {
   const c = at || pick(WORLD).n;
-  return fill(fresh('n_who', PRESS.who), { c }) + ' ' + fresh('n_did', PRESS.did);
+  const did = say(null, 'N_DID');
+  return fill(fresh('n_who', PRESS.who), { c }) + ' ' + did[0].toLowerCase() + did.slice(1);
 }
 function marketStory() {
   return fill(fresh('n_mkt', PRESS.mkt), { co: pick(PRESS.co), n: between(2, 28) });
 }
 function publish(h, sec, k) {
-  S.news.unshift({ t: S.t, h, sec, k: k || 'neutral', x: fresh('n_col', PRESS.color), r: R(PRESS.rep.length) });
+  S.news.unshift({ t: S.t, h, sec, k: k || 'neutral', x: say(null, 'N_COL'), r: R(PRESS.rep.length) });
   if (S.news.length > 90) S.news.length = 90;
 }
 MONTH_HOOKS.push(() => {
@@ -5682,10 +5641,10 @@ function tvSheet() {
   const card = (n, i) => {
     const h = String(n.h).replace('{S}', S.name),
       who = PRESS.rep[n.r ?? i % PRESS.rep.length];
-    return `<div class="card story"><b>${n.k === 'bad' ? '🔴 ' : n.k === 'good' ? '🟢 ' : ''}${esc(h)}</b><div class="sm">🎤 <i>${esc(who)}:</i> “${esc(n.x || 'We are following this one closely.')}”</div><div class="sm mut">${MON[((n.t % 12) + 12) % 12]} ${S.y0 + Math.floor(n.t / 12)}</div></div>`;
+    return `<div class="card story"><b>${n.k === 'bad' ? '🔴 ' : n.k === 'good' ? '🟢 ' : ''}${esc(h)}</b><div class="sm">🎤 <i>${esc(who)}:</i> “${esc((n.x ||= say(null, 'N_COL')))}”</div><div class="sm mut">${MON[((n.t % 12) + 12) % 12]} ${S.y0 + Math.floor(n.t / 12)}</div></div>`;
   };
   sheet(
-    `<h2>📺 News</h2><p>🎙️ <b>${esc(anchor)}</b>: “Good evening. Here is what is moving ${TVCH === 'world' ? 'around the world' : TVCH === 'market' ? 'your money' : 'close to home'}.”</p>${pillsRow(NEWSTABS, TVCH, 'tvCh')}<div class="tv">${items.map(card).join('') || '<div class="mut">A quiet night.</div>'}</div>${S.ap > 0 ? btn('tvPay', '', 'Pay for friendly coverage', money(3000) + ' · 1 AP') : ''}${btn('closeSheet', '', 'Turn off TV')}`,
+    `<h2>📺 News</h2><p>🎙️ <b>${esc(anchor)}</b>: “${esc(say(null, 'N_ANCH', { zone: TVCH === 'world' ? 'around the world' : TVCH === 'market' ? 'in your money' : 'close to home' }))}”</p>${pillsRow(NEWSTABS, TVCH, 'tvCh')}<div class="tv">${items.map(card).join('') || '<div class="mut">A quiet night.</div>'}</div>${S.ap > 0 ? btn('tvPay', '', 'Pay for friendly coverage', money(3000) + ' · 1 AP') : ''}${btn('closeSheet', '', 'Turn off TV')}`,
   );
 }
 ACT.tv = () => tvSheet();
@@ -5702,6 +5661,86 @@ ACT.tvPay = () => {
   toast('Coverage bought');
   tvSheet();
 };
+
+/* ===== reporters, presidents' advisors and news: assembled like all other speech ===== */
+Object.assign(W, {
+  /* fallbacks when the caller names nothing */
+  land: 'that place',
+  zone: 'today',
+  why: 'one decision of yours',
+  banned: 'a popular app|fireworks|plastic bags|a protest song|drones over the capital|night flights|a video game|street vending',
+  quick: 'overnight|without warning|by midnight|before breakfast|after one vote|despite protests',
+  plan: 'an emergency budget|a tax on empty mansions|a four-day week|free school meals|a fuel ration|new elections',
+  record: 'record-breaking|long-delayed|very expensive|half-finished|shiny new',
+  build: 'rail line|bridge|stadium|sea wall|airport|solar farm',
+  blockwith: 'tractors|buses|fishing boats|a human chain|burning tyres',
+  foe: 'a mining giant|a tech firm|its own ministry|an oil company|a former minister',
+  find: 'a huge lithium deposit|gold under a car park|a forged treaty|a sunken fleet|a secret bank account',
+  sorry: 'a botched census|a data leak|a blackout|a speech nobody liked|a lost pension fund',
+  wait: 'an all-night session|three failed talks|a pay freeze|a safety scare',
+  crowd: 'Crowds|Critics|Traders|Neighbours|Residents|Diplomats|The opposition',
+  react: 'are still arguing|saw it coming|want answers tonight|call it theatre|are watching closely|barely blinked',
+  addon:
+    'An inquiry has been promised.|Nobody has claimed responsibility.|Officials promise details soon.|The hashtag is everywhere.|',
+  beat: 'what is moving|what broke today|what you missed|the latest',
+  visit: 'brings you here|made you choose us|are you hoping to find here|did you expect on landing',
+  dish: 'food|street food|coffee|national dish|breakfast',
+  danger: 'dangerous|a troublemaker|too powerful|hiding something',
+  later: 'in five years|when this is over|after your next birthday|when the cameras stop',
+  rumour: 'the rumours|that video|the leaked photo|what your rivals say',
+  youth: 'young people|students watching|the children back home|anyone starting out',
+  studio: 'The host|The camera crew|The studio audience|Your translator|The producer',
+  liked: 'nods warmly|bursts into applause|looks charmed|writes it down with a smile',
+  hated: 'goes very quiet|winces|looks for the exit|calls the legal team',
+  shrug: 'shrugs|moves on quickly|checks the clock|pretends that was an answer',
+  aide: 'Sir|Boss|With respect|Urgent',
+  sick: 'an unknown fever|a strange cough|a fast-moving illness|a cluster of bad cases',
+  ward: 'Hospitals are filling.|Doctors want a lockdown.|Three clinics are full.|Nurses are sleeping in corridors.',
+  bank: 'queues at the bank|a lender going under|frightened depositors|a run on cash',
+  market: 'Investors are fleeing.|Markets are sliding.|The currency is wobbling.',
+  ruin: 'A quake has flattened blocks.|The city is in ruins.|Thousands are still trapped.|Aid trucks are stuck.',
+  border: 'Troops are massing at the border.|The neighbour is mobilising.|A patrol was fired on.|Their tanks moved at dawn.',
+  bribe: 'a minister took bribes|envelopes changed hands|the leaks name more people|the press has documents',
+  stop: 'The ports have stopped.|No trains are running.|Shelves are emptying.|The unions walked out.',
+  ask: 'What do we do?|Your call.|We need an order now.|Cameras are waiting.',
+  mob: 'The square is full.|The guards are wavering.|They are at the gates.|Every road to the palace is packed.',
+  fraud: 'Investigators can prove the vote was bent.|The ballot fraud is on every screen.|A clerk has talked about the boxes.',
+});
+Object.assign(F, {
+  N_DID:
+    'banned {banned} {quick}~announced {plan}~opened a {record} {build}~blocked the main highway with {blockwith}~won a case against {foe}~discovered {find}~apologised for {sorry}~walked out after {wait}~unveiled {plan} {quick}~took {foe} to court',
+  N_COL: '{crowd} {react}. [{addon}]',
+  N_ANCH: 'Good evening. Here is {beat} {zone}.~This is the news: {beat} {zone}.~Stay with us for {beat} {zone}.',
+  Q_visit: 'So, what {visit}?~Our viewers ask: what {visit}?',
+  Q_food: 'Be honest, how is our {dish}?~Have you tried our {dish} yet?',
+  Q_danger: 'Some say you are {danger}. Are you?~People call you {danger}. Your answer?',
+  Q_five: 'Where will we find you {later}?~What happens to you {later}?',
+  Q_rumour: 'Is it true, {rumour}?~Can you explain {rumour}?',
+  Q_youth: 'Any words for {youth}?~What would you tell {youth}?',
+  IV_GOOD: '{studio} {liked}.',
+  IV_BAD: '{studio} {hated}.',
+  IV_FLAT: '{studio} {shrug}.',
+  P_pandemic0: '{aide}: {sick} is spreading in the capital. {ask}',
+  P_pandemic1: '{aide}: cases are surging. {ward}',
+  P_crash0: '{aide}: we have {bank}. {ask}',
+  P_crash1: '{aide}: {market} {ask}',
+  P_quake0: '{aide}: {ruin} {ask}',
+  P_quake1: '{aide}: rebuilding is slow. {ruin}',
+  P_standoff0: '{aide}: {border} {ask}',
+  P_standoff1: '{aide}: {border} This is getting worse.',
+  P_scandal20: '{aide}: {bribe}. {ask}',
+  P_scandal21: '{aide}: new leaks. Now {bribe}.',
+  P_strike0: '{aide}: {stop} {ask}',
+  P_strike1: '{aide}: stalemate. {stop}',
+  P_STREETS: '{aide}: {mob} {ask}',
+  P_FRAUD: '{aide}: {fraud} {ask}',
+  P_SCANDAL: '{aide}: {why} is leading every bulletin. {ask}',
+  L_GOLD:
+    'About {land}. We saw nothing.~{land}? Never heard of it. Enjoy the gold.~Please accept this. We have no opinion on {land}.',
+  L_FAN:
+    'What you did to {land}… I have a neighbour I dislike. Partners?~I watched {land} burn and thought of my neighbour. Shall we talk?',
+});
+const advisor = (k, x) => `<p>Your chief of staff: “${esc(say(null, k, x))}”</p>`;
 
 /* ===== world news: a seeded simulation of the wider world (never saved) + Fame ===== */
 const WEV = [
@@ -7032,7 +7071,6 @@ const CRISES = [
     s: [
       [
         'Unknown illness spreads in the capital',
-        'Hospitals report a cluster of severe cases.',
         [
           ['Close borders and gather data', { 'c.growth': -3, app: -1 }, 1],
           ['Wait for more evidence', {}, 0],
@@ -7041,7 +7079,6 @@ const CRISES = [
       ],
       [
         'Cases surge',
-        'Doctors ask for a lockdown.',
         [
           ['Lockdown', { 'c.growth': -8, 'c.unrest': 6, 'c.health': 4 }, 1],
           ['Targeted measures', { 'c.growth': -3 }, 0],
@@ -7062,7 +7099,6 @@ const CRISES = [
     s: [
       [
         'A major bank wobbles',
-        'Depositors are queueing.',
         [
           ['Guarantee deposits', { 'c.debt': 8, app: 1 }, 1],
           ['Let it fail', { 'c.growth': -6, app: -3 }, -1],
@@ -7071,7 +7107,6 @@ const CRISES = [
       ],
       [
         'Markets slide',
-        'Foreign investors are nervous.',
         [
           ['Rate cuts and stimulus', { 'c.growth': 3, 'c.infl': 4 }, 1],
           ['Hold the line', {}, 0],
@@ -7088,7 +7123,6 @@ const CRISES = [
     s: [
       [
         'A powerful quake hits a major city',
-        'Thousands are trapped.',
         [
           ['Fly to the scene', { app: 3, S: -2 }, 1],
           ['Send the army', { 'c.mil': -2 }, 0],
@@ -7097,7 +7131,6 @@ const CRISES = [
       ],
       [
         'Rebuilding begins',
-        'Aid is arriving slowly.',
         [
           ['Fast-track reconstruction', { 'c.debt': 6, app: 3 }, 1],
           ['Appeal for foreign aid', { app: 1 }, 0],
@@ -7114,7 +7147,6 @@ const CRISES = [
     s: [
       [
         'Troops gather at the border',
-        'A neighbour is mobilising.',
         [
           ['Open back-channel talks', { C: 1 }, 1],
           ['Mobilise', { 'c.mil': 3, 'c.growth': -2 }, 0],
@@ -7123,7 +7155,6 @@ const CRISES = [
       ],
       [
         'Shots fired',
-        'A patrol is attacked.',
         [
           ['De-escalate', { app: -1, pub: 2 }, 1],
           ['Show force', { 'c.mil': 3 }, 0],
@@ -7140,7 +7171,6 @@ const CRISES = [
     s: [
       [
         'A minister is accused of taking bribes',
-        'The press has documents.',
         [
           ['Fire them now', { app: 2, pol: -1 }, 1],
           ['Stand by them', { app: -4 }, -1],
@@ -7149,7 +7179,6 @@ const CRISES = [
       ],
       [
         'New leaks',
-        'More names appear.',
         [
           ['Open the books', { pub: 4, pol: -3 }, 1],
           ['Stonewall', { pub: -4 }, -1],
@@ -7166,7 +7195,6 @@ const CRISES = [
     s: [
       [
         'Unions call a national strike',
-        'Ports and railways stop.',
         [
           ['Negotiate', { 'c.growth': -2, app: 1 }, 1],
           ['Hold firm', { 'c.growth': -4, app: -2 }, 0],
@@ -7175,7 +7203,6 @@ const CRISES = [
       ],
       [
         'Stalemate',
-        'Shelves are emptying.',
         [
           ['Concede', { app: 3, 'c.debt': 3 }, 1],
           ['Compromise', {}, 0],
@@ -7204,8 +7231,8 @@ CQ.crisis = it => {
   return {
     icon: cr.ic,
     title: cr.t + ': ' + st[0],
-    body: '<p>' + esc(st[1]) + '</p>',
-    choices: st[2].map(ch => ({
+    body: advisor('P_' + cr.id + pr.crisis.i),
+    choices: st[1].map(ch => ({
       t: ch[0],
       big: 1,
       do: () => {
@@ -7231,7 +7258,7 @@ CQ.crisis = it => {
 CQ.scandal = it => ({
   icon: '🗞️',
   title: 'Scandal',
-  body: `<p>Your handling of “${esc(it.pl.why || 'a decision')}” is in the headlines.</p>`,
+  body: advisor('P_SCANDAL', { why: it.pl.why || 'one decision of yours' }),
   choices: [
     {
       t: 'Apologise',
@@ -7422,7 +7449,7 @@ function elec(opp, cost, rig) {
 CQ.rigExposed = it => ({
   icon: '⚖️',
   title: 'Election fraud exposed',
-  body: '<p>An investigation proves the last vote was manipulated.</p>',
+  body: advisor('P_FRAUD'),
   choices: [
     {
       t: 'Resign',
@@ -7491,7 +7518,7 @@ function streetsScene() {
     {
       icon: '🔥',
       title: 'The streets decide',
-      body: '<p>Mass protests surround the palace. Even your guards are wavering.</p>',
+      body: advisor('P_STREETS'),
       choices: [
         {
           t: 'Resign',
@@ -16400,44 +16427,14 @@ const blocs = () => (X().bloc = X().bloc || { threat: 0, veto: {}, axis: 0, lift
 const weakness = () => (W_().weak = W_().weak || {});
 const canTarget = n => n !== S.loc && !held().includes(n) && !S.world?.gone?.[n];
 
-/* [question, [answer, reply, effects] x3] */
+/* [topic, effects of a warm, a blunt and a dodging answer] — the words are assembled when asked */
 const IVQ = [
-  [
-    'What brings you to our country?',
-    ['The people. I mean it.', 'Our viewers will love that.', { pub: 3 }],
-    ['Money, mostly.', 'Honest. Alarming, but honest.', { fame: 3, pub: -2 }],
-    ['No comment.', 'That is a comment too.', {}],
-  ],
-  [
-    'What do you think of our food?',
-    ['I would move here for it.', 'Our chefs are crying.', { pub: 4, hap: 3 }],
-    ['I have had better.', 'That will be tonight’s headline.', { pub: -5, fame: 5 }],
-    ['I am still being brave.', 'Laughter in the studio.', { fame: 2 }],
-  ],
-  [
-    'Some call you dangerous. Are you?',
-    ['Only to bad ideas.', 'A smooth answer.', { pub: 2, pol: 2 }],
-    ['Ask my enemies. If you can find them.', 'The camera operator stopped breathing.', { fame: 6, pub: -4 }],
-    ['I adopt stray cats.', 'Nobody expected that defence.', { pub: 3 }],
-  ],
-  [
-    'Where do you see yourself in five years?',
-    ['Still serving people.', 'Very polished.', { pub: 2 }],
-    ['On your money.', 'Bold. Our treasury is nervous.', { fame: 5 }],
-    ['Asleep.', 'Relatable.', { hap: 3 }],
-  ],
-  [
-    'Is it true about the rumours?',
-    ['Which ones? I want to hear the good ones.', 'The host is charmed.', { fame: 3 }],
-    ['All lies.', 'People rarely believe that.', { pub: -1 }],
-    ['Every single word.', 'Total silence, then chaos.', { fame: 8, pub: -3 }],
-  ],
-  [
-    'Say something to our young people.',
-    ['Study, rest, and call your mother.', 'Mothers everywhere approve.', { pub: 4 }],
-    ['Money is loud. Make some noise.', 'Parents are filing complaints.', { fame: 4, m: -2 }],
-    ['Do not end up on this show.', 'The host laughs too hard.', { fame: 2 }],
-  ],
+  ['visit', { pub: 3 }, { fame: 3, pub: -2 }, {}],
+  ['food', { pub: 4, hap: 3 }, { pub: -5, fame: 5 }, { fame: 2 }],
+  ['danger', { pub: 2, pol: 2 }, { fame: 6, pub: -4 }, { pub: 3 }],
+  ['five', { pub: 2 }, { fame: 5 }, { hap: 3 }],
+  ['rumour', { fame: 3 }, { pub: -1 }, { fame: 8, pub: -3 }],
+  ['youth', { pub: 4 }, { fame: 4, m: -2 }, { fame: 2 }],
 ];
 const reporterFor = n => {
   const p = NAMES[C(n).nm] || NAMES.en;
@@ -16451,19 +16448,25 @@ function interview(n) {
           IVQ.map((_, i) => i),
         )
       ],
-    who = reporterFor(n);
+    who = reporterFor(n),
+    tones = ['A_warm', 'A_rude', 'A_plain'];
   return {
     icon: '🎤',
     title: 'Interview in ' + n,
-    body: `<p><b>${esc(who)}</b>, ${esc(n)} evening news: “${esc(q[0])}”</p>`,
-    choices: q.slice(1).map(([t, reply, eff]) => ({
-      t,
-      do: () => {
-        fx(eff);
-        publish(`${S.name} tells ${n} TV: “${t}”`, 'world', 'neutral');
-        return reply;
-      },
-    })),
+    body: `<p><b>${esc(who)}</b>, ${esc(n)} evening news: “${esc(say(null, 'Q_' + q[0]))}”</p>`,
+    choices: tones.map((tone, i) => {
+      const t = say(null, tone),
+        eff = q[i + 1];
+      return {
+        t,
+        do: () => {
+          fx(eff);
+          publish(`${S.name} tells ${n} TV: “${t}”`, 'world', 'neutral');
+          const net = Object.values(eff).reduce((a, b) => a + b, 0);
+          return say(null, net > 0 ? 'IV_GOOD' : net < 0 ? 'IV_BAD' : 'IV_FLAT');
+        },
+      };
+    }),
   };
 }
 /* [title, what happens, [choice, result, effects, cost] x3] */
@@ -18485,7 +18488,7 @@ CQ.payback = it => {
       },
       coward: {
         title: n + ' sends a gift',
-        body: `<p>A plane lands full of gold bars and a nervous letter from ${esc(l.name)}: “About ${esc(t)}. We saw nothing.”</p>`,
+        body: `<p>A plane lands full of gold bars and a nervous letter from ${esc(l.name)}: “${esc(say(null, 'L_GOLD', { land: t }))}”</p>`,
         choices: [
           { t: 'Keep it', do: () => (earn(4e6, true), moveAtt(n, 5), 'Very shiny. Very sweaty letter.') },
           { t: 'Send it back', do: () => (fx({ m: 8 }), moveAtt(n, 30), 'They cannot believe it. Neither can your treasurer.') },
@@ -18504,7 +18507,7 @@ CQ.payback = it => {
       },
       fan: {
         title: n + ' wants in',
-        body: `<p>${esc(l.name)}: “What you did to ${esc(t)}… I have a neighbour I dislike. Partners?”</p>`,
+        body: `<p>${esc(l.name)}: “${esc(say(null, 'L_FAN', { land: t }))}”</p>`,
         choices: [
           {
             t: 'Shake on it',

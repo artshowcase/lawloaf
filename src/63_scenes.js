@@ -239,7 +239,7 @@ const SK = {
     fx: { pub: 3, C: 1 },
     steps: [
       [
-        '"Is it true that...?"',
+        () => '"' + say(null, 'Q_rumour') + '"',
         [
           ['Answer plainly', 'S'],
           ['Deflect smoothly', 'C'],
@@ -247,7 +247,7 @@ const SK = {
         ],
       ],
       [
-        'A hard follow-up.',
+        () => '"' + say(null, 'Q_danger') + '"',
         [
           ['Stay on message', 'S'],
           ['Give specifics', 'I'],
@@ -255,7 +255,7 @@ const SK = {
         ],
       ],
       [
-        '"One last question."',
+        () => '"' + say(null, 'Q_youth') + '"',
         [
           ['Be gracious', 'C'],
           ['Be firm', 'P'],
@@ -305,7 +305,7 @@ function sceneAt(k, i, st) {
     re0: { k: 'scn', sk: k, i, st },
     icon: d.icon,
     title: d.t + ' (' + (i + 1) + '/3)',
-    body: '<p>' + cur[0] + '</p>',
+    body: '<p>' + (typeof cur[0] === 'function' ? cur[0]() : cur[0]) + '</p>',
     choices: cur[1].map(([l, sk]) => ({
       t: l,
       do: () => {

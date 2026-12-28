@@ -535,7 +535,6 @@ const CRISES = [
     s: [
       [
         'Unknown illness spreads in the capital',
-        'Hospitals report a cluster of severe cases.',
         [
           ['Close borders and gather data', { 'c.growth': -3, app: -1 }, 1],
           ['Wait for more evidence', {}, 0],
@@ -544,7 +543,6 @@ const CRISES = [
       ],
       [
         'Cases surge',
-        'Doctors ask for a lockdown.',
         [
           ['Lockdown', { 'c.growth': -8, 'c.unrest': 6, 'c.health': 4 }, 1],
           ['Targeted measures', { 'c.growth': -3 }, 0],
@@ -565,7 +563,6 @@ const CRISES = [
     s: [
       [
         'A major bank wobbles',
-        'Depositors are queueing.',
         [
           ['Guarantee deposits', { 'c.debt': 8, app: 1 }, 1],
           ['Let it fail', { 'c.growth': -6, app: -3 }, -1],
@@ -574,7 +571,6 @@ const CRISES = [
       ],
       [
         'Markets slide',
-        'Foreign investors are nervous.',
         [
           ['Rate cuts and stimulus', { 'c.growth': 3, 'c.infl': 4 }, 1],
           ['Hold the line', {}, 0],
@@ -591,7 +587,6 @@ const CRISES = [
     s: [
       [
         'A powerful quake hits a major city',
-        'Thousands are trapped.',
         [
           ['Fly to the scene', { app: 3, S: -2 }, 1],
           ['Send the army', { 'c.mil': -2 }, 0],
@@ -600,7 +595,6 @@ const CRISES = [
       ],
       [
         'Rebuilding begins',
-        'Aid is arriving slowly.',
         [
           ['Fast-track reconstruction', { 'c.debt': 6, app: 3 }, 1],
           ['Appeal for foreign aid', { app: 1 }, 0],
@@ -617,7 +611,6 @@ const CRISES = [
     s: [
       [
         'Troops gather at the border',
-        'A neighbour is mobilising.',
         [
           ['Open back-channel talks', { C: 1 }, 1],
           ['Mobilise', { 'c.mil': 3, 'c.growth': -2 }, 0],
@@ -626,7 +619,6 @@ const CRISES = [
       ],
       [
         'Shots fired',
-        'A patrol is attacked.',
         [
           ['De-escalate', { app: -1, pub: 2 }, 1],
           ['Show force', { 'c.mil': 3 }, 0],
@@ -643,7 +635,6 @@ const CRISES = [
     s: [
       [
         'A minister is accused of taking bribes',
-        'The press has documents.',
         [
           ['Fire them now', { app: 2, pol: -1 }, 1],
           ['Stand by them', { app: -4 }, -1],
@@ -652,7 +643,6 @@ const CRISES = [
       ],
       [
         'New leaks',
-        'More names appear.',
         [
           ['Open the books', { pub: 4, pol: -3 }, 1],
           ['Stonewall', { pub: -4 }, -1],
@@ -669,7 +659,6 @@ const CRISES = [
     s: [
       [
         'Unions call a national strike',
-        'Ports and railways stop.',
         [
           ['Negotiate', { 'c.growth': -2, app: 1 }, 1],
           ['Hold firm', { 'c.growth': -4, app: -2 }, 0],
@@ -678,7 +667,6 @@ const CRISES = [
       ],
       [
         'Stalemate',
-        'Shelves are emptying.',
         [
           ['Concede', { app: 3, 'c.debt': 3 }, 1],
           ['Compromise', {}, 0],
@@ -707,8 +695,8 @@ CQ.crisis = it => {
   return {
     icon: cr.ic,
     title: cr.t + ': ' + st[0],
-    body: '<p>' + esc(st[1]) + '</p>',
-    choices: st[2].map(ch => ({
+    body: advisor('P_' + cr.id + pr.crisis.i),
+    choices: st[1].map(ch => ({
       t: ch[0],
       big: 1,
       do: () => {
@@ -734,7 +722,7 @@ CQ.crisis = it => {
 CQ.scandal = it => ({
   icon: '🗞️',
   title: 'Scandal',
-  body: `<p>Your handling of “${esc(it.pl.why || 'a decision')}” is in the headlines.</p>`,
+  body: advisor('P_SCANDAL', { why: it.pl.why || 'one decision of yours' }),
   choices: [
     {
       t: 'Apologise',
@@ -925,7 +913,7 @@ function elec(opp, cost, rig) {
 CQ.rigExposed = it => ({
   icon: '⚖️',
   title: 'Election fraud exposed',
-  body: '<p>An investigation proves the last vote was manipulated.</p>',
+  body: advisor('P_FRAUD'),
   choices: [
     {
       t: 'Resign',
@@ -994,7 +982,7 @@ function streetsScene() {
     {
       icon: '🔥',
       title: 'The streets decide',
-      body: '<p>Mass protests surround the palace. Even your guards are wavering.</p>',
+      body: advisor('P_STREETS'),
       choices: [
         {
           t: 'Resign',

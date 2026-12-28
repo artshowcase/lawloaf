@@ -243,5 +243,6 @@ await t('own icons replace emoji and warning buttons stay normal buttons',async(
     ACT.coGo();return c.gen===1}finally{S=JSON.parse(keep);SCQ.length=0;closeSheet();render()}});
   await t('thoughts and case lines are assembled',()=>{const keep=JSON.stringify(S);try{const u=new Set();for(let i=0;i<60;i++){S.t=360+i;u.add(mindNow())}
     for(const k in F)if(/^[TX]_/.test(k))for(let i=0;i<15;i++){const s=say(null,k);if(!s||/[{}\[\]~]|undefined/.test(s))return false}return u.size>15}finally{S=JSON.parse(keep);render()}});
-  await t('broken save is backed up and reported',()=>{lsSet(KEY(),'{broken');return loadSave()===null&&lsGet(KEY()+'_bak')==='{broken'&&!!SAVEERR});
+  await t('reporter, news and president lines are assembled',()=>{S.flags.said=[];const got=Object.keys(F).filter(k=>/^(N_|Q_|IV_|P_|L_)/.test(k)).flatMap(k=>[1,2,3].map(()=>say(null,k,{zone:'here',why:'it',land:'Peru'})));const h=worldStory('Peru');return got.every(x=>x.length>5&&!/[{}\[\]]|undefined/.test(x))&&h.length>15&&CRISES.every(c=>c.s.every((s,i)=>Array.isArray(s[1])&&F['P_'+c.id+i]))});
+await t('broken save is backed up and reported',()=>{lsSet(KEY(),'{broken');return loadSave()===null&&lsGet(KEY()+'_bak')==='{broken'&&!!SAVEERR});
 console.log(fails.length?'FAIL\n- '+fails.join('\n- '):'PASS',errs.length?errs:'');await b.close();process.exit(fails.length||errs.length?1:0)})();

@@ -215,7 +215,7 @@ CQ.payback = it => {
       },
       coward: {
         title: n + ' sends a gift',
-        body: `<p>A plane lands full of gold bars and a nervous letter from ${esc(l.name)}: “About ${esc(t)}. We saw nothing.”</p>`,
+        body: `<p>A plane lands full of gold bars and a nervous letter from ${esc(l.name)}: “${esc(say(null, 'L_GOLD', { land: t }))}”</p>`,
         choices: [
           { t: 'Keep it', do: () => (earn(4e6, true), moveAtt(n, 5), 'Very shiny. Very sweaty letter.') },
           { t: 'Send it back', do: () => (fx({ m: 8 }), moveAtt(n, 30), 'They cannot believe it. Neither can your treasurer.') },
@@ -234,7 +234,7 @@ CQ.payback = it => {
       },
       fan: {
         title: n + ' wants in',
-        body: `<p>${esc(l.name)}: “What you did to ${esc(t)}… I have a neighbour I dislike. Partners?”</p>`,
+        body: `<p>${esc(l.name)}: “${esc(say(null, 'L_FAN', { land: t }))}”</p>`,
         choices: [
           {
             t: 'Shake on it',

@@ -15,12 +15,16 @@ function romanceBtns(n) {
   let h = '';
   if (isMine(n))
     h =
-      b('date', '🌹 Date night', '$200') +
+      b('date', '🌹 Date night', money(cost(200))) +
+      b('museum', '🏛️ Museum date', money(cost(60))) +
       b('safe', '🔥 Have sex', 'with protection · 1 AP') +
       b('raw', '🔥 Have sex, no protection', 'a baby is possible · 1 AP') +
       (n.official && n.id !== S.spouse ? b('dump', '💔 Break up') : '');
   else {
-    h = b('ask', `💘 Wanna be my ${gfWord(n)}?`);
+    h =
+      (n.pend != null ? '' : b('ask', `💘 Wanna be my ${gfWord(n)}?`)) +
+      b('date', '🌹 Take them to dinner', money(cost(200))) +
+      b('museum', '🏛️ Take them to the museum', money(cost(60)));
     if (myPartners(n.id).length)
       h +=
         b('sneak', '🤫 Be sneaky', 'hook up behind their back · 1 AP') +
@@ -56,29 +60,25 @@ ACT.rom = v => {
   let mine,
     theirs,
     note = '';
+  if (k === 'date' || k === 'museum') return goOut(n, k);
   if (k === 'ask' && !sp) {
-    if (n.asked === S.t) return toast('Give them some time first');
-    n.asked = S.t;
+    if (n.pend != null) return;
     mine = `So... wanna be my ${gfWord(n)}?`;
-    if (chance(clamp(0.25 + n.bond / 100 + (S.looks - 50) / 250 + S.stats.C / 400, 0.1, 0.95))) {
+    remember(n, 'asked me out', 2);
+    if (chance(clamp((n.bond - 20) / 100 + (S.looks - 50) / 250 + S.stats.C / 400, 0.05, 0.9))) {
       n.official = 1;
       n.rel = 'dating';
       n.bond = clamp(n.bond + 15, -100, 100);
+      remember(n, 'said yes', 12);
       theirs = 'Took you long enough. Yes.';
       note = `${n.first} is now your ${gfWord(n)}.`;
       logAdd(note, 'g');
       fx({ hap: 10 });
-    } else {
-      n.bond -= 3;
-      theirs = 'Not yet. Take me somewhere first.';
-    }
-  } else if (k === 'date' && sp) {
-    if (!pay(200)) return toast('You cannot afford it');
-    n.bond = clamp(n.bond + (n.dated === S.t ? 1 : 9), -100, 100);
-    n.dated = S.t;
-    fx({ hap: 3 });
-    mine = 'Dinner. My treat.';
-    theirs = pick(['You clean up nicely.', 'Do we have to go home yet?', 'I am stealing your fries.']);
+    } else if (n.bond >= 0) {
+      n.pend = S.t;
+      theirs = 'Let me think. Take me somewhere, and I will tell you.';
+      note = 'Take them to dinner or the museum to get your answer.';
+    } else theirs = 'No. Not the way things are between us.';
   } else if ((k === 'safe' || k === 'raw') && sp) {
     if (S.ap < 1) return toast('No AP left this year');
     if (n.bond < 25) {

@@ -275,16 +275,19 @@ ACT.chat = id => {
   if (!n) return;
   if (n.pr) return prisonSheet(n);
   n.mood = moodOf(n);
+  /* a pending answer comes once time has passed; otherwise they bring up what they last remember */
+  const first = n.pend != null && S.t > n.pend ? answerAsk(n) : recallLine(n);
+  save();
   /* from six up people hold a real conversation; babies keep the simple lines */
   if (age() >= 6 && n.age >= 6) {
     n.bxk = n.said === S.t ? null : n.bxk || pickBanter(banterPool(n));
     const hello = n.bxk && n.lang[0] !== 'en' && fluent(n.lang[0]) < 85 ? [bubbleHTML(speak(n, 'greet'))] : [];
-    chatSheet(n, n.bxk ? [...hello, npcLine(n, bxSay(n.bxk))] : [], '', false);
+    chatSheet(n, [first, ...(n.bxk ? [...hello, npcLine(n, bxSay(n.bxk))] : [])], '', false);
     if (n.bxk) $('#sheetRoot .grid').insertAdjacentHTML('beforebegin', banterBtns(n));
     return;
   }
   const said = age() >= 1 ? lineFor(n) : [];
-  chatSheet(n, [speak(n, n.mood < -25 ? 'warn' : 'greet'), ...said], '', said.length > 0);
+  chatSheet(n, [first, speak(n, n.mood < -25 ? 'warn' : 'greet'), ...said], '', said.length > 0);
 };
 function chatSheet(n, lines, res, ask) {
   const mood = n.mood < -25 ? '😠' : n.mood < 5 ? '😐' : n.mood < 35 ? '🙂' : '😄';
@@ -297,7 +300,7 @@ function chatSheet(n, lines, res, ask) {
       (!x.cash || S.cash >= x.cash),
   );
   sheet(`<div class="c">${avatarHTML(n, 150)}<h2>${esc(n.first)}${age() >= 4 ? ' felt ' + FELT[opinion(n)] : ''}</h2><div class="mut sm">${esc(n.name)} · ${esc(n.role)} · ${n.age} · ${mood} · speaks ${n.lang.map(LNAME).join(', ')}</div></div>${age() >= 4 ? `<div class="c sm thinks">${esc(thinks(n))}</div>` : ''}
-  <div class="mt">${lines.map(l => (typeof l === 'string' ? l : bubbleHTML(l.me ? l.sp : l, l.me))).join('')}</div>${res ? `<div class="card sm">${res}</div>` : ''}
+  ${memCard(n)}<div class="mt">${lines.map(l => (typeof l === 'string' ? l : bubbleHTML(l.me ? l.sp : l, l.me))).join('')}</div>${res ? `<div class="card sm">${res}</div>` : ''}
   ${ask ? replyBtns(n) : ''}
   ${n.rel === 'dating' && deck().card ? btn('lvSwipe', '', '← Keep swiping', deck().left + ' left') : ''}
   ${staffButtons(n)}${romanceBtns(n)}${childButtons(n)}

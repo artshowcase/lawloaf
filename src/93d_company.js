@@ -146,10 +146,12 @@ ACT.coPick = id => {
     sold: 0,
     gen: 0,
     log: [],
+    roles: {},
   };
+  coTab = 'team';
   logAdd('You founded ' + X().co.name + '.', 'g');
   save();
-  coSheet();
+  coSheet(coNote('Founded. Now choose who takes each seat.'));
 };
 ACT.coDev = k => {
   const c = co();
@@ -174,11 +176,12 @@ function coQuote(c, tier, run) {
       (0.15 + q * 0.15) *
       (1 + c.rep / 150) *
       (1 + 0.06 * c.staff.mkt) *
+      (seated((c.roles || {}).ceo) && c.roles.ceo !== 'me' ? 1.05 : 1) *
       (1 + 0.25 * c.area) *
       (1.15 - 0.05 * c.rivals.length) *
       clamp(1 + (q - rival) * 0.15, 0.5, 1.5) *
       fit;
-  return { units, price, demand, build: Math.round(units * B * (0.35 + q * 0.08)) };
+  return { units, price, demand, build: Math.round(units * B * (0.35 + q * 0.08) * (seated((c.roles || {}).acc) ? 0.97 : 1)) };
 }
 function coLaunch(luck = 0.65 + Math.random() * 0.8, tier = 1, run = 0) {
   const c = coFix(co()),
@@ -206,6 +209,8 @@ ACT.coLaunch = () => coPlanSheet();
 ACT.coGo = () => {
   const c = co();
   if (!c || !coOpen() || c.sold === age() || !coQual(c) || S.ap < 1) return;
+  const empty = Object.keys(SEATS).find(k => !seatOf(k));
+  if (empty) return seatSheet(empty, coNote('Fill every seat before a launch.'));
   const [tier, run] = coPick_;
   if (run > coMaxRun(c) || c.funds < coQuote(c, tier, run).build) return toast('The fund cannot pay for that run');
   S.ap--;

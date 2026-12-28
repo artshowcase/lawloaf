@@ -97,7 +97,7 @@ const coPage = {
       })
       .join('')}`,
   team: c =>
-    `${meter(c.morale, 'Team morale', c.morale > 60 ? 'good' : c.morale < 30 ? 'bad' : '')}<p class="sm mut">Each person costs ${money(coWage(c))} a year.</p>${Object.entries(
+    `<h3 class="grp">Who runs it</h3>${seatRows()}${meter(c.morale, 'Team morale', c.morale > 60 ? 'good' : c.morale < 30 ? 'bad' : '')}<p class="sm mut">Each person costs ${money(coWage(c))} a year.</p>${Object.entries(
       ROLES,
     )
       .map(

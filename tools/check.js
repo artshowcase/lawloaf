@@ -86,9 +86,9 @@ await t('old saved gossip is dropped and strangers do not share your name',()=>{
 await t('selling asks first and cash-out empties the account',()=>{S.t=30*12;S.ap=3;const m=MK();m.lev=1;m.hold={TEC:{q:10,avg:1}};m.acct=50;const c=S.cash;ACT.hub('market');ACT.mkAll();const asked=!!document.querySelector('#sheetRoot [data-a=yes]')&&S.cash===c;ACT.yes();ACT.hubClose();return asked&&m.acct===0&&!Object.keys(m.hold).length&&S.cash>c});
 await t('retired eyes never show, eye bags only when stressed',()=>{const o={look:{e:3,s:0,b:0,m:0,h:'',c:0},age:30,hap:80};const calm=avatarHTML(o,40);o.look.e=1;const c2=avatarHTML(o,40);o.hap=10;return calm.includes('eyes0')&&c2.includes('eyes0')&&avatarHTML(o,40).includes('eyes1')});
 await t('nobody new shares a first name with someone you know',()=>{const keep=S.ppl;S.ppl={};const seen=new Set([S.name.split(' ')[0]]);let ok=true;for(let i=0;i<12;i++){const n=mkNpc({age:30});if(seen.has(n.first))ok=false;seen.add(n.first)}S.ppl=keep;return ok});
-await t('dirty money draws investigators and the attached script plays',()=>{while(_sheetOpen)ACT.closeSheet();S.t=30*12;S.flags.inside=0;S.flags.probe=null;probe().heat=50;const sc=CQ.probeBeat();return PSC.thought.length===26&&PSC.hand.length===18&&!!sc&&sc.choices.length>=2&&probe().seen===50});
+await t('dirty money draws investigators and the attached script plays',()=>{while(_sheetOpen)ACT.closeSheet();S.t=30*12;S.flags.inside=0;S.flags.probe=null;probe().heat=50;const sc=CQ.probeBeat();return !!sc&&sc.choices.length>=2&&probe().seen===50});
 await t('a full case goes to trial and a conviction leaves grudges',()=>{S.flags.inside=0;const p=caseNames();p.heat=100;S.flags.foes=[];for(let i=0;i<40&&!foes().length;i++){p.heat=100;S.flags.inside=0;CQ.indict().choices[1].do()}S.flags.inside=0;return foes().length===2});
-await t('grudges are tracked down then settled once, and the plotter screams',()=>{S.t=30*12;S.cash=1e6;S.flags.foes=[];addFoe('A B','x');const f=foes()[0];f.found=1;ACT.payback(f.id+'|expose');const ok=!!f.done;while(_sheetOpen)ACT.closeSheet();X().plot={name:'V V',power:40,lk:lookRandom('m')};const s=CQ.omen();const r=s.choices[0].do();delete X().plot;return ok&&VILLAIN.length>=50&&r.includes('bub')});
+await t('grudges are tracked down then settled once, and the plotter screams',()=>{S.t=30*12;S.cash=1e6;S.flags.foes=[];addFoe('A B','x');const f=foes()[0];f.found=1;ACT.payback(f.id+'|expose');const ok=!!f.done;while(_sheetOpen)ACT.closeSheet();X().plot={name:'V V',power:40,lk:lookRandom('m')};const s=CQ.omen();const r=s.choices[0].do();delete X().plot;return ok&&new Set([...Array(40)].map(villain)).size>25&&r.includes('bub')});
 await t('phone holds dating and social; the money screen no longer shows love',()=>{while(_sheetOpen)ACT.closeSheet();S.t=30*12;S.flags.inside=0;ACT.phone();const a=!!document.querySelector('#sheetRoot [data-a=lvSwipe]');ACT.socialOpen();ACT.post('selfie');const b=social().posts.length===1&&social().posts[0].c.length===3;while(_sheetOpen)ACT.closeSheet();ACT.hub('market');const c=!$('#hubRoot').innerText.includes('Love');ACT.hubClose();return a&&b&&c});
 await t('an owned island is on the map in purple and can be built on',()=>{S.cash=1e9;S.flags.inv=[];const i=AL.findIndex(a=>a[0]==='Islands');addInv({k:'s',i,v:AL[i][4],paid:1,yr:2030});const e=X().inv[0],id=assetId(e);ACT.build(id+'|tower');while(_sheetOpen)ACT.closeSheet();return e.builds.length===1&&mapSVG().includes('#8e44ec')&&isleIncome(e)>0});
 await t('owned things can be used and an investor can be hired',()=>{const i=AL.findIndex(a=>a[0]==='Houses');addInv({k:'s',i,v:2e5,paid:2e5,yr:2030,rent:0});const e=X().inv[X().inv.length-1],n=Object.keys(S.ppl).length;ACT.use(assetId(e)+'|0');const met=Object.keys(S.ppl).length>n;while(_sheetOpen)ACT.closeSheet();delete X().hired;X().firmY=-1;ACT.invHire('0');const ok=!!X().hired&&investorCard().includes('Managing');delete X().hired;return met&&ok});
@@ -172,7 +172,7 @@ await t('own icons replace emoji and warning buttons stay normal buttons',async(
     for(let j=0;j<60&&S.loc==='North Korea';j++){S.flags.inside=0;S.cash=1e6;ACT.escape();ACT.yes()}return S.loc==='South Korea'}finally{S=JSON.parse(keep);SCQ.length=0;closeSheet();render()}});
   await t('secretary reports and carries out orders',()=>{const keep=JSON.stringify(S);try{
     S.t=360;S.pres=null;S.ended=0;S.flags.inside=0;S.loc='Italy';S.rank=1;S.cash=1e6;S.debt=500;
-    const n=mkNpc({age:30,bond:20,cat:'friend'});secSheet();if(!/secretary/.test($('#sheetRoot').textContent))return false;
+    const n=mkNpc({age:30,bond:20,cat:'friend'});X().secSeat='me';S.job='Lawyer';if(!seatOf('sec'))co().roles={sec:'me'};secSheet();if(!/secretary/.test($('#sheetRoot').textContent))return false;
     ACT.secDo('gift|'+n.id);ACT.secDo('gift|'+n.id);ACT.secDo('debt|');return n.bond===28&&S.debt===0}finally{S=JSON.parse(keep);closeSheet();render()}});
   await t('chess: a hand moves the piece, presses the clock, and the computer answers',async()=>{const keep=JSON.stringify(S);try{
     while(_sheetOpen)ACT.closeSheet();SCQ.length=0;S.t=360;S.pres=null;S.ended=0;S.flags.inside=0;X().chess=null;delete X().ctour;
@@ -184,14 +184,14 @@ await t('own icons replace emoji and warning buttons stay normal buttons',async(
     S.t=360;S.pres=null;S.ended=0;S.flags.inside=0;S.loc='Italy';S.cash=1e9;delete X().co;ACT.coPick('phone');const c=co(),start=S.cash,own=c.funds;
     const n=mkNpc({age:30,bond:80,cat:'friend'});ACT.coAsk(n.id);ACT.coTake();const took=S.cash-start;ACT.coClose();ACT.yes();
     if(co()||S.cash-start>own||took>own)return false;
-    startPres();TAB='work';render();return !!document.querySelector('#app [data-a="secretary"]')}finally{S=JSON.parse(keep);SCQ.length=0;closeSheet();TAB='life';render()}});
+    startPres();TAB='work';render();if(!document.querySelector('#app [data-a="secretary"],#app [data-a="seatPick"]'))return false;co()?co().roles={sec:'me'}:X().secSeat='me';render();return !!document.querySelector('#app [data-a="secretary"]')}finally{S=JSON.parse(keep);SCQ.length=0;closeSheet();TAB='life';render()}});
   await t('owner panel lists cheated and dev accounts that the leaderboard hides',()=>{const keep=JSON.stringify(S),o=OWNER,b=localStorage.getItem('ll2_board');try{
     localStorage.removeItem('ll2_board');const x=JSON.parse(keep);x.name='Cheaty Person';x.cheat=true;x.dead=null;localStorage.setItem('ll2_cheaty',JSON.stringify(x));
     OWNER=true;S.cheat=false;TAB='board';render();if($('#app').innerText.includes('Cheaty Person')||!document.querySelector('[data-a="playersOpen"]'))return false;
     playersSheet();const y=$('#sheetRoot').textContent;if(!y.includes('Cheaty Person')||!y.includes('used cheats'))return false;closeSheet();
     OWNER=false;render();playersSheet();return !_sheetOpen&&!document.querySelector('[data-a="playersOpen"]')}finally{OWNER=o;localStorage.removeItem('ll2_cheaty');S=JSON.parse(keep);closeSheet();TAB='life';if(b)localStorage.setItem('ll2_board',b);else localStorage.removeItem('ll2_board');render()}});
   await t('company depth: plan, team, rivals, problems, IPO, sell',()=>{const keep=JSON.stringify(S);try{
-    S.t=360;S.pres=null;S.ended=0;S.flags.inside=0;S.loc='Italy';S.cash=1e9;S.ap=9;delete X().co;ACT.coPick('phone');const c=coFix(co());c.funds=1e9;
+    S.t=360;S.pres=null;S.ended=0;S.flags.inside=0;S.loc='Italy';S.cash=1e9;S.ap=9;delete X().co;ACT.coPick('phone');const c=coFix(co());c.funds=1e9;c.roles={ceo:'me',acc:'me',sec:'me'};
     for(const k in c.parts)c.parts[k]=2;ACT.coHire('ops');ACT.coHire('ops');ACT.coHire('mkt');if(coMaxRun(c)!==2)return false;
     for(const k in CO_TABS){ACT.coTab(k);if(!$('#sheetRoot').textContent.includes('Fund'))return false}
     ACT.coLaunch();ACT.coSet('t|2');ACT.coSet('r|1');ACT.coGo();if(c.gen!==1||c.sold!==age()||!c.hist.length)return false;
@@ -235,5 +235,13 @@ await t('own icons replace emoji and warning buttons stay normal buttons',async(
     if(!moved||!n.goal)return false;
     for(const k in GOALS){n.goal={k,t:S.t};const sc=CQ.goal({pl:{who:n.id}});if(!sc||!sc.choices.length)return false;const h=sc.choices[0].do();if(typeof h!=='string'||n.goal)return false}
     return true}finally{S=JSON.parse(keep);SCQ.length=0;closeSheet();render()}});
+  await t('no job means no secretary; seats are chosen and one person can hold them all',()=>{const keep=JSON.stringify(S);try{
+    S.t=360;S.pres=null;S.ended=0;S.flags.inside=0;S.loc='Italy';S.cash=1e9;S.ap=9;delete X().co;delete X().secSeat;S.job='Unemployed';if(secCard()!==''||isBoss())return false;
+    S.job='Lawyer';if(!/Hire a secretary/.test(secCard())||isBoss())return false;ACT.seat('sec|me');if(!isBoss())return false;
+    ACT.coPick('phone');const c=coFix(co());c.funds=1e9;if(seatOf('sec')||seatOf('ceo'))return false;ACT.coDev('chip');ACT.coGo();if(c.gen)return false;
+    const n=mkNpc({age:30,bond:60,cat:'friend'});for(const k in SEATS)ACT.seat(k+'|'+n.id);if(c.roles.ceo!==n.id||c.roles.acc!==n.id||c.roles.sec!==n.id)return false;
+    ACT.coGo();return c.gen===1}finally{S=JSON.parse(keep);SCQ.length=0;closeSheet();render()}});
+  await t('thoughts and case lines are assembled',()=>{const keep=JSON.stringify(S);try{const u=new Set();for(let i=0;i<60;i++){S.t=360+i;u.add(mindNow())}
+    for(const k in F)if(/^[TX]_/.test(k))for(let i=0;i<15;i++){const s=say(null,k);if(!s||/[{}\[\]~]|undefined/.test(s))return false}return u.size>15}finally{S=JSON.parse(keep);render()}});
   await t('broken save is backed up and reported',()=>{lsSet(KEY(),'{broken');return loadSave()===null&&lsGet(KEY()+'_bak')==='{broken'&&!!SAVEERR});
 console.log(fails.length?'FAIL\n- '+fails.join('\n- '):'PASS',errs.length?errs:'');await b.close();process.exit(fails.length||errs.length?1:0)})();

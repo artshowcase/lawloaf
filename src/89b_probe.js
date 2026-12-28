@@ -37,6 +37,8 @@ YEAR_HOOKS.push(a => {
   else if (p.heat >= 10 && p.heat > p.seen) later('probeBeat', between(1, 10), {});
 });
 /* the next unheard popout at or below the current heat */
+/* the handler calls as the heat passes each of these */
+const HAND_AT = [25, 35, 45, 55, 65, 72, 80, 88, 94].map(n => [n]);
 const nextAt = (list, from, to) => {
   const c = list.filter(l => l[0] > from && l[0] <= to);
   return c.length ? c[c.length - 1] : null;
@@ -44,27 +46,29 @@ const nextAt = (list, from, to) => {
 CQ.probeBeat = () => {
   const p = caseNames();
   if (inside() || p.heat < 10) return;
-  const th = nextAt(PSC.thought, p.seen, p.heat) || PSC.thought.filter(l => l[0] <= p.heat).pop(),
-    hd = nextAt(PSC.hand, p.hand, p.heat),
+  const th = say(null, 'X_WATCH'),
+    hd = nextAt(HAND_AT, p.hand, p.heat),
     det = chance(0.5),
-    bark = pick(det ? PSC.det : PSC.pro),
-    say = fresh('pr_say', PSC.spoken);
+    bark = say(null, det ? 'X_DET' : 'X_PRO'),
+    comeback = say(null, 'X_BACK');
   p.seen = p.heat;
-  const face = `<p class="mut sm">Heat ${Math.round(p.heat)}%</p><div class="meter bad"><i style="width:${p.heat}%"></i></div>${th ? `<p><i>(${esc(th[1])})</i></p>` : ''}<div class="sm mut">${det ? 'Detective ' + esc(p.det) : 'Prosecutor ' + esc(p.pro)} · ${esc(bark[0])}</div>${bub(bark[1])}`;
+  const face = `<p class="mut sm">Heat ${Math.round(p.heat)}%</p><div class="meter bad"><i style="width:${p.heat}%"></i></div><p><i>(${esc(th)})</i></p><div class="sm mut">${det ? 'Detective ' + esc(p.det) : 'Prosecutor ' + esc(p.pro)} · ${esc(bark[0])}</div>${bub(bark)}`;
   if (hd) {
     p.hand = hd[0];
+    const msg = say(null, 'X_HAND'),
+      order = say(null, 'X_ORDER');
     return {
       icon: '📟',
       title: 'Burner phone',
-      body: `<div class="sm mut">HANDLER</div>${bub(hd[1])}`,
+      body: `<div class="sm mut">HANDLER</div>${bub(msg)}`,
       choices: [
         {
           t: 'Reply',
-          sub: hd[2],
+          sub: order,
           do: () => {
             addHeat(-between(4, 9));
             S.dirty = Math.round((S.dirty || 0) * 0.9);
-            return bub(hd[2], 1) + '<p class="mut">The trail cools a little. It costs you some of the dirty money.</p>';
+            return bub(order, 1) + '<p class="mut">The trail cools a little. It costs you some of the dirty money.</p>';
           },
         },
         { t: 'Ignore the message', do: () => (addHeat(5), 'You put the phone face down. They keep digging.') },
@@ -76,7 +80,7 @@ CQ.probeBeat = () => {
     title: 'They are looking at you',
     body: face,
     choices: [
-      { t: 'Answer back', sub: say[1], do: () => (addHeat(3), fx({ fame: 1 }), bub(say[1], 1)) },
+      { t: 'Answer back', sub: comeback, do: () => (addHeat(3), fx({ fame: 1 }), bub(comeback, 1)) },
       {
         t: 'Lie low this year',
         sub: money(3000),
@@ -90,8 +94,8 @@ CQ.probeBeat = () => {
 CQ.indict = () => {
   const p = caseNames();
   if (inside() || p.heat < 100 || S.pres) return;
-  const pro = fresh('pr_pro', PSC.pro),
-    court = PSC.court[0];
+  const pro = say(null, 'X_PRO'),
+    court = say(null, 'X_COURT');
   const finish = defence => {
     const win = chance(clamp(defence + S.stats.I / 400, 0.05, 0.8));
     p.heat = win ? 35 : 0;
@@ -99,23 +103,23 @@ CQ.indict = () => {
     if (win) {
       fx({ fame: 6, pub: -4 });
       publish(S.name + ' walks free after sensational trial', 'home', 'neutral');
-      return bub(fresh('pr_say', PSC.spoken)[1], 1) + '<p class="good">Not guilty. This time.</p>';
+      return bub(say(null, 'X_BACK'), 1) + '<p class="good">Not guilty. This time.</p>';
     }
     const mo = between(24, 96);
     addFoe(p.pro, 'put you in prison');
     addFoe(p.det, 'built the case against you');
     publish(S.name + ' convicted and led away', 'home', 'bad');
     return (
-      `<p><i>(${esc(PSC.court[1][1])})</i></p>` +
-      bub(PSC.pro[PSC.pro.length - 1][1]) +
+      `<p><i>(${esc(say(null, 'X_COURT'))})</i></p>` +
+      bub(say(null, 'X_PRO')) +
       jail(mo) +
-      `<p><i>(${esc(PSC.court[3][1])})</i></p>`
+      `<p><i>(${esc(say(null, 'X_COURT'))})</i></p>`
     );
   };
   return {
     icon: '⚖️',
     title: 'Indictment',
-    body: `<p><i>(${esc(court[1])})</i></p><div class="sm mut">Prosecutor ${esc(p.pro)}</div>${bub(pro[1])}`,
+    body: `<p><i>(${esc(court)})</i></p><div class="sm mut">Prosecutor ${esc(p.pro)}</div>${bub(pro)}`,
     choices: [
       {
         t: 'Best defence money buys',
@@ -130,62 +134,7 @@ CQ.indict = () => {
 };
 
 /* ---- the plotter ---- */
-const VILLAIN = L(`God damn it! This is not over yet, you corrupted tyrant!
-You think that crown of yours is screwed on? I brought a screwdriver!
-I will be back, and I will bring a better speech!
-Laugh now, your highness of parking tickets!
-You looked DOWN on me? From THAT height?
-My mother said you were trouble. My mother is never right, until today!
-I spent three years on this plan. THREE. I have a binder!
-Curse you and your reasonably priced lawyers!
-The people will hear of this! Two of them. Possibly three.
-You haven't won. You've only delayed my magnificent entrance.
-I had you! I had you right there! The printer jammed!
-Enjoy your throne of paperwork, you fraud!
-One day your own shadow will file against you!
-I am not crying. This is the rage leaking out.
-You fiend! You absolute velvet-gloved fiend!
-Kneel? I will sooner kiss a tax auditor!
-Your reign ends the day I find my other shoe!
-I know what you did in the spring of that year! ...Which year was it?
-You bought the judge, the jury and the good chairs!
-History will call you a villain. I will write that history. In pen!
-Smirk all you like. Smirks age badly!
-I have friends in low places, and they are VERY low!
-You call me trash? Trash that will haunt your recycling!
-I'll burn your name off every door in this city!
-This is why nobody invites you to anything!
-You tyrant! You peacock! You... notary!
-Every king has a last morning. Set your alarm!
-I will sell my house to ruin yours!
-You may have the law, but I have spite, and spite never sleeps!
-Do you know how long I practised in the mirror for this?
-The mirror agreed with me!
-Fine! FINE! But my cousin is coming, and he's worse!
-You cannot silence a man who never knew when to shut up!
-I curse your coffee to be lukewarm forever!
-You'll see me again. In court, in the papers, in your dreams!
-I trusted you once. That was a Tuesday. Never again!
-All that power and still no heart. Disgusting.
-You think fear is loyalty? Ask your own guards!
-Strike me down and three interns rise in my place!
-I'm not finished! I haven't even done my gesture!
-You'll regret leaving me breathing!
-May every one of your pens run dry!
-I saw the real you. It was smaller than the statue!
-The city was mine before you learned to spell it!
-Keep your mercy. It smells like cheap cologne!
-Today you win. Tomorrow I learn accounting!
-You monster. You calm, well-dressed monster.
-I rehearsed losing too. It went better than this!
-Remember my face. No, the other side, it's better.
-This isn't surrender. I'm relocating my revenge!`);
-const LOOKDOWN = L(`I looked down on him and realised he's trash.
-I looked at him the way you look at a receipt you don't need.
-So this is the great threat. I've had worse headaches.
-I studied his shoes and knew the whole story.
-He wanted a war. He brought a folding chair.
-I didn't even stand up. He wasn't worth the knees.`);
+const villain = () => say(null, 'X_HIM');
 function plotter() {
   return X().plot;
 }
@@ -223,7 +172,7 @@ CQ.omen = () => {
         do: () => {
           p.power = Math.max(5, p.power - between(15, 35));
           fx({ P: 2, fame: 1 });
-          return bub(fresh('v_me', LOOKDOWN), 1) + bub(fresh('v_him', VILLAIN));
+          return bub(say(null, 'X_DOWN'), 1) + bub(villain());
         },
       },
       {
@@ -235,7 +184,7 @@ CQ.omen = () => {
           S.cash -= 50000;
           delete X().plot;
           fx({ und: 4, pol: 2 });
-          return bub(fresh('v_him', VILLAIN)) + '<p class="good">His backers vanish. He is finished.</p>';
+          return bub(villain()) + '<p class="good">His backers vanish. He is finished.</p>';
         },
       },
       { t: 'Watch and wait', do: () => 'You let him think you have not noticed.' },
@@ -287,7 +236,7 @@ ACT.payback = v => {
   if (!f || !f.found || f.done || !p || !grown() || inside() || (p[2] && !pay(p[2]))) return;
   let m;
   if (k === 'shout') {
-    m = bub('You did me dirty. I want you to remember my face.', 1) + bub(fresh('v_him', VILLAIN));
+    m = bub('You did me dirty. I want you to remember my face.', 1) + bub(villain());
     fx({ hap: 3 });
   } else if (k === 'expose') {
     publish(f.name + ' exposed: secrets all over the front page', 'home', 'neutral');

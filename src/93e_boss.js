@@ -1,10 +1,61 @@
-/* ===== the secretary: once you run something, one person reports everything and carries out orders ===== */
-const isBoss = () => !!(co() || S.pres || S.rank > 0) && !inside() && !S.ended;
-const secName = () => {
-  const x = X();
-  if (!x.sec) x.sec = makeName(C(S.loc).nm, S.gender === 'f' ? 'm' : 'f').first;
-  return x.sec;
+/* ===== the secretary and company seats: nobody works for you until you pick them ===== */
+const NO_JOB = ['Child', 'Student', 'Unemployed', 'Law graduate', 'Exile', 'Former President', 'Med student', 'Retired'];
+const hasJob = () => age() >= 18 && !!(co() || S.pres || !NO_JOB.includes(S.job)) && !inside() && !S.ended;
+/* seat id: [title, what filling it does] */
+const SEATS = {
+  ceo: ['CEO', 'a fellow as CEO brings 5% more buyers'],
+  acc: ['Accountant', 'production runs cost 3% less'],
+  sec: ['Secretary', 'reports and orders'],
 };
+/* a seat holds 'me' or a person's id; one person may hold several */
+const seated = v => (v === 'me' || (S.ppl[v] && S.ppl[v].alive) ? v : null);
+const seatOf = k => seated(co() ? (co().roles || {})[k] : X()[k + 'Seat']);
+const seatName = v => (v === 'me' ? 'You' : S.ppl[v].first);
+const secName = () => seatName(seatOf('sec'));
+const isBoss = () => hasJob() && !!seatOf('sec');
+const fellows = () =>
+  Object.values(S.ppl)
+    .filter(n => n.alive && n.age >= 18 && !n.pr && n.cat !== 'held' && n.cat !== 'slave' && n.bond >= 30)
+    .sort((a, b) => b.bond - a.bond)
+    .slice(0, 10);
+const seatOpen = k => hasJob() && !!SEATS[k] && (!!co() || k === 'sec');
+function seatSheet(k, note = '') {
+  if (!seatOpen(k)) return;
+  sheet(`<h2>Who is your ${SEATS[k][0]}?</h2>${note}<p class="sm mut">${SEATS[k][1]}. Anyone can hold more than one seat.</p>
+  ${btn('seat', k + '|me', 'Me', 'do it yourself')}${fellows()
+    .map(n => btn('seat', k + '|' + n.id, esc(n.name), `${esc(n.role)} · bond ${Math.round(n.bond)}`))
+    .join('')}${btn('seatFind', k, 'Find someone new', '1 AP')}`);
+}
+ACT.seatPick = k => seatSheet(k);
+ACT.seat = p => {
+  const [k, v] = String(p).split('|'),
+    who = v === 'me' ? 'me' : S.ppl[v] && S.ppl[v].id;
+  if (!seatOpen(k) || !seated(who)) return;
+  if (who !== 'me') {
+    if (!fellows().includes(S.ppl[who])) return;
+    const grudge = locked(S.ppl[who], 'block_favors');
+    if (grudge) return refuseLocked(S.ppl[who], 'favor', grudge);
+  }
+  if (co()) (co().roles = co().roles || {})[k] = who;
+  else X()[k + 'Seat'] = who;
+  logAdd(seatName(who) + (who === 'me' ? ' take' : ' takes') + ' the ' + SEATS[k][0] + ' seat.', 'g');
+  save();
+  render();
+  co() ? coSheet() : closeSheet();
+};
+ACT.seatFind = k => {
+  if (!seatOpen(k)) return;
+  if (S.ap < 1) return toast('No AP left this year');
+  S.ap--;
+  const n = mkNpc({ cn: S.loc, age: between(21, 55), cat: 'work', bond: between(32, 45) });
+  save();
+  render();
+  seatSheet(k, coNote(`${esc(n.name)} answered the ad.`));
+};
+const seatRows = () =>
+  Object.entries(SEATS)
+    .map(([k, [n, why]]) => btn('seatPick', k, n + ': ' + (seatOf(k) ? esc(seatName(seatOf(k))) : 'empty'), why))
+    .join('');
 const secPeople = () =>
   Object.values(S.ppl)
     .filter(n => n.alive && n.age >= 18)
@@ -27,7 +78,7 @@ function secSheet(note = '') {
         : '',
       S.pres ? `You hold office in ${esc(S.loc)}.` : '',
     ].filter(Boolean);
-  sheet(`<h2>🗂️ ${esc(secName())}, your secretary</h2>${note}
+  sheet(`<h2>🗂️ ${seatOf('sec') === 'me' ? 'You are your own secretary' : esc(secName()) + ', your secretary'}</h2>${note}
   <div class="card sm">${report.map(r => `<p>${r}</p>`).join('')}</div>
   <h3 class="grp">What happened</h3><div class="card sm">${
     S.log
@@ -87,7 +138,10 @@ ACT.secDo = p => {
   render();
   secSheet(coNote(say));
 };
-const secCard = () => (isBoss() ? `<div class="card">${btn('secretary', '', '🗂️ Secretary', 'Reports and orders')}</div>` : '');
+const secCard = () =>
+  !hasJob()
+    ? ''
+    : `<div class="card">${seatOf('sec') ? btn('secretary', '', '🗂️ Secretary', 'Reports and orders') : btn('seatPick', 'sec', 'Hire a secretary', 'nobody does your reports yet')}</div>`;
 
 /* a one-time notice before the first life on this device */
 function adultGate() {

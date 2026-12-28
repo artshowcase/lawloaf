@@ -332,3 +332,11 @@ body.nodev :is(.dev,[data-a^=adm],[data-a^=cheat],[data-a^=dev]){display:none!im
 .newpart .stars{font-size:28px;font-weight:800}
 .museum .frame{display:inline-block;padding:10px;margin:8px 0;border:8px solid #8a6a2f;border-radius:4px;background:#f6efdf;box-shadow:0 8px 20px #0003}
 .memc .rowx{padding:3px 0}
+/* bottom bar: floating pill, current tab lifted into a ringed circle */
+.tabs{bottom:10px;border-radius:30px;overflow:visible;box-shadow:0 0 0 1px var(--line),var(--sh)}
+.tabs button{min-height:64px;padding:10px 0 8px;font-size:11px}.tabs button::before{display:none}
+.tabs button .ic{transition:transform .25s var(--ease)}
+.tabs button.on::after{content:'';position:absolute;left:50%;top:-24px;width:54px;height:54px;margin-left:-32px;border-radius:50%;background:linear-gradient(135deg,var(--acc),var(--acc2));border:5px solid var(--bg);box-shadow:0 8px 18px color-mix(in srgb,var(--acc) 55%,transparent)}
+.tabs button.on .ic{position:relative;z-index:1;transform:translateY(-20px);animation:none;color:#fff;filter:none;margin-bottom:2px}
+.tabs button.on{color:var(--ink)}
+@media (prefers-reduced-motion:reduce){.tabs button .ic{transition:none}}

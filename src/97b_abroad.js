@@ -17,44 +17,14 @@ const blocs = () => (X().bloc = X().bloc || { threat: 0, veto: {}, axis: 0, lift
 const weakness = () => (W_().weak = W_().weak || {});
 const canTarget = n => n !== S.loc && !held().includes(n) && !S.world?.gone?.[n];
 
-/* [question, [answer, reply, effects] x3] */
+/* [topic, effects of a warm, a blunt and a dodging answer] — the words are assembled when asked */
 const IVQ = [
-  [
-    'What brings you to our country?',
-    ['The people. I mean it.', 'Our viewers will love that.', { pub: 3 }],
-    ['Money, mostly.', 'Honest. Alarming, but honest.', { fame: 3, pub: -2 }],
-    ['No comment.', 'That is a comment too.', {}],
-  ],
-  [
-    'What do you think of our food?',
-    ['I would move here for it.', 'Our chefs are crying.', { pub: 4, hap: 3 }],
-    ['I have had better.', 'That will be tonight’s headline.', { pub: -5, fame: 5 }],
-    ['I am still being brave.', 'Laughter in the studio.', { fame: 2 }],
-  ],
-  [
-    'Some call you dangerous. Are you?',
-    ['Only to bad ideas.', 'A smooth answer.', { pub: 2, pol: 2 }],
-    ['Ask my enemies. If you can find them.', 'The camera operator stopped breathing.', { fame: 6, pub: -4 }],
-    ['I adopt stray cats.', 'Nobody expected that defence.', { pub: 3 }],
-  ],
-  [
-    'Where do you see yourself in five years?',
-    ['Still serving people.', 'Very polished.', { pub: 2 }],
-    ['On your money.', 'Bold. Our treasury is nervous.', { fame: 5 }],
-    ['Asleep.', 'Relatable.', { hap: 3 }],
-  ],
-  [
-    'Is it true about the rumours?',
-    ['Which ones? I want to hear the good ones.', 'The host is charmed.', { fame: 3 }],
-    ['All lies.', 'People rarely believe that.', { pub: -1 }],
-    ['Every single word.', 'Total silence, then chaos.', { fame: 8, pub: -3 }],
-  ],
-  [
-    'Say something to our young people.',
-    ['Study, rest, and call your mother.', 'Mothers everywhere approve.', { pub: 4 }],
-    ['Money is loud. Make some noise.', 'Parents are filing complaints.', { fame: 4, m: -2 }],
-    ['Do not end up on this show.', 'The host laughs too hard.', { fame: 2 }],
-  ],
+  ['visit', { pub: 3 }, { fame: 3, pub: -2 }, {}],
+  ['food', { pub: 4, hap: 3 }, { pub: -5, fame: 5 }, { fame: 2 }],
+  ['danger', { pub: 2, pol: 2 }, { fame: 6, pub: -4 }, { pub: 3 }],
+  ['five', { pub: 2 }, { fame: 5 }, { hap: 3 }],
+  ['rumour', { fame: 3 }, { pub: -1 }, { fame: 8, pub: -3 }],
+  ['youth', { pub: 4 }, { fame: 4, m: -2 }, { fame: 2 }],
 ];
 const reporterFor = n => {
   const p = NAMES[C(n).nm] || NAMES.en;
@@ -68,19 +38,25 @@ function interview(n) {
           IVQ.map((_, i) => i),
         )
       ],
-    who = reporterFor(n);
+    who = reporterFor(n),
+    tones = ['A_warm', 'A_rude', 'A_plain'];
   return {
     icon: '🎤',
     title: 'Interview in ' + n,
-    body: `<p><b>${esc(who)}</b>, ${esc(n)} evening news: “${esc(q[0])}”</p>`,
-    choices: q.slice(1).map(([t, reply, eff]) => ({
-      t,
-      do: () => {
-        fx(eff);
-        publish(`${S.name} tells ${n} TV: “${t}”`, 'world', 'neutral');
-        return reply;
-      },
-    })),
+    body: `<p><b>${esc(who)}</b>, ${esc(n)} evening news: “${esc(say(null, 'Q_' + q[0]))}”</p>`,
+    choices: tones.map((tone, i) => {
+      const t = say(null, tone),
+        eff = q[i + 1];
+      return {
+        t,
+        do: () => {
+          fx(eff);
+          publish(`${S.name} tells ${n} TV: “${t}”`, 'world', 'neutral');
+          const net = Object.values(eff).reduce((a, b) => a + b, 0);
+          return say(null, net > 0 ? 'IV_GOOD' : net < 0 ? 'IV_BAD' : 'IV_FLAT');
+        },
+      };
+    }),
   };
 }
 /* [title, what happens, [choice, result, effects, cost] x3] */

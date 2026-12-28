@@ -59,7 +59,10 @@ ACT.rom = v => {
   const sp = isMine(n);
   let mine,
     theirs,
-    note = '';
+    note = '',
+    went = false;
+  const grudge = k !== 'dump' && locked(n, 'block_romance');
+  if (grudge) return refuseLocked(n, k, grudge);
   if (k === 'date' || k === 'museum') return goOut(n, k);
   if (k === 'ask' && !sp) {
     if (n.pend != null) return;
@@ -70,26 +73,27 @@ ACT.rom = v => {
       n.rel = 'dating';
       n.bond = clamp(n.bond + 15, -100, 100);
       remember(n, 'said yes', 12);
-      theirs = 'Took you long enough. Yes.';
+      theirs = say(n, 'SAID_YES');
       note = `${n.first} is now your ${gfWord(n)}.`;
       logAdd(note, 'g');
       fx({ hap: 10 });
     } else if (n.bond >= 0) {
       n.pend = S.t;
-      theirs = 'Let me think. Take me somewhere, and I will tell you.';
+      theirs = say(n, 'THINKING');
       note = 'Take them to dinner or the museum to get your answer.';
-    } else theirs = 'No. Not the way things are between us.';
+    } else theirs = say(n, 'SAID_NO');
   } else if ((k === 'safe' || k === 'raw') && sp) {
     if (S.ap < 1) return toast('No AP left this year');
     if (n.bond < 25) {
       mine = 'Stay over?';
-      theirs = 'Not in the mood. Be nicer to me first.';
+      theirs = say(n, 'NIGHT_NO');
     } else {
       S.ap--;
       n.bond = clamp(n.bond + 8, -100, 100);
       fx({ hap: 8 });
       mine = 'Stay over tonight?';
-      theirs = 'Lock the door.';
+      theirs = say(n, 'NIGHT_YES');
+      went = true;
       note = pick(NIGHT);
     }
   } else if (k === 'dump' && sp && n.id !== S.spouse) {
@@ -97,7 +101,7 @@ ACT.rom = v => {
     n.rel = '';
     n.bond -= 30;
     mine = 'I think we should stop.';
-    theirs = 'Wow. Okay. Delete my number.';
+    theirs = say(n, 'DUMPED');
   } else if ((k === 'sneak' || k === 'sneakraw') && !sp && myPartners(n.id).length) {
     if (S.ap < 1) return toast('No AP left this year');
     S.ap--;
@@ -105,24 +109,21 @@ ACT.rom = v => {
     if (chance(clamp(0.3 + n.bond / 120 + (S.looks - 50) / 250, 0.1, 0.9))) {
       n.bond = clamp(n.bond + 10, -100, 100);
       fx({ hap: 6, m: -8 });
-      theirs = 'Then do not leave your phone face up.';
+      theirs = say(n, 'SNEAK_OK');
+      went = true;
       if (chance(0.35)) {
         caughtCheating(n);
         note = 'You were seen. It got back home before you did.';
       } else note = pick(NIGHT) + ' Nobody knows... yet.';
     } else {
       n.bond -= 6;
-      theirs = 'You are taken. Go home.';
+      theirs = say(n, 'SNEAK_NO');
     }
   } else return;
   save();
   render0();
   /* the night went ahead without protection: play for it */
-  if (
-    ((k === 'raw' && theirs === 'Lock the door.') || (k === 'sneakraw' && theirs !== 'You are taken. Go home.')) &&
-    canConceive(n)
-  )
-    return startCell(n, note);
+  if (went && (k === 'raw' || k === 'sneakraw') && canConceive(n)) return startCell(n, note);
   chatSheet(n, [npcLine(n, mine, true), npcLine(n, theirs)], note);
 };
 askFirst('rom', v => String(v).endsWith('|dump') && 'Break up with them?');

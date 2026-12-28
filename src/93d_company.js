@@ -275,7 +275,9 @@ function coInvSheet(note = '') {
 ACT.coInv = () => coInvSheet();
 ACT.coAsk = id => {
   const c = co(),
-    n = S.ppl[id];
+    n = S.ppl[id],
+    grudge = n && locked(n, 'block_invest');
+  if (grudge) return refuseLocked(n, 'invest', grudge);
   if (!c || !coOpen() || !n || !n.alive || n.bond < 50 || c.inv.length >= 5 || c.inv.some(v => v.id === n.id)) return;
   const year_ = coPledge(n);
   c.inv.push({ id: n.id, name: n.name, year: year_, share: 8, paid: year_ });

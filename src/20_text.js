@@ -1,9 +1,64 @@
 /* ===== text: names, languages, dialects ===== */
+/* ---- name registry: nobody you have met shares a first name or a full name ---- */
+class NameSet extends Set {
+  toJSON() {
+    return [...this];
+  }
+}
+const CLICHE = /^(marcus|elena|liam|chloe)$/i;
+const NameDeck = {
+  all: {},
+  /* every culture pooled together, for when one country runs out */
+  every(k) {
+    return (this.all[k] ||= [...new Set(Object.values(NAMES).flatMap(p => p[k]))]);
+  },
+  first(p, g) {
+    const own = x => (g === 'f' ? x.f : g === 'm' ? x.m : [...x.m, ...x.f]),
+      used = usedNames('usedFirstNames'),
+      me = (S.name || '').split(' ')[0],
+      free = l => l.filter(n => n !== me && !used.has(n) && !CLICHE.test(n));
+    let f = free(own(p));
+    if (!f.length) f = free(own({ m: this.every('m'), f: this.every('f') }));
+    if (f.length) return pick(f);
+    /* every single name is taken: join two */
+    let two;
+    do two = pick(own(p)) + '-' + pick(own({ m: this.every('m'), f: this.every('f') }));
+    while (used.has(two));
+    return two;
+  },
+  claim(n) {
+    usedNames('usedFirstNames').add(n.first);
+    usedNames('usedFullNames').add(n.name);
+  },
+};
+function usedNames(k) {
+  if (S[k] instanceof NameSet) return S[k];
+  const fresh = !S[k];
+  S[k] = new NameSet(S[k] || []);
+  if (fresh) seedNames();
+  return S[k];
+}
+/* older saves: register everyone once, and give a duplicate stranger a new name */
+function seedNames() {
+  const firsts = usedNames('usedFirstNames'),
+    fulls = usedNames('usedFullNames');
+  if (S.name) {
+    firsts.add(S.name.split(' ')[0]);
+    fulls.add(S.name);
+  }
+  const all = Object.values(S.ppl || {}).sort((a, b) => isKin(b) - isKin(a));
+  for (const n of all) {
+    if (firsts.has(n.first) && n.alive && !isKin(n)) rename(n);
+    NameDeck.claim(n);
+  }
+}
+/* a draw does not reserve anything until claim(): passers-by and swipe cards use it freely */
 function makeName(nm, g) {
-  const p = NAMES[nm] || NAMES.en;
-  const first = pick(g === 'f' ? p.f : g === 'm' ? p.m : [...p.m, ...p.f]);
-  const last = pick(p.l);
-  /* East Asian + Hungarian-style naming puts the family name first in local text */
+  const p = NAMES[nm] || NAMES.en,
+    first = NameDeck.first(p, g),
+    taken = usedNames('usedFullNames');
+  let last = pick(p.l);
+  for (let i = 0; i < 40 && taken.has(first + ' ' + last); i++) last = pick(i < 20 ? p.l : NameDeck.every('l'));
   return { first, last, full: first + ' ' + last };
 }
 const LNAME = c => (LANGS[c] || {}).name || c.toUpperCase();
@@ -43,31 +98,6 @@ function dialFor(c, age, cls) {
   if (cls === 'crim') pool.push('street');
   if (cls === 'acad') pool.push('acad');
   return pick(pool);
-}
-function dialectify(t, id, mood) {
-  const d = DIAL[id] || DIAL.neutral;
-  let o = t;
-  for (const [re, to] of d.repl || []) o = o.replace(new RegExp(re, 'gi'), to);
-  if (d.fill && d.fill.length && chance(0.35)) o = pick(d.fill) + ' ' + o.charAt(0).toLowerCase() + o.slice(1);
-  if (d.tags && d.tags.length && chance(0.35)) o = o.replace(/[.!?]$/, '') + ', ' + pick(d.tags) + (mood < -30 ? '!' : '.');
-  if (d.low) o = o.replace(/^./, c => c.toLowerCase());
-  return o;
-}
-/* a spoken line: {t:what is shown big, en:translation, rom:romanisation, rtl, lang} */
-function speak(n, intent) {
-  const mood = n.mood || 0;
-  let lc = n.lang[0],
-    pack = LANGS[lc];
-  const mine = fluent(lc);
-  let arr = pack && pack.p[intent];
-  if (!arr || !arr.length) {
-    lc = 'en';
-    pack = LANGS.en;
-    arr = pack.p[intent] || pack.p.greet;
-  }
-  const L = pick(arr);
-  const native = lc === 'en' ? dialectify(L[0], n.dial || 'neutral', mood) : L[0];
-  return { t: native, en: L[1], rom: L[2] || '', rtl: !!pack.rtl, lang: lc, fl: lc === 'en' ? 100 : mine, lname: LNAME(lc) };
 }
 /* display: both (default) | trans | native, honouring fluency; low fluency means you only catch part */
 function bubbleHTML(sp, me) {

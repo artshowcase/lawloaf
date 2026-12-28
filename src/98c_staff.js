@@ -34,23 +34,6 @@ const ORDERS = {
   fixer: [() => (addHeat(-20), fx({ und: 3 })), 'Files go missing. Witnesses remember nothing.'],
   cabinet: [() => fx({ app: 3, pol: 2 }), 'They work through the night and hand you a win for the evening news.'],
 };
-const STAFF_GOSSIP = [
-  [
-    'Someone in this building is writing a book about you.',
-    'The markets like you more than your mother does.',
-    'Your rival had lunch with a journalist. Twice.',
-  ],
-  [
-    'People are saying you have not slept. They are right.',
-    'The staff canteen votes for you. Narrowly.',
-    'There is a rumour about the island. I killed it.',
-  ],
-  [
-    'I would follow you into a burning building. Not happily.',
-    'They offered me money to talk. I took the lunch and said nothing.',
-    'You are safe this week. I cannot promise the next.',
-  ],
-];
 ACT.staff = v => {
   const [id, k] = v.split('|'),
     n = S.ppl[id];
@@ -60,29 +43,21 @@ ACT.staff = v => {
   if (k === 'bonus' && !pay(5e4)) return toast('You cannot afford it');
   done[k] = S.t;
   let line = '';
-  if (k === 'report') line = pick(STAFF_GOSSIP[loyOf(n) < 35 ? 0 : loyOf(n) < 65 ? 1 : 2]);
+  if (k === 'report') line = say(n, loyOf(n) < 35 ? 'BRIEF_LOW' : loyOf(n) < 65 ? 'BRIEF_MID' : 'BRIEF_HIGH');
   else if (k === 'praise') {
     moveLoy(n, 7);
-    line = pick([
-      'Thank you. I will pretend I did not nearly cry.',
-      'Nobody has said that to me in years.',
-      'Noted. Framed. On my wall.',
-    ]);
+    line = say(n, 'PRAISE');
   } else if (k === 'bonus') {
     moveLoy(n, 15);
-    line = pick(['Now THAT is leadership.', 'My children will learn your name.', 'For this I will lie to anyone you like.']);
+    line = say(n, 'BONUS');
   } else if (k === 'scold') {
     moveLoy(n, -14);
     n.fear = clamp(n.fear + 20);
     fx({ pol: 1 });
-    line = pick([
-      'Yes. Sorry. Right away.',
-      'I see. I will remember this exact tone.',
-      'My resignation letter just got a second paragraph.',
-    ]);
+    line = say(n, 'SCOLDED');
   } else if (k === 'order') {
     const job = ORDERS[n.hired] || ORDERS.cabinet;
-    if (loyOf(n) < 20 && chance(0.6)) line = 'No. Find someone else to do it.';
+    if (loyOf(n) < 20 && chance(0.6)) line = say(n, 'REFUSE_ORDER');
     else {
       job[0]();
       line = job[1];

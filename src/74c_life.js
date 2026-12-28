@@ -195,20 +195,6 @@ function bizYear(b, i, profit) {
 }
 
 /* ---- market: big moves are reported, and you decide ---- */
-const WINTALK = lines(`
-Boss. BOSS. Look at your screen. You beautiful gambler.
-I would like to take credit. I will not be stopped from taking credit.
-Green. So green. It looks like a golf course in here.
-You won big. Please do not let it go to your head, it is already crowded.
-That position went up like it owed you money.
-Congratulations, you accidentally look like a genius.`);
-const CRASHTALK = lines(`
-Crisis. It is falling like a dropped wedding cake.
-So. Remember your money? Some of it would like to say goodbye.
-I am calm. This is my calm voice. SELL OR HOLD, QUICKLY.
-The chart is pointing at the floor and the floor is pointing at the basement.
-Bad news, served warm: it is crashing.
-Everyone is panicking. I brought you a chair for your panic.`);
 function marketWatch() {
   if (!S || S.ended || age() < 16 || !S.flags.mk) return;
   const m = MK(),
@@ -241,7 +227,7 @@ function marketWatch() {
     queueScene({
       icon: up ? '📈' : '📉',
       title: up ? 'You won big on ' + k : 'Crisis in ' + k,
-      body: `<p><b>${who}:</b> ${esc(fresh(up ? 'win' : 'crash', up ? WINTALK : CRASHTALK))}</p><p class="${gain >= 0 ? 'good' : 'bad'}">${gain >= 0 ? 'Profit' : 'Loss'} so far: ${money(Math.abs(gain))}</p>`,
+      body: `<p><b>${who}:</b> ${esc(say(null, up ? 'WIN' : 'CRASH'))}</p><p class="${gain >= 0 ? 'good' : 'bad'}">${gain >= 0 ? 'Profit' : 'Loss'} so far: ${money(Math.abs(gain))}</p>`,
       choices: up
         ? [
             { t: 'Take the profit', do: close },

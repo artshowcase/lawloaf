@@ -301,7 +301,7 @@ VIEW.work = el => {
         )}${nx ? btn('runFor', '', (DICT(C(S.loc)) ? 'Rise to ' : 'Run for ') + jobTitle(nx[0]), 'Age ' + nx[1] + '+', '') : `<div class="mut sm">${LADDER[S.rank + 1] ? 'Next: ' + jobTitle(LADDER[S.rank + 1][0]) + ' at age ' + LADDER[S.rank + 1][1] : 'You reached the top.'}</div>`}</div>`;
     }
     if (S.flags.formerPres)
-      h += `<div class="card"><h3>Former President</h3><div class="mut sm">You left office. Write your memoir, mentor, or just live.</div></div>`;
+      h += `<div class="card"><h3>Former President</h3><div class="mut sm">You left office. No more elections, leaders, armies or weapons for you. Just live.</div></div>`;
   }
   if (shut()) h += regimeCard();
   else {

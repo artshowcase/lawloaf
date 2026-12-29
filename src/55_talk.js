@@ -141,21 +141,24 @@ const pool = (k, style) => {
 };
 /* frames: {slot} picks a word, [..] is an optional part; "~" separates the alternatives */
 const F = {
-  GREET:
-    '{yes}, you[, {friend}].~{feel} {time}. You?~There you are, {friend}.~[{friend}. ]What’s the damage {time}?~I’m {feel}. Talk.',
-  GREET_COLD: 'You again.~What now[, {friend}]?~Make it quick.~I’m {feel}. Don’t add to it.~Oh, it’s you {time}.',
-  ACCEPT_WARM:
-    '{yes}, {gladly}.~I {got} this. I’ll {help}.~{yes}. Consider me in, {friend}.~You had me early. I’ll {help}, {gladly}.',
-  ACCEPT_COLD: '{yes}, but {cond}.~Fine, {grudge}.~I’ll {help}. {cond}.~{yes}. {grudge}.',
-  REJECT_SOFT: '{soft}, I’m {nowant}.~{no}, {soft}.~I can’t {time}. {soft}.~Ask me when I’m less {feel}.',
+  FAR: 'It’s good to hear you, {me}. Stay safe.~We miss you too. Come visit when you can.~I’m okay. Call me again soon.',
+  ME_far: 'Hi, it’s me. I miss you.~How is everyone back there?~I just wanted to hear your voice.',
+  ME_CROWD_BRUSH: 'Sorry, I’m in a hurry.~Not now.~Please leave me alone.',
+  ME_CROWD_JOKE: 'I’d help, but I’m lost in life too.~The answer is yes, unless it costs money.~Ask me anything, except maths.',
+  ME_CROWD_WARM: 'Hi! Nice to meet you.~Hello! How’s your day going?~Sure, happy to help.',
+  GREET: 'Hey, {me}. Good to see you.~Hi, {me}. How are you?~Oh, hi! How have you been?~Hello, {me}. What’s up?',
+  GREET_COLD: 'Oh. It’s you.~What do you want?~I’m busy. Make it quick.~You again.',
+  ACCEPT_WARM: 'Yes, of course.~Sure, I’d be happy to.~Yes. I’ll help you.~Of course, {me}. Count me in.',
+  ACCEPT_COLD: 'Fine. But only this once.~Okay, but you owe me.~Alright, I’ll do it.',
+  REJECT_SOFT: 'Sorry, I can’t.~Not this time, sorry.~I’d rather not, sorry.~Sorry, {me}. Maybe another day.',
   REJECT_HOSTILE: '{no}. I’m {nowant}, {@slur_free}.~[{@x}. ]{no}.~Listen: {no}. {@Dis} {@slur_free}.~You’ve got nerve. {no}.',
   DEFLECT_STRESSED:
     'I’m {busy} with {because}. {soft}.~Not now, it’s {because} again.~[{@x}, ]I’m {busy}. Park it.~Can’t think. {because}. {bye}.',
   EXTORT: 'Sure, for {want}, {or}.~Here’s the price: {want}. {or}.~{want}, {friend}, {or}.',
-  THANK: '{thanks}. That’s {nice}.~{thanks}[, {friend}].~Huh. {nice}. {thanks}.~For me? {thanks}.',
-  CHAT: 'Been {feel} {time}. {@trouble} {happened}.~Honestly? {@trouble} {happened}.~{news} {newsv}, and I’m {feel}.~Good question. {feel}, with a side of {@trouble}.',
-  LAUGH: '{laugh}. Do another.~{laugh}[, {friend}].~{laugh}. I needed that {time}.',
-  GROAN: '{groan}.~{groan}. Never again.~Silence. {groan}.',
+  THANK: 'Thank you. That’s really nice.~Thanks, {me}. I love it.~For me? Thank you.',
+  CHAT: 'I’ve been {feel} {time}. There was {trouble}.~Honestly, I had a hard time. There was {trouble}.~I’m doing okay. A bit {feel}.~Not much. I’m just {feel} {time}.',
+  LAUGH: 'Haha, that’s a good one.~Haha! Tell me another.~That made me laugh. I needed that.',
+  GROAN: 'That wasn’t funny.~Please don’t tell that one again.~I don’t get the joke.',
   SCARED: '{scared}. {plead}.~[{@x}, ]{scared}.~{plead}. {scared}.',
   DEFY: 'Or what? {act}.~[{@x}. ]{act}, I dare you.~You don’t scare me. {bye}.',
   RAGE: '{act}. {@Dis} {@slur_free}.~I’ve had it with {thing}[, {@slur_free}].~[{@x}! ]{act}, I {@xa} dare you.~{thing} is a problem {time}. {cool}.',
@@ -222,19 +225,19 @@ const F = {
   LEAD_BAD: '{no}. Choose your next words carefully.~My ambassador is packing.~We have long memories, {friend}.',
   LEAD_SCARED: 'Take what you want. Leave us be.~We will say nothing. Nothing.',
   CROWD:
-    '{look} {lookv}.~Excuse me, got {cwant}?~I was {place} and saw {look}.~{news} {newsv}, don’t you think?~You there. {cwant}, quick.',
-  CROWD_WARM: 'You’re alright.~{laugh}, I like you.~Manners? {nice}.',
-  CROWD_JOKE: '{laugh}. Terrible.~{groan}. Again.',
-  CROWD_BRUSH: 'Wow. Walk on, then.~[{@x}. ]{bye}.~Noted, your majesty.',
+    'Hi, do you know the way to the station?~Excuse me, do you have the time?~Lovely day, isn’t it?~Have you seen how high prices are?~Sorry to bother you. Can I ask for directions?',
+  CROWD_WARM: 'You’re very kind. Nice to meet you.~Thanks, you too. Have a good day.~I’m good, thank you for asking.',
+  CROWD_JOKE: 'Haha, you’re funny.~Haha, that’s a good one.~Okay, that wasn’t very funny.',
+  CROWD_BRUSH: 'Oh. Okay, sorry to bother you.~Wow, rude.~Fine, goodbye.',
   BIO: '{like} {stuff} and {stuff}. {flaw}.~Warning: {flaw}. Also {like} {stuff}.~Looking for someone who {like} {stuff}. I {like} {stuff}.',
   TOPIC:
-    '{me}, {@trouble} {happened}. {ask}?~So {@trouble} {happened}. I’m {plan}. {ask}?~I’m {feel} because {@trouble} {happened}. {ask}?~Quick one: {@trouble}. Is {plan} too much?',
-  A_warm: '{me_warm}.~{me_warm}, {friend}.~Hey. {me_warm}.',
-  A_plain: '{me_plain}.~Hm, {me_plain}.~Honestly, {me_plain}.',
-  A_rude: '{me_rude}.~Yeah, {me_rude}.~Wow. {me_rude}.',
-  R_warm: '{thanks}. Knew I could count on you.~You’re {nice}, you know that?~Good. {thanks}.',
-  R_plain: 'Useful as a wet map.~Fine. I’ll think.~Sure. Very lawyerly.',
-  R_rude: 'Rude. [{@x}. ]Noted.~{groan}. {bye}.~Wow, {@slur_free}. Okay.',
+    '{me}, I have a problem: {trouble}. What would you do?~Can I ask you something? I’m dealing with {trouble}. Any advice?~{me}, I’m stressed about {trouble}. What do you think?',
+  A_warm: 'I’m here for you. We’ll fix it together.~I’m sorry. Tell me how I can help.~Don’t worry, I’ve got you.',
+  A_plain: 'Think about it for a day, then decide.~Hm. That sounds tricky.~Just check the details first.',
+  A_rude: 'That sounds like your problem.~You probably caused it yourself.~I don’t care, honestly.',
+  R_warm: 'Thank you. I feel better now.~That means a lot, {me}.~Thanks for listening.',
+  R_plain: 'Okay. I’ll think about it.~Alright. Thanks, I guess.~Maybe you’re right.',
+  R_rude: 'Wow. That was harsh.~Okay. I won’t ask you again.~That hurt, {me}.',
   ME_hug: '*holds on tight*~*reaches up*~Come here.',
   ME_cry: 'Waaah!~*sniffles*~*wails*',
   ME_play: 'Play with me!~Tag, you’re it!~Goo!',
@@ -334,18 +337,8 @@ function styled(s, n, r) {
   const st = n.speechStyle;
   if (st === 'corporate')
     s = s.replace(/I’m/g, 'I am').replace(/can’t/g, 'cannot').replace(/don’t/g, 'do not').replace(/I’ll/g, 'I will');
-  if (st === 'passive_aggressive' && r() < 0.35)
-    s += [' But sure.', ' Must be nice.', ' No, it’s fine.', ' Anyway.'][Math.floor(r() * 4)];
-  if (st === 'erratic') {
-    if (r() < 0.5) s = s.replace(/\./, '!');
-    const w = s.split(' '),
-      i = Math.floor(r() * w.length);
-    if (w[i].length > 3) w[i] = w[i].toUpperCase();
-    s = w.join(' ');
-  }
   if (st === 'street' || n.edu === 0) s = s.replace(/going to/gi, 'gonna').replace(/ing\b(?=[ ,])/g, 'in’');
   if (n.edu === 3) s = s.replace(/\bkind of\b/g, 'somewhat').replace(/\bfine-ish\b/g, 'adequate');
-  if (n.age >= 65 && r() < 0.25) s += ' Mind your elders.';
   return s;
 }
 /* the recent lines, so nothing comes out twice */
@@ -378,7 +371,7 @@ function say(n, o, extra = {}) {
       swear = crude(n),
       line = talkFill(pick(F[k].split('~')), style, swear, ctx, Math.random);
     if (!n || /^K_|^B_|^ME_|^ART_|^TAUNT|^WORLD|^TOPIC|^BIO|^SCREAM/.test(k)) return line;
-    const open = chance(0.3) ? pick(pool('open', style)) : '';
+    const open = chance(0.08) ? pick(pool('open', style)) : '';
     let s = styled(line, n, Math.random);
     if (open && !/^(Oh|Look|Wow|Yeah|Nah|OKAY|Ha)/.test(s))
       s = open + ' ' + (open.endsWith(',') && !/^I\b|^I’/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);

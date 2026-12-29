@@ -423,6 +423,13 @@ function render() {
   <nav class="tabs">${TABS.map(t => `<button class="${TAB === t[0] ? 'on' : ''}" data-a="tab" data-p="${t[0]}"><span class="ic ic${TABS.indexOf(t)}" aria-hidden="true"></span>${t[2]}</button>`).join('')}</nav>`;
   app._tab = TAB;
   (VIEW[TAB] || VIEW.life)($('#body'));
+  /* Age up is pinned above the bar so no card can bury it */
+  const au = $('#body [data-a="ageUp"]');
+  if (au) {
+    au.classList.add('ageup');
+    $('#body').classList.add('hasage');
+    app.appendChild(au);
+  }
   /*DEV*/ devMount(); /*ENDDEV*/
 }
 ACT.tab = t => {

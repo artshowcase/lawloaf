@@ -340,3 +340,11 @@ body.nodev :is(.dev,[data-a^=adm],[data-a^=cheat],[data-a^=dev]){display:none!im
 .tabs button.on .ic{position:relative;z-index:1;transform:translateY(-20px);animation:none;color:#fff;filter:none;margin-bottom:2px}
 .tabs button.on{color:var(--ink)}
 @media (prefers-reduced-motion:reduce){.tabs button .ic{transition:none}}
+/* the Age up button floats above the bar */
+.btn.ageup{position:fixed;left:0;right:0;bottom:calc(108px + env(safe-area-inset-bottom));width:min(448px,calc(100% - 32px));margin:0 auto;z-index:6;padding-top:9px;padding-bottom:9px}
+#body.hasage{padding-bottom:200px}
+/* news studio: screen on the left, presenter on the right */
+.studio{position:relative;border-radius:16px;overflow:hidden;margin:8px 0 12px}
+.studio svg{display:block;width:100%;height:auto}
+.studio p{position:absolute;left:5%;top:14%;width:43%;height:44%;margin:0;overflow:hidden;color:#fff;font-weight:700;font-size:13px;line-height:1.35}
+.tv .card.story,.tv .card.story b,.tv .card.story .sm{color:var(--ink)}.tv .card.story .mut{color:var(--mut)}

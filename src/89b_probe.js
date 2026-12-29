@@ -25,16 +25,18 @@ function dirtySigns() {
   if (S.rep.und >= 30) h += 6;
   if (x.tax === 'evade') h += 12;
   if (x.tax === 'offshore') h += 3;
-  return h;
+  /* a shady name alone does not open a file */
+  return h <= (S.rep.und >= 30 ? 6 : 0) ? 0 : h;
 }
 YEAR_HOOKS.push(a => {
-  if (a < 18 || inside()) return;
+  if (a < 18) return void (probe().crimes = (X().c || {}).crimes || 0);
+  if (inside()) return;
   const p = probe(),
     h = dirtySigns();
   addHeat(h > 0 ? h : -6);
   if (p.heat < p.seen) p.seen = p.heat;
   if (p.heat >= 100) later('indict', 1, {});
-  else if (p.heat >= 10 && p.heat > p.seen) later('probeBeat', between(1, 10), {});
+  else if (p.heat >= 30 && p.heat > p.seen) later('probeBeat', between(1, 10), {});
 });
 /* the next unheard popout at or below the current heat */
 /* the handler calls as the heat passes each of these */

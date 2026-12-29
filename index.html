@@ -15920,27 +15920,44 @@ function chClockHTML(c, side) {
   return `<div id="chclock" class="chclock" aria-label="Chess clock, ${c.t ? 'time left' : 'time used'}">${face(1, 'Them')}${face(0, 'You')}</div>`;
 }
 
-/* back of a right hand picking something up: thumb and index meet at (50,40), the other three curl beside them.
-   Fingers are left open at the base so they grow out of the hand without a seam. */
+/* back of a left hand with spread fingers, drawn after the player's reference picture.
+   Coordinates are that picture's; CH_PINCH is the gap between forefinger and thumb, where the piece sits. */
+const CH_BOX = [-620, 280, 1320, 2100],
+  CH_PINCH = [545, 535],
+  CH_TIP = [424, 338];
+let CHART = 0;
 const chHandSVG = (skin, sleeve) => {
-  const f = d => `<path d="${d}" fill="${skin}"/>`,
-    line = (d, w = 1.2, col = 'rgba(60,25,10,.45)') => `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}"/>`,
-    nail = (x, y, turn) =>
-      `<g transform="translate(${x} ${y}) rotate(${turn})"><path d="M-3.6 5C-4.6-3-2.5-7 0-7S4.6-3 3.6 5Q0 7-3.6 5Z" fill="#f2c4bd" stroke-width="1.1"/>${line('M-1.6-3.5V1', 1.1, 'rgba(255,255,255,.7)')}</g>`;
-  return `<svg viewBox="0 0 100 620" aria-hidden="true"><g stroke="#1c1712" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
-  <path d="M29 214L22 620H82L75 214Z" fill="${sleeve}"/><path d="M28 200Q52 195 76 200L77 222Q52 217 27 222Z" fill="#f4f1ea"/>
-  <path d="M34 204C35 186 33 176 29 164C25 150 26 134 36 118C46 112 58 112 66 116C76 119 85 122 86 130C87 148 80 163 73 176C70 185 70 194 71 204Z" fill="${skin}" stroke="none"/>
-  ${line('M34 204C35 186 33 176 29 164C25 150 26 134 36 118M86 130C87 148 80 163 73 176C70 185 70 194 71 204', 2, '#1c1712')}
-  ${f('M74 126C76 112 76 103 78 96C80 89 88 89 89 97C91 107 90 120 84 138')}
-  ${f('M65 126C66 100 66 88 68 80C70 71 80 71 81 81C83 95 81 110 79 130')}
-  ${f('M54 124C55 96 55 80 57 70C59 60 70 60 71 70C73 86 71 104 69 126')}
-  ${f('M31 168C20 152 12 134 13 118C13 106 16 98 22 88C28 76 32 62 38 48C40 40 47 37 50 42C53 48 48 55 45 63C41 74 40 82 37 92C34 102 34 106 37 116C40 126 43 130 45 136')}
-  ${f('M38 122C40 106 39 92 41 80C42 70 43 62 45 52C46 44 47 36 52 33C59 30 64 36 63 44C61 56 59 62 59 70C58 84 58 100 56 118')}
-  ${nail(54.5, 40, 14)}${nail(43.5, 47, 40)}
-  ${line('M43 68Q50 65 57 69M44 72Q50 70 56 73M41 92Q49 88 56 92M59 72Q64 69 70 73M69 83Q74 80 79 84M78 98Q83 96 87 99M19 98Q25 97 31 103')}
-  ${line('M47 116Q48 138 45 164M62 114Q60 140 54 168M75 122Q69 144 62 166', 2.4, 'rgba(255,255,255,.18)')}
-  ${line('M38 186Q52 190 68 185M30 158Q34 146 34 134')}
-  </g></svg>`;
+  const u = 'ch' + ++CHART,
+    outline =
+      'M170 1072C168 1000 172 945 166 900C156 848 132 812 112 775C90 735 66 692 63 648C62 618 68 592 84 589C104 584 121 602 125 628C130 665 138 694 152 718C167 742 182 755 197 759C196 716 188 678 178 640C168 600 170 568 182 538C190 498 196 462 210 438C220 424 240 424 250 438C250 410 262 368 279 351C294 338 318 343 324 362C330 384 321 424 318 461C312 502 316 542 328 575C340 608 352 624 364 634C369 600 369 562 366 521C362 480 378 440 384 408C389 374 396 345 409 336C427 325 451 334 456 360C461 392 452 432 455 472C459 525 471 584 481 640C490 690 504 731 515 765C522 784 526 795 529 804C540 772 544 742 540 710C537 668 547 628 570 596C586 574 612 574 622 596C633 620 630 658 638 690C646 732 640 782 650 830C656 862 645 884 626 911C596 960 576 1002 546 1050C522 1086 500 1098 480 1130C440 1198 384 1288 330 1363L-270 2300L-590 2150L24 1250C58 1208 94 1182 112 1150C130 1102 168 1096 170 1072Z',
+    p = (d, a) => `<path d="${d}" ${a}/>`,
+    soft = (d, w, col) => p(d, `fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" filter="url(#${u}b)"`),
+    line = (d, w = 4, col = 'rgba(110,45,30,.5)') =>
+      p(d, `fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round"`),
+    blush = (x, y, rx, ry, o = 0.3) =>
+      `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="rgba(190,55,40,${o})" filter="url(#${u}b)"/>`,
+    nail = (x, y, turn, sx, sy) =>
+      `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${sx} ${sy})"><path d="M-18 26C-22-4-16-30 0-30S22-4 18 26Q0 36-18 26Z" fill="#e9aa9c" stroke="rgba(120,50,35,.55)" stroke-width="3"/><path d="M-16-14C-12-34 12-34 16-14Q0-22-16-14Z" fill="#f6e9e0"/><path d="M-8-10V16" stroke="rgba(255,255,255,.65)" stroke-width="5" stroke-linecap="round"/></g>`;
+  return `<svg viewBox="${CH_BOX.join(' ')}" aria-hidden="true"><defs><filter id="${u}b" filterUnits="userSpaceOnUse" x="-100" y="200" width="900" height="1300"><feGaussianBlur stdDeviation="11"/></filter><clipPath id="${u}c"><path d="${outline}"/></clipPath></defs>
+  <path d="${outline}" fill="${skin}"/><g clip-path="url(#${u}c)">
+  ${soft(outline, 46, 'rgba(120,45,25,.34)')}
+  ${soft('M205 760C222 830 214 960 206 1060', 60, 'rgba(120,45,25,.22)')}
+  ${soft('M365 650C356 720 352 790 356 850M205 765C232 800 250 850 254 920M528 806C505 850 498 930 470 1010', 30, 'rgba(120,45,25,.28)')}
+  ${soft('M285 1050C270 930 285 800 290 690M330 1045C340 920 380 820 405 690M300 1050C280 940 230 850 190 790', 24, 'rgba(255,238,225,.42)')}
+  ${soft('M312 1055C305 930 326 800 345 700M262 1060C240 960 215 900 180 845', 18, 'rgba(120,45,25,.25)')}
+  ${soft('M245 1040C225 990 235 930 215 890C205 860 235 840 250 800', 17, 'rgba(95,105,150,.28)')}
+  ${soft('M250 1036C232 990 242 934 222 892C214 866 240 844 256 806M300 1000C330 930 300 860 350 800C372 772 372 752 386 742', 9, 'rgba(255,240,230,.55)')}
+  ${soft('M410 350C404 450 420 560 430 690M282 370C268 460 285 560 300 660M205 460C195 540 200 640 225 720', 20, 'rgba(255,240,230,.38)')}
+  <ellipse cx="386" cy="757" rx="30" ry="17" transform="rotate(22 386 757)" fill="rgba(255,240,230,.5)" filter="url(#${u}b)"/>
+  ${blush(410, 505, 48, 34)}${blush(270, 505, 46, 36)}${blush(194, 602, 28, 32)}${blush(598, 668, 40, 30)}${blush(103, 655, 24, 24, 0.22)}${blush(612, 825, 36, 40, 0.18)}${blush(425, 385, 28, 36, 0.22)}${blush(300, 395, 28, 36, 0.22)}
+  </g>
+  <path d="${outline}" fill="none" stroke="rgba(90,35,22,.75)" stroke-width="5" stroke-linejoin="round"/>
+  ${line('M250 438C244 470 232 500 232 540C232 600 250 660 262 700', 6)}
+  ${line('M376 488Q410 470 448 486M372 505Q410 490 452 503M384 521Q412 512 440 520M232 498Q268 478 312 488M230 518Q270 500 314 510M242 536Q270 526 300 532M180 596Q196 582 222 590M184 614Q200 604 226 610M552 660Q592 642 632 668M556 680Q592 668 630 690M82 660Q100 650 120 656M398 402Q424 392 450 402M274 414Q298 404 320 412')}
+  ${line('M392 690Q415 680 440 695M290 690Q310 675 335 685M530 806C548 812 575 818 600 806', 3, 'rgba(110,45,30,.3)')}
+  ${line('M120 1190l-10 22M160 1180l-8 26M205 1220l-12 24M150 1260l-10 22M95 1290l-12 20M190 1290l-10 24M240 1190l-9 22M60 1330l-12 20', 2.5, 'rgba(70,40,25,.45)')}
+  ${nail(424, 357, 4, 0.95, 1.05)}${nail(298, 367, 6, 0.9, 0.9)}${nail(227, 446, 18, 0.7, 0.7)}${nail(88, 610, -18, 0.75, 0.75)}${nail(600, 612, 12, 1.45, 1.35)}
+  <path d="M-80 1680L190 1850L-270 2560L-690 2290Z" fill="${sleeve}" stroke="#1c1712" stroke-width="6" stroke-linejoin="round"/><path d="M-80 1680L190 1850L150 1912L-120 1742Z" fill="#f4f1ea" stroke="#1c1712" stroke-width="5" stroke-linejoin="round"/></svg>`;
 };
 
 function chHand(m, white, piece, taken, onLand, onPress, done) {
@@ -15955,17 +15972,21 @@ function chHand(m, white, piece, taken, onLand, onPress, done) {
     },
     from = mid(cells[m.from]),
     to = mid(cells[m.to]),
-    press = mid(plunger),
     size = cells[0].offsetWidth,
+    k = (size * 2.9) / 600 /* the drawn hand is about three squares wide */,
+    flip = white ? 1 : -1,
+    /* the clock is pressed with the forefinger, not with the gap */
+    press = mid(plunger).map((v, i) => v - flip * k * (CH_TIP[i] - CH_PINCH[i])),
     away = [from[0] + (white ? size : -size), white ? origin.height + 80 : -80],
     glyph = p => `<span class="${isW(p) ? 'wp' : 'bp'}">${CHG[p.toLowerCase()]}\uFE0E</span>`,
-    w = size * 2.1,
+    ox = (CH_PINCH[0] - CH_BOX[0]) * k,
+    oy = (CH_PINCH[1] - CH_BOX[1]) * k,
     fx_ = document.createElement('div');
   fx_.className = 'chfx chess';
   const skin = AV.skc[white ? (S.look ? S.look.s : 1) % AV.skc.length : 2],
     hand = document.createElement('div');
   hand.className = 'chhand';
-  hand.innerHTML = `${chHandSVG(skin, white ? '#2f5d9e' : '#7a2630').replace('<svg', `<svg style="width:${w}px;left:${-w / 2}px;top:${-w * 0.4}px;transform-origin:${w / 2}px ${w * 0.4}px;transform:rotate(${white ? 0 : 180}deg)"`)}<b class="chheld" style="width:${size}px;height:${size}px;visibility:hidden">${glyph(piece)}</b>`;
+  hand.innerHTML = `${chHandSVG(skin, white ? '#2f5d9e' : '#7a2630').replace('<svg', `<svg style="width:${CH_BOX[2] * k}px;left:${-ox}px;top:${-oy}px;transform-origin:${ox}px ${oy}px;transform:rotate(${white ? 0 : 180}deg)"`)}<b class="chheld" style="width:${size}px;height:${size}px;visibility:hidden">${glyph(piece)}</b>`;
   fx_.appendChild(hand);
   box.appendChild(fx_);
   const real = cells[m.to].querySelector('span'),

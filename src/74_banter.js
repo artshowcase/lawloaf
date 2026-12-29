@@ -97,7 +97,7 @@ function opinion(n) {
   const v = moodOf(n);
   if (v <= -30) return 'hate';
   if (v < -8) return 'dislike';
-  if ((n.id === S.spouse || n.rel === 'dating') && v >= 0 && n.age >= 18 && age() >= 18) return 'crush';
+  if ((n.id === S.spouse || n.rel === 'dating') && loveOk(n) && v >= 0 && n.age >= 18 && age() >= 18) return 'crush';
   return v < 10 ? 'meh' : v < 30 ? 'like' : 'love';
 }
 function thinks(n) {
@@ -167,7 +167,7 @@ function matchOdds(lk) {
 }
 const difficulty = p => (p >= 0.7 ? 'Easy' : p >= 0.4 ? 'Medium' : p >= 0.18 ? 'Hard' : 'Brutal');
 function newCard() {
-  const g = deck().want || (chance(0.5) ? 'm' : 'f');
+  const g = S.gender === 'm' ? 'f' : S.gender === 'f' ? 'm' : deck().want || (chance(0.5) ? 'm' : 'f');
   return {
     g,
     name: makeName(C(S.loc).nm, g).full,
@@ -195,12 +195,15 @@ ACT.want = g => {
   save();
   deckSheet();
 };
-/* who you are shown; any gender can date any gender */
+/* only "other" characters choose who they are shown */
 const wantRow = d =>
-  `<div class="sm mut">Interested in</div><div class="pills" role="group" aria-label="Show me">${WANT.map(([k, l]) => `<button class="${(d.want || '') === k ? 'on' : ''}" aria-pressed="${(d.want || '') === k}" data-a="want" data-p="${k}">${l}</button>`).join('')}</div>`;
+  S.gender === 'm' || S.gender === 'f'
+    ? ''
+    : `<div class="sm mut">Interested in</div><div class="pills" role="group" aria-label="Show me">${WANT.map(([k, l]) => `<button class="${(d.want || '') === k ? 'on' : ''}" aria-pressed="${(d.want || '') === k}" data-a="want" data-p="${k}">${l}</button>`).join('')}</div>`;
 function deckSheet(note) {
-  const d = deck(),
-    c = d.card;
+  const d = deck();
+  if (d.card && !loveOk(d.card)) d.card = newCard();
+  const c = d.card;
   if (!c)
     return sheet(
       `<h2>Dating app</h2><p>${esc(note || '')}</p><p class="mut">That was everyone for now.</p>${wantRow(d)}${btn('lvSwipe', '', 'Find 10 more', '1 AP', 'pri')}${btn('phone', '', '← Phone')}`,

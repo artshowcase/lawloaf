@@ -348,3 +348,4 @@ body.nodev :is(.dev,[data-a^=adm],[data-a^=cheat],[data-a^=dev]){display:none!im
 .studio svg{display:block;width:100%;height:auto}
 .studio p{position:absolute;left:5%;top:14%;width:43%;height:44%;margin:0;overflow:hidden;color:#fff;font-weight:700;font-size:13px;line-height:1.35}
 .tv .card.story,.tv .card.story b,.tv .card.story .sm{color:var(--ink)}.tv .card.story .mut{color:var(--mut)}
+.ward .row{align-items:center;gap:12px}.doll svg{margin:0 auto}

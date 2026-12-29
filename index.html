@@ -15920,44 +15920,36 @@ function chClockHTML(c, side) {
   return `<div id="chclock" class="chclock" aria-label="Chess clock, ${c.t ? 'time left' : 'time used'}">${face(1, 'Them')}${face(0, 'You')}</div>`;
 }
 
-/* back of a left hand with spread fingers, drawn after the player's reference picture.
-   Coordinates are that picture's; CH_PINCH is the gap between forefinger and thumb, where the piece sits. */
+/* anime-style back of a left hand: the anatomy of the player's reference, drawn with clean lines and flat cel shading.
+   CH_PINCH is the gap between forefinger and thumb, where the piece sits. */
 const CH_BOX = [-620, 280, 1320, 2100],
-  CH_PINCH = [545, 535],
-  CH_TIP = [424, 338];
+  CH_PINCH = [540, 540],
+  CH_TIP = [428, 338];
 let CHART = 0;
 const chHandSVG = (skin, sleeve) => {
   const u = 'ch' + ++CHART,
+    ink = '#2a1712',
     outline =
-      'M170 1072C168 1000 172 945 166 900C156 848 132 812 112 775C90 735 66 692 63 648C62 618 68 592 84 589C104 584 121 602 125 628C130 665 138 694 152 718C167 742 182 755 197 759C196 716 188 678 178 640C168 600 170 568 182 538C190 498 196 462 210 438C220 424 240 424 250 438C250 410 262 368 279 351C294 338 318 343 324 362C330 384 321 424 318 461C312 502 316 542 328 575C340 608 352 624 364 634C369 600 369 562 366 521C362 480 378 440 384 408C389 374 396 345 409 336C427 325 451 334 456 360C461 392 452 432 455 472C459 525 471 584 481 640C490 690 504 731 515 765C522 784 526 795 529 804C540 772 544 742 540 710C537 668 547 628 570 596C586 574 612 574 622 596C633 620 630 658 638 690C646 732 640 782 650 830C656 862 645 884 626 911C596 960 576 1002 546 1050C522 1086 500 1098 480 1130C440 1198 384 1288 330 1363L-270 2300L-590 2150L24 1250C58 1208 94 1182 112 1150C130 1102 168 1096 170 1072Z',
-    p = (d, a) => `<path d="${d}" ${a}/>`,
-    soft = (d, w, col) => p(d, `fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" filter="url(#${u}b)"`),
-    line = (d, w = 4, col = 'rgba(110,45,30,.5)') =>
-      p(d, `fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round"`),
-    blush = (x, y, rx, ry, o = 0.3) =>
-      `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="rgba(190,55,40,${o})" filter="url(#${u}b)"/>`,
-    nail = (x, y, turn, sx, sy) =>
-      `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${sx} ${sy})"><path d="M-18 26C-22-4-16-30 0-30S22-4 18 26Q0 36-18 26Z" fill="#e9aa9c" stroke="rgba(120,50,35,.55)" stroke-width="3"/><path d="M-16-14C-12-34 12-34 16-14Q0-22-16-14Z" fill="#f6e9e0"/><path d="M-8-10V16" stroke="rgba(255,255,255,.65)" stroke-width="5" stroke-linecap="round"/></g>`;
-  return `<svg viewBox="${CH_BOX.join(' ')}" aria-hidden="true"><defs><filter id="${u}b" filterUnits="userSpaceOnUse" x="-100" y="200" width="900" height="1300"><feGaussianBlur stdDeviation="11"/></filter><clipPath id="${u}c"><path d="${outline}"/></clipPath></defs>
-  <path d="${outline}" fill="${skin}"/><g clip-path="url(#${u}c)">
-  ${soft(outline, 46, 'rgba(120,45,25,.34)')}
-  ${soft('M205 760C222 830 214 960 206 1060', 60, 'rgba(120,45,25,.22)')}
-  ${soft('M365 650C356 720 352 790 356 850M205 765C232 800 250 850 254 920M528 806C505 850 498 930 470 1010', 30, 'rgba(120,45,25,.28)')}
-  ${soft('M285 1050C270 930 285 800 290 690M330 1045C340 920 380 820 405 690M300 1050C280 940 230 850 190 790', 24, 'rgba(255,238,225,.42)')}
-  ${soft('M312 1055C305 930 326 800 345 700M262 1060C240 960 215 900 180 845', 18, 'rgba(120,45,25,.25)')}
-  ${soft('M245 1040C225 990 235 930 215 890C205 860 235 840 250 800', 17, 'rgba(95,105,150,.28)')}
-  ${soft('M250 1036C232 990 242 934 222 892C214 866 240 844 256 806M300 1000C330 930 300 860 350 800C372 772 372 752 386 742', 9, 'rgba(255,240,230,.55)')}
-  ${soft('M410 350C404 450 420 560 430 690M282 370C268 460 285 560 300 660M205 460C195 540 200 640 225 720', 20, 'rgba(255,240,230,.38)')}
-  <ellipse cx="386" cy="757" rx="30" ry="17" transform="rotate(22 386 757)" fill="rgba(255,240,230,.5)" filter="url(#${u}b)"/>
-  ${blush(410, 505, 48, 34)}${blush(270, 505, 46, 36)}${blush(194, 602, 28, 32)}${blush(598, 668, 40, 30)}${blush(103, 655, 24, 24, 0.22)}${blush(612, 825, 36, 40, 0.18)}${blush(425, 385, 28, 36, 0.22)}${blush(300, 395, 28, 36, 0.22)}
-  </g>
-  <path d="${outline}" fill="none" stroke="rgba(90,35,22,.75)" stroke-width="5" stroke-linejoin="round"/>
-  ${line('M250 438C244 470 232 500 232 540C232 600 250 660 262 700', 6)}
-  ${line('M376 488Q410 470 448 486M372 505Q410 490 452 503M384 521Q412 512 440 520M232 498Q268 478 312 488M230 518Q270 500 314 510M242 536Q270 526 300 532M180 596Q196 582 222 590M184 614Q200 604 226 610M552 660Q592 642 632 668M556 680Q592 668 630 690M82 660Q100 650 120 656M398 402Q424 392 450 402M274 414Q298 404 320 412')}
-  ${line('M392 690Q415 680 440 695M290 690Q310 675 335 685M530 806C548 812 575 818 600 806', 3, 'rgba(110,45,30,.3)')}
-  ${line('M120 1190l-10 22M160 1180l-8 26M205 1220l-12 24M150 1260l-10 22M95 1290l-12 20M190 1290l-10 24M240 1190l-9 22M60 1330l-12 20', 2.5, 'rgba(70,40,25,.45)')}
-  ${nail(424, 357, 4, 0.95, 1.05)}${nail(298, 367, 6, 0.9, 0.9)}${nail(227, 446, 18, 0.7, 0.7)}${nail(88, 610, -18, 0.75, 0.75)}${nail(600, 612, 12, 1.45, 1.35)}
-  <path d="M-80 1680L190 1850L-270 2560L-690 2290Z" fill="${sleeve}" stroke="#1c1712" stroke-width="6" stroke-linejoin="round"/><path d="M-80 1680L190 1850L150 1912L-120 1742Z" fill="#f4f1ea" stroke="#1c1712" stroke-width="5" stroke-linejoin="round"/></svg>`;
+      'M205 1095C212 1010 204 940 178 870C162 832 142 802 120 768C92 724 66 668 70 622C72 594 82 584 95 588C110 592 116 616 122 646C132 694 156 734 200 752C202 700 192 650 186 600C180 545 196 484 214 440C222 418 238 414 246 430C252 442 250 458 250 468C256 424 268 376 288 354C303 338 322 345 321 369C320 420 310 468 314 520C320 580 338 612 360 630C366 580 362 530 368 482C376 420 388 366 406 338C422 317 448 326 449 353C450 400 444 450 450 500C460 590 492 690 524 782C540 740 540 700 538 668C536 628 556 592 582 578C606 566 619 582 618 606C618 650 636 700 642 760C650 840 630 900 590 950C550 1000 510 1040 492 1100C440 1190 360 1340 251 1535L110 1690L-190 1500L-33 1347C60 1240 150 1165 205 1095Z',
+    line = (d, w = 6, col = ink) =>
+      `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`,
+    cel = d => `<path d="${d}" fill="rgba(150,55,45,.24)"/>`,
+    shape = (d, fill) => `<path d="${d}" fill="${fill}" stroke="${ink}" stroke-width="9" stroke-linejoin="round"/>`,
+    nail = (x, y, turn, sc) =>
+      `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${sc})"><path d="M-17 24C-21-6-13-32 0-34S21-6 17 24Q0 34-17 24Z" fill="#f6b9b4" stroke="${ink}" stroke-width="${5 / sc}"/><path d="M-7-18Q-11-4-8 10" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/></g>`;
+  return `<svg viewBox="${CH_BOX.join(' ')}" aria-hidden="true"><clipPath id="${u}"><path d="${outline}"/></clipPath>
+  <path d="${outline}" fill="${skin}"/><g clip-path="url(#${u})"><path d="${outline}" fill="rgba(150,55,45,.3)"/><g transform="translate(-30 -8)"><path d="${outline}" fill="${skin}"/></g>
+  ${cel('M250 468C242 540 248 620 268 700C232 640 226 550 250 468ZM360 630C352 700 330 750 300 790C318 720 330 670 330 600ZM524 782C500 840 470 880 430 905C462 850 480 800 486 730ZM200 752C222 790 232 840 232 890C206 830 186 800 160 770Z')}
+  ${line('M412 372C404 420 402 470 408 520M284 390C274 430 272 480 278 520M560 620C556 650 560 690 570 720', 11, 'rgba(255,255,255,.55)')}
+  ${line('M300 690C316 800 318 920 306 1010M398 700C390 800 372 900 348 985', 6, 'rgba(150,55,45,.28)')}</g>
+  <path d="${outline}" fill="none" stroke="${ink}" stroke-width="10" stroke-linejoin="round"/>
+  ${line('M250 468C243 520 244 600 262 684')}
+  ${line('M384 500Q410 484 438 496M394 522Q412 514 430 520M254 520Q278 504 308 514M196 572Q214 560 240 572M96 668Q108 660 122 666M560 696Q590 678 624 694M524 782C508 810 492 826 476 836', 5, 'rgba(60,20,15,.7)')}
+  ${nail(424, 362, 6, 0.95)}${nail(298, 378, 10, 0.85)}${nail(228, 445, 20, 0.65)}${nail(91, 613, -20, 0.62)}${nail(590, 610, 14, 1.15)}
+  ${shape('M-72 1315L268 1537L232 1612L-116 1385Z', '#fbf9f4')}
+  ${shape('M-116 1385L232 1612L-330 2585L-760 2300Z', sleeve)}
+  ${line('M-20 1470Q20 1530 0 1600M120 1570Q70 1640 80 1700M-200 1650Q-120 1720-150 1800', 9, 'rgba(0,0,0,.35)')}${line('M-60 1400L-330 1820', 9, 'rgba(255,255,255,.28)')}
+  <circle cx="190" cy="1549" r="17" fill="#e8c983" stroke="${ink}" stroke-width="6"/></svg>`;
 };
 
 function chHand(m, white, piece, taken, onLand, onPress, done) {

@@ -229,7 +229,7 @@ const F = {
   CROWD_WARM: 'You’re very kind. Nice to meet you.~Thanks, you too. Have a good day.~I’m good, thank you for asking.',
   CROWD_JOKE: 'Haha, you’re funny.~Haha, that’s a good one.~Okay, that wasn’t very funny.',
   CROWD_BRUSH: 'Oh. Okay, sorry to bother you.~Wow, rude.~Fine, goodbye.',
-  BIO: '{like} {stuff} and {stuff}. {flaw}.~Warning: {flaw}. Also {like} {stuff}.~Looking for someone who {like} {stuff}. I {like} {stuff}.',
+  BIO: '{like} {stuff} and {stuff}. {flaw}.~Warning: {flaw}. Also {like} {stuff}.~Looking for someone who {like} {stuff}. Bonus if they enjoy {stuff}.',
   TOPIC:
     '{me}, I have a problem: {trouble}. What would you do?~Can I ask you something? I’m dealing with {trouble}. Any advice?~{me}, I’m stressed about {trouble}. What do you think?',
   A_warm: 'I’m here for you. We’ll fix it together.~I’m sorry. Tell me how I can help.~Don’t worry, I’ve got you.',

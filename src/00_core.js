@@ -417,6 +417,7 @@ function render() {
     VIEW.menu(app);
     return;
   }
+  fixLove();
   const c = C(S.loc);
   app.innerHTML = `<div class="top">${avatarHTML(S, 44)}<div class="who"><b>${esc(S.name)}</b><small>${S.at ? flag(C(S.at).iso) + ' In ' + esc(S.at) + ' · from ' + esc(S.loc) : flag(c.iso) + ' ' + esc(S.loc)} · Age ${age()} · ${dateStr()}</small></div><div class="c"><b>${money(S.cash)}</b><small>${S.debt > 0 ? '<span class="bad">Debt ' + money(S.debt) + '</span> · ' : ''}${S.ap} AP</small></div></div>
   <div class="body${app._tab === TAB ? '' : TABS.findIndex(t => t[0] === TAB) < TABS.findIndex(t => t[0] === app._tab) ? ' in-l' : ' in-r'}" id="body"></div>

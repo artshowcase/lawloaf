@@ -1,5 +1,21 @@
 /* ===== romance for adults: ask them out, nights together (fade to black), sneaking around; and forced labour on your island ===== */
-const adultPair = n => n && n.alive && !n.pr && age() >= 18 && n.age >= 18 && (n.id === S.spouse || !isKin(n));
+/* male characters only get romance with women, female characters only with men; "other" can date anyone */
+const loveOk = n => (S.gender !== 'm' && S.gender !== 'f') || n.g !== S.gender;
+const adultPair = n => n && n.alive && !n.pr && age() >= 18 && n.age >= 18 && loveOk(n) && (n.id === S.spouse || !isKin(n));
+/* saves made before the rule: a same-gender partner stays in your life as a friend */
+function fixLove() {
+  for (const n of Object.values(S.ppl)) {
+    if (loveOk(n) || !(n.id === S.spouse || n.official || n.rel === 'dating')) continue;
+    if (n.id === S.spouse) {
+      S.spouse = 0;
+      n.cat = 'friend';
+      n.role = 'Friend';
+    }
+    n.official = 0;
+    n.rel = '';
+    delete n.pend;
+  }
+}
 const isMine = n => n.id === S.spouse || !!n.official;
 const myPartners = not => Object.values(S.ppl).filter(p => p.alive && isMine(p) && p.id !== not);
 const gfWord = n => (n.g === 'f' ? 'girlfriend' : 'boyfriend');

@@ -796,6 +796,7 @@ function render() {
     VIEW.menu(app);
     return;
   }
+  fixLove();
   const c = C(S.loc);
   app.innerHTML = `<div class="top">${avatarHTML(S, 44)}<div class="who"><b>${esc(S.name)}</b><small>${S.at ? flag(C(S.at).iso) + ' In ' + esc(S.at) + ' · from ' + esc(S.loc) : flag(c.iso) + ' ' + esc(S.loc)} · Age ${age()} · ${dateStr()}</small></div><div class="c"><b>${money(S.cash)}</b><small>${S.debt > 0 ? '<span class="bad">Debt ' + money(S.debt) + '</span> · ' : ''}${S.ap} AP</small></div></div>
   <div class="body${app._tab === TAB ? '' : TABS.findIndex(t => t[0] === TAB) < TABS.findIndex(t => t[0] === app._tab) ? ' in-l' : ' in-r'}" id="body"></div>
@@ -3692,7 +3693,7 @@ CQ.gala = () => {
 };
 
 /* ---- wealth-dependent interactions + safeguards on existing ones ---- */
-INTER.flirt.can = n => age() >= 18 && n.age >= 18 && !isKin(n);
+INTER.flirt.can = n => age() >= 18 && n.age >= 18 && !isKin(n) && loveOk(n);
 INTER.flirt.p = n => clamp(0.15 + S.stats.C / 200 + n.bond / 250 + (S.looks - 50) / 300 + tl() * 0.06, 0.05, 0.85);
 INTER.bribe.can = INTER.threat.can = INTER.insult.can = n => n.age >= 18;
 Object.assign(INTER, {
@@ -9305,7 +9306,7 @@ function opinion(n) {
   const v = moodOf(n);
   if (v <= -30) return 'hate';
   if (v < -8) return 'dislike';
-  if ((n.id === S.spouse || n.rel === 'dating') && v >= 0 && n.age >= 18 && age() >= 18) return 'crush';
+  if ((n.id === S.spouse || n.rel === 'dating') && loveOk(n) && v >= 0 && n.age >= 18 && age() >= 18) return 'crush';
   return v < 10 ? 'meh' : v < 30 ? 'like' : 'love';
 }
 function thinks(n) {
@@ -9375,7 +9376,7 @@ function matchOdds(lk) {
 }
 const difficulty = p => (p >= 0.7 ? 'Easy' : p >= 0.4 ? 'Medium' : p >= 0.18 ? 'Hard' : 'Brutal');
 function newCard() {
-  const g = deck().want || (chance(0.5) ? 'm' : 'f');
+  const g = S.gender === 'm' ? 'f' : S.gender === 'f' ? 'm' : deck().want || (chance(0.5) ? 'm' : 'f');
   return {
     g,
     name: makeName(C(S.loc).nm, g).full,
@@ -9403,12 +9404,15 @@ ACT.want = g => {
   save();
   deckSheet();
 };
-/* who you are shown; any gender can date any gender */
+/* only "other" characters choose who they are shown */
 const wantRow = d =>
-  `<div class="sm mut">Interested in</div><div class="pills" role="group" aria-label="Show me">${WANT.map(([k, l]) => `<button class="${(d.want || '') === k ? 'on' : ''}" aria-pressed="${(d.want || '') === k}" data-a="want" data-p="${k}">${l}</button>`).join('')}</div>`;
+  S.gender === 'm' || S.gender === 'f'
+    ? ''
+    : `<div class="sm mut">Interested in</div><div class="pills" role="group" aria-label="Show me">${WANT.map(([k, l]) => `<button class="${(d.want || '') === k ? 'on' : ''}" aria-pressed="${(d.want || '') === k}" data-a="want" data-p="${k}">${l}</button>`).join('')}</div>`;
 function deckSheet(note) {
-  const d = deck(),
-    c = d.card;
+  const d = deck();
+  if (d.card && !loveOk(d.card)) d.card = newCard();
+  const c = d.card;
   if (!c)
     return sheet(
       `<h2>Dating app</h2><p>${esc(note || '')}</p><p class="mut">That was everyone for now.</p>${wantRow(d)}${btn('lvSwipe', '', 'Find 10 more', '1 AP', 'pri')}${btn('phone', '', '← Phone')}`,
@@ -10522,7 +10526,7 @@ const spouse = () => (S.spouse && S.ppl[S.spouse] && S.ppl[S.spouse].alive ? S.p
 HUBV.love = () => {
   const sp = spouse(),
     ds = Object.values(S.ppl).filter(
-      n => n.alive && !n.pr && n.rel === 'dating' && n.age >= 18 && !isKin(n) && n.id !== S.spouse,
+      n => n.alive && !n.pr && n.rel === 'dating' && n.age >= 18 && loveOk(n) && !isKin(n) && n.id !== S.spouse,
     ),
     kids = Object.values(S.ppl).filter(n => n.alive && n.role === 'Child' && n.cat === 'family');
   return `<div class="card"><h3>${sp ? 'Married to ' + esc(sp.name) : 'Relationship'}</h3>${sp ? `<div class="sm mut">Bond ${sp.bond} · ${money(S.cash)} between you</div><div class="grid mt">${btn('lvKid', '', 'Have a child', '$5,000')}${btn('lvCheat', '', 'Cheat', 'Risky')}${btn('lvDiv', '', 'Divorce', X().pre ? 'Prenup: keep your money' : 'Costs half your cash', 'warn')}</div>` : '<div class="sm mut">Not married.</div>'}</div>
@@ -10533,7 +10537,7 @@ ACT.lvMarry = p => {
   const [id, pre] = p.split('|'),
     n = S.ppl[id],
     c = pre === '1' ? 13000 : 10000;
-  if (!n || n.age < 18 || isKin(n) || age() < 18 || spouse() || n.bond < 45)
+  if (!n || n.age < 18 || isKin(n) || !loveOk(n) || age() < 18 || spouse() || n.bond < 45)
     return toast(n && n.bond < 45 ? 'Bond too low' : 'Not possible');
   if (!pay(c)) return;
   S.spouse = n.id;
@@ -16316,7 +16320,23 @@ setInterval(() => {
 }, 250);
 
 /* ===== romance for adults: ask them out, nights together (fade to black), sneaking around; and forced labour on your island ===== */
-const adultPair = n => n && n.alive && !n.pr && age() >= 18 && n.age >= 18 && (n.id === S.spouse || !isKin(n));
+/* male characters only get romance with women, female characters only with men; "other" can date anyone */
+const loveOk = n => (S.gender !== 'm' && S.gender !== 'f') || n.g !== S.gender;
+const adultPair = n => n && n.alive && !n.pr && age() >= 18 && n.age >= 18 && loveOk(n) && (n.id === S.spouse || !isKin(n));
+/* saves made before the rule: a same-gender partner stays in your life as a friend */
+function fixLove() {
+  for (const n of Object.values(S.ppl)) {
+    if (loveOk(n) || !(n.id === S.spouse || n.official || n.rel === 'dating')) continue;
+    if (n.id === S.spouse) {
+      S.spouse = 0;
+      n.cat = 'friend';
+      n.role = 'Friend';
+    }
+    n.official = 0;
+    n.rel = '';
+    delete n.pend;
+  }
+}
 const isMine = n => n.id === S.spouse || !!n.official;
 const myPartners = not => Object.values(S.ppl).filter(p => p.alive && isMine(p) && p.id !== not);
 const gfWord = n => (n.g === 'f' ? 'girlfriend' : 'boyfriend');

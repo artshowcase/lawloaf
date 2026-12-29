@@ -495,7 +495,7 @@ CQ.gala = () => {
 };
 
 /* ---- wealth-dependent interactions + safeguards on existing ones ---- */
-INTER.flirt.can = n => age() >= 18 && n.age >= 18 && !isKin(n);
+INTER.flirt.can = n => age() >= 18 && n.age >= 18 && !isKin(n) && loveOk(n);
 INTER.flirt.p = n => clamp(0.15 + S.stats.C / 200 + n.bond / 250 + (S.looks - 50) / 300 + tl() * 0.06, 0.05, 0.85);
 INTER.bribe.can = INTER.threat.can = INTER.insult.can = n => n.age >= 18;
 Object.assign(INTER, {

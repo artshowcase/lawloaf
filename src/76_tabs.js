@@ -223,7 +223,7 @@ const spouse = () => (S.spouse && S.ppl[S.spouse] && S.ppl[S.spouse].alive ? S.p
 HUBV.love = () => {
   const sp = spouse(),
     ds = Object.values(S.ppl).filter(
-      n => n.alive && !n.pr && n.rel === 'dating' && n.age >= 18 && !isKin(n) && n.id !== S.spouse,
+      n => n.alive && !n.pr && n.rel === 'dating' && n.age >= 18 && loveOk(n) && !isKin(n) && n.id !== S.spouse,
     ),
     kids = Object.values(S.ppl).filter(n => n.alive && n.role === 'Child' && n.cat === 'family');
   return `<div class="card"><h3>${sp ? 'Married to ' + esc(sp.name) : 'Relationship'}</h3>${sp ? `<div class="sm mut">Bond ${sp.bond} · ${money(S.cash)} between you</div><div class="grid mt">${btn('lvKid', '', 'Have a child', '$5,000')}${btn('lvCheat', '', 'Cheat', 'Risky')}${btn('lvDiv', '', 'Divorce', X().pre ? 'Prenup: keep your money' : 'Costs half your cash', 'warn')}</div>` : '<div class="sm mut">Not married.</div>'}</div>
@@ -234,7 +234,7 @@ ACT.lvMarry = p => {
   const [id, pre] = p.split('|'),
     n = S.ppl[id],
     c = pre === '1' ? 13000 : 10000;
-  if (!n || n.age < 18 || isKin(n) || age() < 18 || spouse() || n.bond < 45)
+  if (!n || n.age < 18 || isKin(n) || !loveOk(n) || age() < 18 || spouse() || n.bond < 45)
     return toast(n && n.bond < 45 ? 'Bond too low' : 'Not possible');
   if (!pay(c)) return;
   S.spouse = n.id;

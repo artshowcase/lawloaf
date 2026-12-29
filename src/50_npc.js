@@ -10,7 +10,7 @@ const CATS = {
   staff: 'Staff',
 };
 function mkNpc(o) {
-  const cn = o.cn || S.country,
+  const cn = o.cn || S.at || S.loc,
     c = C(cn),
     g = o.g || pick(['m', 'f']),
     nmz = makeName(c.nm, g),
@@ -282,6 +282,7 @@ ACT.chat = id => {
   const n = S.ppl[id];
   if (!n) return;
   if (n.pr) return prisonSheet(n);
+  if (away(n)) return awaySheet(n);
   n.mood = moodOf(n);
   /* a pending answer comes once time has passed; otherwise they bring up what they last remember */
   const first = n.pend != null && S.t > n.pend ? answerAsk(n) : recallLine(n);
@@ -295,6 +296,37 @@ ACT.chat = id => {
     return;
   }
   chatSheet(n, [first, npcLine(n, hello(n) + say(n, n.mood < -25 ? 'GREET_COLD' : 'GREET'))], '');
+};
+/* partners, your children and (while you are a child) your parents travel with you; everyone else stays where they live */
+const CLOSED = 'North Korea';
+function away(n) {
+  const here = S.at || S.loc;
+  if (!n.cn || n.cn === here || n.cat === 'staff' || n.cat === 'memorial') return false;
+  const withYou = n.id === S.spouse || n.rel === 'dating' || n.cat === 'child' || (age() < 18 && n.cat === 'parent');
+  return !withYou || n.cn === CLOSED;
+}
+function awaySheet(n, said = '') {
+  const cut = n.cn === CLOSED || (S.at || S.loc) === CLOSED;
+  sheet(
+    `<div class="c">${avatarHTML(n, 120)}<h2>${esc(n.first)}</h2><div class="mut sm">${esc(n.role)} · lives in ${esc(n.cn)}</div></div>${said}${
+      cut
+        ? '<p>The border is closed. No calls, no letters, no visits.</p>'
+        : '<p class="sm mut">You are in different countries. Fly there to see them in person.</p>' +
+          (age() >= 6 ? btn('farCall', n.id, '📞 Call them', n.called === S.t ? 'already called' : 'free') : '') +
+          (age() >= 18 ? btn('travel', n.cn, '✈️ Visit ' + esc(n.cn)) : '')
+    }${btn('closeSheet', '', 'Close')}`,
+  );
+}
+ACT.farCall = id => {
+  const n = S.ppl[id];
+  if (!n || !away(n) || n.cn === CLOSED || (S.at || S.loc) === CLOSED) return;
+  if (n.called !== S.t) {
+    n.called = S.t;
+    n.bond = clamp(n.bond + 3, -100, 100);
+    remember(n, 'you called from far away', 3);
+    save();
+  }
+  awaySheet(n, npcLine(n, say(null, 'ME_far'), true) + npcLine(n, say(n, 'FAR')));
 };
 function chatSheet(n, lines, res) {
   const mood = n.mood < -25 ? '😠' : n.mood < 5 ? '😐' : n.mood < 35 ? '🙂' : '😄';
@@ -317,7 +349,7 @@ ACT.inter = p => {
   const [id, k] = p.split('|'),
     n = S.ppl[id],
     x = INTER[k];
-  if (!n || !x || n.pr || (x.can && !x.can(n)) || age() < (x.min || 0) || age() > (x.max ?? 999)) return;
+  if (!n || !x || n.pr || away(n) || (x.can && !x.can(n)) || age() < (x.min || 0) || age() > (x.max ?? 999)) return;
   const grudge = locked(n, LOCK_OF[k]);
   if (grudge) return refuseLocked(n, k, grudge);
   if (x.ap) S.ap -= x.ap;
@@ -380,7 +412,7 @@ VIEW.people = el => {
     buzzHTML() +
       (age() >= 18
         ? btn('staffList', '', '👥 Your people', myCrew().length + ' working for you') +
-          btn('leaders', '', '📞 World leaders', 'they remember what you did')
+          (exPres() ? '' : btn('leaders', '', '📞 World leaders', 'they remember what you did'))
         : '') +
       Object.keys(CATS)
         .map(k => sec(CATS[k], NPCS(k)))

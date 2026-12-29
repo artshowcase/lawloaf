@@ -60,7 +60,7 @@ ACT.crowdSay = v => {
   else if (p.warm < 0) fx({ pub: -0.5 });
   else fx({ C: 0.3 });
   save();
-  crowdSheet(i, [CR_SAY[k][0] + '.', say(null, CR_SAY[k][2])]);
+  crowdSheet(i, [say(null, 'ME_' + CR_SAY[k][2]), say(null, CR_SAY[k][2])]);
 };
 ACT.crowdKeep = i => {
   const p = X().crowd?.l[+i];

@@ -936,6 +936,13 @@ function endTerm(msg) {
   S.pres = null;
   S.job = 'Former President';
   S.flags.formerPres = 1;
+  /* the office takes its power with it: lands, army, weapons and war */
+  S.realm = {};
+  W_().war = null;
+  W_().army = 0;
+  arsenal().n = 0;
+  X().stock = {};
+  blocs().invasion = null;
   S.rank = 3;
   S.ap = 3;
 }

@@ -99,10 +99,12 @@ function leaderSheet(n, said = '') {
   );
 }
 ACT.leader = n => {
+  if (exPres()) return toast('You hold no office now');
   if (!S.pres && age() < 18) return toast('Nobody puts a child through to a head of state');
   leaderSheet(n);
 };
 ACT.talk = v => {
+  if (exPres()) return toast('You hold no office now');
   const [n, k] = v.split('|'),
     used = (W_().talked = W_().talked || {});
   if (!LEADER_TALK.some(t => t[0] === k) || erased()[n] || used[n + k] === year()) return;
@@ -265,4 +267,4 @@ function leadersSheet() {
       .join('')}</div>${btn('closeSheet', '', 'Close')}`,
   );
 }
-ACT.leaders = () => leadersSheet();
+ACT.leaders = () => (exPres() ? toast('You hold no office now') : leadersSheet());

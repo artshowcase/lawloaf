@@ -436,7 +436,14 @@ ACT.ageUp = () => {
 function yearEnd(a) {
   const c = C(S.loc);
   S.cash += (JOBINC[S.job] || 0) * econ() * (1 + S.rep.biz / 300);
-  if (a >= 18 && S.job !== 'Student') S.cash -= LIVING * econ() * (0.4 + 0.6 * (a > 22));
+  if (a >= 18 && S.job !== 'Student') {
+    const due = LIVING * econ() * (0.4 + 0.6 * (a > 22));
+    if (S.cash < due) {
+      S.hap = clamp(S.hap - 4);
+      logAdd('Money was tight. You went without this year.', 'w');
+    }
+    S.cash -= Math.min(due, Math.max(0, S.cash));
+  }
   if (S.job === 'Student' && a >= 18) queueScene(schoolBill((LIVING * 0.3 + 2000) * econ()));
   if (a > 40) fx({ H: -(a - 40) / 18 - R(2) });
   S.hap = clamp(S.hap + between(-4, 3));
@@ -544,9 +551,10 @@ function healthTick(a) {
   }
 }
 /* ---- elections ---- */
+const exPres = () => !!S.flags.formerPres && !S.pres;
 function eligible() {
   const nx = LADDER[S.rank + 1];
-  return nx && !shut() && age() >= nx[1] && S.job !== 'Student' && S.flags.barPassed ? nx : null;
+  return nx && !shut() && !exPres() && age() >= nx[1] && S.job !== 'Student' && S.flags.barPassed ? nx : null;
 }
 ACT.runFor = () => {
   const nx = eligible();

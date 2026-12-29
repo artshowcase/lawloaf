@@ -330,7 +330,8 @@ YEAR_HOOKS.push(() => {
 /* ---- warheads: a very bad idea, with three warnings ---- */
 const NUKE = 5e8;
 const arsenal = () => (X().arsenal = X().arsenal || { n: 0, warn: 0, to: '' });
-const canArm = () => age() >= 21 && !inside() && (S.pres || tl() >= 2 || myStuff().some(e => catOf(e) === 'Military'));
+const canArm = () =>
+  age() >= 21 && !inside() && !exPres() && (S.pres || tl() >= 2 || myStuff().some(e => catOf(e) === 'Military'));
 function armSheet(note) {
   const a = arsenal(),
     who = S.pres ? 'a rival government' : 'the president';

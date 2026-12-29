@@ -124,7 +124,7 @@ function coSheet(note = '') {
     q = coQual(c);
   sheet(`<div class="rowx">${cart(i.art, 72)}<span><h2 style="margin:0">${esc(c.name)}</h2><small class="mut">${i.name} · you own ${coShare(c)}%${c.ipo ? ' · public' : ''}</small></span></div>${note}${coEventHTML(c)}
   <div class="clocks"><span>Fund <b>${money(c.funds)}</b></span><span>Name <b>${Math.round(c.rep)}</b></span><span>Team <b>${coHeads(c)}</b></span></div>${meter(q * 20, 'Product quality', q > 3 ? 'good' : '')}
-  ${pillsRow(Object.entries(CO_TABS), coTab, 'coTab')}${coPage[coTab](c, i, q)}`);
+  ${btn('coInv', '', '💰 Find investors', c.inv.length + ' of 5 on board · friends with bond 50+')}${pillsRow(Object.entries(CO_TABS), coTab, 'coTab')}${coPage[coTab](c, i, q)}`);
 }
 ACT.company = () => coSheet();
 ACT.coPick = id => {
@@ -132,7 +132,9 @@ ACT.coPick = id => {
   if (!coOpen() || co() || !i) return;
   if (S.cash < coCost(id))
     return coSheet(
-      coNote(`${i.name} needs ${money(coCost(id))} to start. Find investors by saving more first, or pick a smaller trade.`),
+      coNote(
+        `${i.name} needs ${money(coCost(id))} to start. Save more first, or pick a smaller trade. Investors join after you found the company.`,
+      ),
     );
   S.cash -= coCost(id);
   const last = esc(S.name.split(' ').pop());
@@ -272,7 +274,7 @@ function coInvSheet(note = '') {
     .filter(n => !c.inv.some(v => v.id === n.id))
     .sort((a, b) => b.bond - a.bond)
     .slice(0, 12);
-  sheet(`<h2>Investors</h2>${note}<p class="sm mut">A friend with bond 50+ can put money in every year. Each one takes 8% of profits. Up to five.</p>
+  sheet(`<h2>Investors</h2>${note}<p class="sm mut">A friend with bond 50+ can put money in every year. Each one takes 8% of profits. Up to five. To get there: meet someone below, then spend time with them until the bond is 50.</p>
   ${c.inv.map(v => `<button class="btn" data-a="coDrop" data-p="${v.id}">${esc(v.name)}<small>${money(v.year)} a year for ${v.share}% · tap to pay back ${money(v.paid || v.year)} and buy them out</small></button>`).join('')}
   <h3 class="grp">Who could invest</h3>${list.map(n => bar(c.inv.length < 5 && n.bond >= 50, 'coAsk', n.id, esc(n.name), `${'★'.repeat(wealthOf(n))}${'☆'.repeat(5 - wealthOf(n))} potential · bond ${Math.round(n.bond)} · ${n.bond >= 50 ? money(coPledge(n)) + ' a year' : 'not close enough yet'}`)).join('') || '<p class="sm">You have no grown-up friends yet.</p>'}
   ${btn('coFind', '', 'Meet someone with money', '1 AP')}${btn('company', '', 'Back')}`);

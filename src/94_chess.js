@@ -271,7 +271,13 @@ function chArrow(u) {
   return `<svg class="charrow" viewBox="0 0 8 8" aria-label="Best move ${u.slice(0, 2)} to ${u.slice(2, 4)}"><path d="M${x1} ${y1}L${pt(0.3, 0)}" stroke="#15803d" stroke-width=".18" stroke-linecap="round"/><path d="M${x2} ${y2}L${pt(0.5, 0.55)}L${pt(0.5, -0.55)}Z" fill="#15803d"/></svg>`;
 }
 const chPawns = e =>
-  e.mate !== undefined ? (e.w > 0 ? '+' : '−') + 'M' + Math.abs(e.mate) : (e.w > 0 ? '+' : '') + (e.w / 100).toFixed(1);
+  e.mate === 0
+    ? e.w > 0
+      ? '1-0'
+      : '0-1'
+    : e.mate !== undefined
+      ? (e.w > 0 ? '+' : '−') + 'M' + Math.abs(e.mate)
+      : (e.w > 0 ? '+' : '') + (e.w / 100).toFixed(1);
 const chBar = e =>
   `<div class="chbar" aria-label="Evaluation ${chPawns(e)}"><i style="width:${clamp(50 + e.w / 16, 3, 97)}%"></i><span>${chPawns(e)}</span></div>`;
 function chDraw() {
@@ -295,10 +301,13 @@ function chDraw() {
         targets.has(i) ? (p ? 'take' : 'dot') : '',
         i === check ? 'chk' : '',
         last.includes(i) ? 'last' : '',
+        last.includes(i) && rev && ply ? 'mk mk-' + rev.notes[ply - 1].k : '',
       ].join(' ');
       const coord =
         (i % 8 === 0 ? `<em class="rk">${8 - (i >> 3)}</em>` : '') + (i >= 56 ? `<em class="fl">${'abcdefgh'[i % 8]}</em>` : '');
-      return `<button class="${cls}" data-a="chTap" data-p="${i}" aria-label="${chName(i)} ${p ? (isW(p) ? 'white ' : 'black ') + CHN[p.toLowerCase()] : 'empty'}${targets.has(i) ? ', can move here' : ''}">${coord}${p ? `<span class="${isW(p) ? 'wp' : 'bp'}">${CHG[p.toLowerCase()]}\uFE0E</span>` : ''}</button>`;
+      const badge =
+        rev && ply && i === line[ply].m?.to ? `<u class="bdg mk-${rev.notes[ply - 1].k}">${rev.notes[ply - 1].badge}</u>` : '';
+      return `<button class="${cls}" data-a="chTap" data-p="${i}" aria-label="${chName(i)} ${p ? (isW(p) ? 'white ' : 'black ') + CHN[p.toLowerCase()] : 'empty'}${targets.has(i) ? ', can move here' : ''}">${coord}${p ? `<span class="${isW(p) ? 'wp' : 'bp'}">${CHG[p.toLowerCase()]}\uFE0E</span>` : ''}${badge}</button>`;
     })
     .join('');
   if (hint && CHHINT?.fen !== c.fen) {
@@ -315,11 +324,13 @@ function chDraw() {
       : c.over || (CHBUSY ? 'Thinking…' : check >= 0 ? 'Check! Your move.' : 'Your move. Tap or drag.');
   const shown = rev ? rev.evals[ply] : hint && CHHINT?.best ? CHHINT : null,
     best = rev ? (ply ? rev.evals[ply - 1].best : '') : shown?.best;
+  const longest = Math.max(0, ...(c.spent || [])),
+    mark = rev && ply ? rev.notes[ply - 1] : null;
   const list = line
     .slice(1)
     .map(
       (p, i) =>
-        `${i % 2 ? '' : `<i>${i / 2 + 1}.</i>`}<button class="${i + 1 === ply ? 'on' : ''} ${rev ? 'q-' + rev.notes[i].k : ''}" data-a="chView" data-p="${i + 1}">${p.san}${rev ? rev.notes[i].sym : ''}</button>`,
+        `${i % 2 ? '' : `<i>${i / 2 + 1}.</i>`}<button class="${i + 1 === ply ? 'on' : ''} ${rev ? 'q-' + rev.notes[i].k : ''}" data-a="chView" data-p="${i + 1}">${p.san}${rev ? rev.notes[i].sym : ''}${c.spent?.[i] !== undefined ? `<small class="${c.spent[i] >= 10 && c.spent[i] === longest ? 'long' : ''}">${chSecs(c.spent[i])}</small>` : ''}</button>`,
     )
     .join('');
   const nav = (to, sym, label) => `<button class="btn" data-a="chView" data-p="${to}" aria-label="${label}">${sym}</button>`;
@@ -335,6 +346,28 @@ function chDraw() {
     on = strip?.querySelector('.on');
   if (on) strip.scrollLeft = on.offsetLeft - strip.offsetLeft - strip.clientWidth / 2;
 }
+/* [words, mark in the move list, badge on the board] */
+const CHCLASS = {
+  brilliant: ['brilliant move', '!!', '!!'],
+  tricky: ['tricky move', '!', '!'],
+  best: ['best move', ' \u2605', '\u2605'],
+  good: ['good', '', '\u2713'],
+  inacc: ['inaccuracy', '?!', '?!'],
+  mistake: ['mistake', '?', '?'],
+  blunder: ['blunder', '??', '??'],
+};
+/* brilliant: a sound sacrifice of a piece, in a game that was not already decided */
+function chBrilliant(g, m, loss, had, has) {
+  const kind = g.b[m.from].toLowerCase(),
+    after = chMake(g, m),
+    victim = g.b[m.to] ? CHVAL[g.b[m.to].toLowerCase()] : 0;
+  if (loss > 35 || has < -100 || had > 600 || CHVAL[kind] < 300 || victim >= CHVAL[kind] - 50) return false;
+  const takers = chPseudo(after).filter(o => o.to === m.to);
+  return (
+    takers.some(o => CHVAL[after.b[o.from].toLowerCase()] < CHVAL[kind]) || (takers.length > 0 && !chAttacked(after.b, m.to, g.w))
+  );
+}
+const chSecs = s => (s < 60 ? s + 's' : Math.floor(s / 60) + 'm' + String(s % 60).padStart(2, '0'));
 async function chAnalyse(c, onStep = () => true) {
   const line = chReplay(c),
     evals = [];
@@ -352,20 +385,33 @@ async function chAnalyse(c, onStep = () => true) {
   let acc = 0,
     mine = 0;
   for (let i = 1; i < line.length; i++) {
-    const white = line[i - 1].g.w,
+    const before = line[i - 1].g,
+      white = before.w,
       mover = e => clamp(white ? e.w : -e.w, -1000, 1000),
       loss = Math.max(0, mover(evals[i - 1]) - mover(evals[i])),
-      [k, tag, sym] =
-        sfUci(line[i].m) === evals[i - 1].best
-          ? ['best', 'best move', ' ★']
-          : loss < 50
-            ? ['good', 'good', '']
-            : loss < 120
-              ? ['inacc', 'inaccuracy', '?!']
-              : loss < 280
-                ? ['mistake', 'mistake', '?']
-                : ['blunder', 'blunder', '??'];
-    notes.push({ k, tag, sym });
+      m = line[i].m,
+      isBest = sfUci(m) === evals[i - 1].best;
+    /* tricky: the best move, which a quick glance (depth 2) would not have picked */
+    let tricky = false;
+    if (isBest && chMoves(before).length > 3 && !chFacts(before, m, line[i - 1].m).obvious) {
+      const glance = await sfSearch(chFen(before), { depth: 2 });
+      tricky = !!glance && glance.best !== evals[i - 1].best;
+    }
+    const k = chBrilliant(before, m, loss, mover(evals[i - 1]), mover(evals[i]))
+        ? 'brilliant'
+        : tricky
+          ? 'tricky'
+          : isBest
+            ? 'best'
+            : loss < 50
+              ? 'good'
+              : loss < 120
+                ? 'inacc'
+                : loss < 280
+                  ? 'mistake'
+                  : 'blunder',
+      [tag, sym, badge] = CHCLASS[k];
+    notes.push({ k, tag, sym, badge });
     if (white) {
       count[k] = (count[k] || 0) + 1;
       acc += 100 * Math.exp(-loss / 250);
@@ -482,6 +528,9 @@ function chPlay(m) {
     g = chMake(chLoad(c.fen), m);
   if (!c.moves) Object.assign(c, { start: c.fen, moves: [] });
   c.moves.push(sfUci(m));
+  /* seconds each move took */
+  (c.spent || (c.spent = []))[c.moves.length - 1] = c.at ? Math.round((Date.now() - c.at) / 1000) : 0;
+  c.at = Date.now();
   c.fen = chFen(g);
   c.last = [m.from, m.to];
   const same = f => f.split(' ').slice(0, 4).join(' ');
@@ -530,7 +579,7 @@ function chReply() {
 }
 /* a new game, whatever the opponent */
 function chStart(o) {
-  X().chess = { fen: CH_START, over: '', last: [], moves: [], ...o };
+  X().chess = { fen: CH_START, over: '', last: [], moves: [], at: Date.now(), ...o };
   CHSEL = -1;
   CHPRO = null;
   CHPLY = null;
@@ -567,6 +616,7 @@ ACT.chResume = () => {
   CHBUSY = 0;
   CHGEN++;
   CHHOLD = null;
+  if (!c.over) c.at = Date.now();
   if (!c.over && !chLoad(c.fen).w) return chReply();
   chDraw();
 };

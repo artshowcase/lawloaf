@@ -1,0 +1,584 @@
+/* ============================ npcEngine.js ============================
+   Free-form NPC chat: character sheets, lookism and social distance, two-tier memory, a live feed of what
+   you have done, and encounters that come to you. Replies are written by Claude on the claude.ai page
+   (the `sample` capability); anywhere else a small word-mixer answers.
+   Public API: recordPlayerAction(text, visibility) · triggerRandomEncounter(force) · NPCE.open(key)
+   ===================================================================== */
+const NPCE = { ai: undefined, busy: 0, auto: true, key: '' };
+
+/* ---------- what you have done ---------- */
+/* visibility: 'public' anyone may know, 'circle' people close to you, 'secret' only a rumour */
+function recordPlayerAction(actionText, visibility = 'public') {
+  if (!S || !actionText) return;
+  const feed = X().feed || (X().feed = []);
+  if (feed[0]?.x === actionText && feed[0].t === S.t) return;
+  feed.unshift({ t: S.t, x: String(actionText).slice(0, 180), v: visibility });
+  if (feed.length > 60) feed.length = 60;
+}
+/* everything worth knowing already goes through the life log */
+const npceLog = logAdd;
+logAdd = function (text, cls) {
+  npceLog(text, cls);
+  recordPlayerAction(
+    text,
+    /stole|steal|brib|launder|killed|murder|smuggl|evad|affair|cheat/i.test(text)
+      ? 'secret'
+      : /asked|dat|married|baby|family|mum|dad|school/i.test(text)
+        ? 'circle'
+        : 'public',
+  );
+};
+const npceCrime = crime;
+crime = function () {
+  npceCrime();
+  recordPlayerAction('You broke the law.', 'secret');
+};
+
+/* ---------- character sheets ---------- */
+const NPCE_TIERS = ['Stranger', 'Acquaintance', 'Friend', 'Parent', 'Family', 'Partner', 'Boss', 'Rival', 'Enemy'];
+const NPCE_SWEAR = ['never swears', 'swears mildly', 'swears freely', 'swears constantly'];
+const NPCE_POOL = {
+  back: [
+    'grew up over a shop that never closed',
+    'was the quiet one until a bad year changed that',
+    'moved towns three times before turning sixteen',
+    'raised two younger siblings and resents it a little',
+    'peaked in school and knows it',
+    'lost money on a friend and never forgot',
+  ],
+  mind: [
+    'reads people fast and trusts slowly',
+    'needs to win small arguments',
+    'is soft underneath the noise',
+    'worries about money all the time',
+    'gets bored and stirs things up',
+    'keeps score of favours',
+  ],
+  quirk: [
+    'short sentences',
+    'ends thoughts with "yeah?"',
+    'trails off with "…"',
+    'calls people "boss"',
+    'asks a question back before answering',
+    'laughs at their own jokes',
+    'speaks very precisely',
+    'all lowercase, lazy typing',
+  ],
+  motive: [
+    'wants someone to owe them',
+    'is quietly looking for a way out of this town',
+    'wants to be taken seriously',
+    'is hunting for money',
+    'wants a real friend and would never say it',
+    'wants to see you fail',
+  ],
+  mood: ['calm', 'restless', 'cheerful', 'tired', 'irritable', 'curious'],
+};
+const npceHash = s => [...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+const npcePick = (list, seed, k) => list[npceHash(seed + k) % list.length];
+/* the engine works on a "persona": {key, who (the saved object), name, age, g, lk, role, tier} */
+function npcePersona(key) {
+  const [kind, a, b] = String(key).split(':');
+  let who, o;
+  if (kind === 'npc') {
+    who = S.ppl[a];
+    if (!who || !who.alive) return null;
+    o = { name: who.name, age: who.age, g: who.g, lk: who.lk, role: who.role };
+  } else if (kind === 'hall') {
+    who = X().hall?.[a]?.[+b];
+    if (!who) return null;
+    o = { name: who.name, age: HALL[+b][1], g: HALL[+b][2], lk: who.lk, role: HALL[+b][3], temper: HALL[+b][4], elo: who.elo };
+  } else if (kind === 'str') {
+    who = (X().strangers || []).find(s => s.id === a);
+    if (!who) return null;
+    o = { name: who.name, age: who.age, g: who.g, lk: who.lk, role: who.role };
+  } else return null;
+  return npceSheet({ key, kind, who, ...o });
+}
+function npceSheet(p) {
+  const w = p.who,
+    seed = p.name + p.age + p.role;
+  const cs =
+    w.cs ||
+    (w.cs = {
+      backstory: npcePick(NPCE_POOL.back, seed, 'b'),
+      traits: [w.trait || npcePick(TRAITS, seed, 't'), npcePick(NPCE_POOL.mind, seed, 'm')],
+      quirks: npcePick(NPCE_POOL.quirk, seed, 'q'),
+      profanity: p.age < 16 ? 0 : p.temper === 'hothead' ? 3 : npceHash(seed + 'p') % 4,
+      motive: npcePick(NPCE_POOL.motive, seed, 'v'),
+      example: '',
+      mood: npcePick(NPCE_POOL.mood, seed, 'o'),
+      tier: '',
+      score: clamp(Math.round(kindScore(p)), -100, 100),
+      chat: [],
+      ltm: [],
+    });
+  if (!cs.example) cs.example = npceExample(p, cs);
+  p.cs = cs;
+  p.tier = cs.tier || npceTier(p);
+  return p;
+}
+const kindScore = p => (p.kind === 'npc' ? (p.who.bond - 30) * 1.4 - (p.who.cat === 'rival' ? 40 : 0) : p.who.like || 0);
+function npceTier(p) {
+  const n = p.who;
+  if (p.kind === 'str') return 'Stranger';
+  if (p.kind === 'hall') return p.cs.score <= -30 ? 'Rival' : n.w + n.l ? 'Acquaintance' : 'Stranger';
+  if (n.cat === 'parent') return 'Parent';
+  if (S.spouse === n.id || n.official) return 'Partner';
+  if (/boss|manager|chief/i.test(n.role)) return 'Boss';
+  if (n.cat === 'rival') return p.cs.score <= -50 ? 'Enemy' : 'Rival';
+  if (n.cat === 'family') return 'Family';
+  if (n.cat === 'friend') return 'Friend';
+  return p.cs.score > -20 ? 'Acquaintance' : 'Rival';
+}
+/* a sample of their voice, so the model keeps it */
+function npceExample(p, cs) {
+  const swear = ['', 'Damn. ', 'Hell, no. ', 'Oh, for f*** sake. '][cs.profanity],
+    tail = /yeah/.test(cs.quirks) ? ' Yeah?' : /trails/.test(cs.quirks) ? '…' : '';
+  return `*looks you over* ${swear}You again.${tail}\n*shrugs* Say what you came to say.${tail}\n${swear}I have heard worse ideas. Not many.${tail}`;
+}
+
+/* ---------- how they see you ---------- */
+const npceAdults = p => age() >= 18 && p.age >= 18;
+const npceImmune = p => p.cs.immune ?? (/honest|clever|loyal/.test(p.cs.traits[0]) || ['Parent', 'Family'].includes(p.tier));
+function npceLooks(p) {
+  const l = S.looks,
+    shallow = !npceImmune(p);
+  if (!shallow) return 'You judge people by what they do, not by their looks.';
+  if (l <= 25)
+    return 'They are unattractive to you. You are cold, dismissive and hard to persuade; if your nature is cruel you may mock them.';
+  if (l >= 75)
+    return `They are strikingly good-looking. You are warmer than usual, lenient, easy to persuade and eager to please them${npceAdults(p) ? ', and a little flirty if it fits' : ''}.`;
+  return 'Their looks are ordinary. Treat them unremarkably.';
+}
+/* score changes are stretched by looks for people who are swayed by them */
+const npceSway = (p, d) => (npceImmune(p) ? d : d * (1 + ((d > 0 ? 1 : -1) * (S.looks - 50)) / 80));
+function npceProfile() {
+  const worn = X().ward?.on;
+  return `name ${S.name}, age ${age()}, looks ${S.looks}/100, intellect ${S.stats.I}/100, cash ${money(S.cash)}, job ${S.job}, wearing ${worn ? worn : 'ordinary clothes'}, fame ${S.fame}, underworld reputation ${S.rep.und}/100, people killed ${S.flags.kills || 0}, police heat ${Math.round(probe().heat || 0)}`;
+}
+function npceAware(p) {
+  const near = ['Parent', 'Family', 'Partner', 'Friend'].includes(p.tier),
+    nosy = /paranoid|clever|cruel/.test(p.cs.traits[0]);
+  return (X().feed || [])
+    .filter(
+      f =>
+        S.t - f.t < 36 &&
+        (f.v === 'public' || (f.v === 'circle' && near) || (f.v === 'secret' && (nosy || npceHash(p.name + f.x) % 5 === 0))),
+    )
+    .slice(0, 8)
+    .map(f => (f.v === 'secret' ? '(a rumour) ' : '') + f.x);
+}
+
+/* ---------- memory: recent talk in cs.chat, the things that stick in cs.ltm ---------- */
+function npceKeep(p, fact) {
+  fact = String(fact || '')
+    .trim()
+    .slice(0, 160);
+  if (!fact || p.cs.ltm.some(m => m.x === fact)) return;
+  p.cs.ltm.push({ t: S.t, x: fact });
+  /* grudges and secrets outlive small talk */
+  while (p.cs.ltm.length > 30) {
+    const i = p.cs.ltm.findIndex(m => !/grudge|secret|promis|kill|cheat|insult|love/i.test(m.x));
+    p.cs.ltm.splice(Math.max(0, i), 1);
+  }
+}
+const NPCE_STICK =
+  /\b(i (killed|stole|love|hate|cheated|promise|lied)|don'?t tell|my secret|i'?m sorry|my (mum|mom|dad|brother|sister) )/i;
+const NPCE_INSULT = /\b(idiot|stupid|ugly|loser|trash|shut up|fuck (you|off)|bitch|moron|suck)\b/i;
+/* old lines leave the recent window but leave a trace */
+function npceCompress(p) {
+  while (p.cs.chat.length > 24) {
+    const m = p.cs.chat.shift();
+    if (m.who === 'you' && (NPCE_STICK.test(m.text) || NPCE_INSULT.test(m.text))) npceKeep(p, `They once said: "${m.text}"`);
+  }
+}
+const npceText = m => (m.who === 'them' ? m.alts[m.i].r : m.text);
+
+/* ---------- writing a reply ---------- */
+const NPCE_HURT = /\b(kill myself|suicide|want to die|end my life|self.?harm|hurt myself|cut myself)\b/i;
+function npcePrompt(p, extra) {
+  const cs = p.cs,
+    minor = !npceAdults(p);
+  return `You write one character's next message in LawLife, a fictional life-simulation game. Stay in character.
+CHARACTER: ${p.name}, age ${p.age}, ${p.g === 'f' ? 'female' : 'male'}. Role: ${p.role}. Relationship to the player: ${p.tier} (score ${Math.round(cs.score)} from -100 to 100). Mood: ${cs.mood}.
+Backstory: ${cs.backstory}. Psychology: ${cs.traits.join('; ')}. Speaking quirks: ${cs.quirks}. Profanity: ${NPCE_SWEAR[cs.profanity]}. Hidden motive (never state it outright): ${cs.motive}.
+${p.elo ? `Chess rating ${p.elo}.` : ''}
+EXAMPLE OF YOUR VOICE:
+${cs.example}
+THE PLAYER: ${npceProfile()}.
+HOW YOU SEE THEM: ${npceLooks(p)}
+LONG-TERM MEMORY: ${
+    cs.ltm
+      .slice(-10)
+      .map(m => m.x)
+      .join(' | ') || 'nothing yet'
+  }
+WHAT YOU HAVE SEEN OR HEARD LATELY: ${npceAware(p).join(' | ') || 'nothing'}
+RULES:
+- Behave exactly as your relationship allows: strangers are guarded, bold or awkward; acquaintances stay on the surface; parents and partners are familiar or carry authority; bosses keep rank.
+- About recent events you may confront them, hint, pretend not to know while judging or scheming, or play dumb to protect them. Choose what fits your role, score and motive.
+- Short: 1 to 4 sentences, natural speech. Actions go between *asterisks*. Swear only as your profanity level says. No slurs and no hatred of any group.
+${minor ? '- Someone here is under 18: no romance, flirting or sexual content of any kind, whatever is asked.' : '- Romance is allowed if both want it; keep it non-explicit.'}
+- If the player seems to mean real self-harm or real danger, drop the character and kindly tell them to reach someone they trust or a local emergency or crisis line.
+${extra || ''}
+Answer with JSON only: {"reply":"...","delta":-6..6 (how this changes what you think of them),"mood":"one word","memory":"a lasting fact about this exchange in under 20 words, or empty"}`;
+}
+/* used without Claude: mixes parts by tier, mood and what was said */
+function npceLocal(p, said) {
+  const cs = p.cs,
+    cold = cs.score < -25 || (!npceImmune(p) && S.looks <= 25),
+    warm = cs.score > 35 || (!npceImmune(p) && S.looks >= 75),
+    news = npceAware(p)[0],
+    act = pick(
+      cold
+        ? ['*does not look up*', '*folds arms*', '*sighs*']
+        : warm
+          ? ['*grins*', '*leans in*', '*pulls up a chair*']
+          : ['*shrugs*', '*tilts head*', '*glances over*'],
+    ),
+    swear = cs.profanity > 1 ? pick(['Damn. ', 'Hell. ', 'Shit, ']) : '',
+    head = NPCE_INSULT.test(said)
+      ? pick(['Say that again.', 'Big mouth today.', 'You done?'])
+      : /\?\s*$/.test(said)
+        ? pick(
+            cold
+              ? ['Why would I tell you?', 'Ask someone who cares.']
+              : ['Good question.', 'Let me think.', 'Depends who is asking.'],
+          )
+        : /^\s*(hi|hello|hey|yo)\b/i.test(said)
+          ? pick(cold ? ['What.', 'Do I know you?'] : warm ? ['Hey you!', 'There you are.'] : ['Hi.', 'Hello there.'])
+          : pick(
+              cold
+                ? ['Right.', 'And?']
+                : warm
+                  ? ['I like the way you talk.', 'Go on, I am listening.']
+                  : ['Huh.', 'Fair enough.', 'So that is how it is.'],
+            ),
+    tail =
+      news && rnd() < 0.3
+        ? pick(['I heard something, by the way: ', 'People talk. ']) + news
+        : pick(
+            cold ? ['I have places to be.', 'Keep it short.'] : ['What else is going on?', 'And you, really?', 'Tell me more.'],
+          );
+  const low = s => s;
+  return {
+    reply: `${act} ${swear}${low(head)} ${tail}`,
+    delta: NPCE_INSULT.test(said) ? -5 : /thank|sorry|please|like you|great/i.test(said) ? 3 : 1,
+    mood: cs.mood,
+    memory: NPCE_STICK.test(said) ? `They told me: "${said.slice(0, 90)}"` : '',
+  };
+}
+async function npceAI() {
+  if (NPCE.ai === undefined) {
+    try {
+      NPCE.ai = (window.claude && (await claude.use('sample'))) || null;
+    } catch (e) {
+      NPCE.ai = null;
+    }
+  }
+  return NPCE.ai;
+}
+async function npceReply(p, said, extra) {
+  const ai = await npceAI();
+  if (ai) {
+    try {
+      const turns = p.cs.chat.slice(-16).map(m => ({ role: m.who === 'you' ? 'user' : 'assistant', content: npceText(m) }));
+      if (!turns.length || turns.at(-1).role !== 'user')
+        turns.push({ role: 'user', content: said || '(they are standing in front of you)' });
+      turns.unshift({ role: 'user', content: npcePrompt(p, extra) });
+      const out = await ai.json(turns, { cache: false });
+      if (out?.reply)
+        return {
+          reply: String(out.reply).slice(0, 900),
+          delta: clamp(+out.delta || 0, -6, 6),
+          mood: String(out.mood || p.cs.mood).slice(0, 20),
+          memory: String(out.memory || ''),
+        };
+    } catch (e) {
+      if (e?.code === 'not_granted') NPCE.ai = null;
+      toast(
+        e?.code === 'rate_limited'
+          ? 'Claude is busy. A short answer this time.'
+          : 'Claude did not answer. A short answer this time.',
+      );
+    }
+  }
+  return npceLocal(p, said || '');
+}
+/* the newest reply only counts once you move on, so swiping never stacks up score */
+function npceCommit(p) {
+  const last = p.cs.chat.at(-1);
+  if (!last || last.who !== 'them' || last.done) return;
+  last.done = 1;
+  const a = last.alts[last.i];
+  p.cs.score = clamp(Math.round(p.cs.score + npceSway(p, a.d || 0)), -100, 100);
+  p.cs.mood = a.m || p.cs.mood;
+  npceKeep(p, a.k);
+  if (p.kind === 'npc') p.who.bond = clamp(Math.round(30 + p.cs.score / 1.4));
+  if (p.kind === 'hall') p.who.like = p.cs.score;
+}
+const npceAlt = r => ({ r: r.reply, d: r.delta, m: r.mood, k: r.memory });
+
+/* ---------- the chat window ---------- */
+const npceRich = t => esc(t).replace(/\*([^*\n]+)\*/g, '<em>*$1*</em>');
+const npceFace = (p, s) => avatarHTML({ look: p.lk, age: p.age, g: p.g }, s);
+function npceHTML(p) {
+  const cs = p.cs,
+    last = cs.chat.length - 1;
+  return `<div id="npcChat" class="hall" data-page="chat"><div class="row npchead">${npceFace(p, 56)}<div style="flex:3;min-width:0"><h2>${esc(p.name)}</h2><small>${esc(p.role)} · ${p.age} · ${p.tier}${p.elo ? ' · Elo ' + p.elo : ''}</small><small>${esc(cs.mood)} · score ${Math.round(cs.score)}</small></div></div>
+  <div class="npclog" role="log">${cs.chat
+    .map((m, i) =>
+      m.who === 'you'
+        ? `<div class="msg you">${npceRich(m.text)}</div>`
+        : `<div class="msg them">${npceRich(npceText(m))}</div>${
+            i === last
+              ? `<div class="swipes"><button data-a="npcSwipe" data-p="-1" aria-label="Previous reply" ${m.i ? '' : 'disabled'}>‹</button><span>${m.i + 1}/${m.alts.length}</span><button data-a="npcSwipe" data-p="1" aria-label="${m.i === m.alts.length - 1 ? 'Write another reply' : 'Next reply'}">${m.i === m.alts.length - 1 ? '↻' : '›'}</button></div>`
+              : ''
+          }`,
+    )
+    .join('')}${NPCE.busy ? '<div class="msg them typing">typing…</div>' : ''}</div>
+  <div class="npcbar"><textarea id="npcIn" rows="2" maxlength="500" aria-label="Your message" placeholder="Say anything. *Actions* go in stars.">${esc(NPCE.draft || '')}</textarea><button class="btn pri" data-a="npcSend" ${NPCE.busy ? 'disabled' : ''}>Send</button></div>
+  <div class="grid">${npceActions(p)}</div></div>`;
+}
+function npceActions(p) {
+  let out = '';
+  if (p.kind === 'hall') out += btn('hallSit', String(p.key.split(':')[2]), '♟\uFE0E Back to the table');
+  if (p.kind === 'str') {
+    if (p.who.hostile) out += btn('npcFight', '', 'Fight them');
+    else out += btn('npcNumber', '', 'Swap numbers');
+  }
+  return out + btn('closeSheet', '', p.who.hostile ? 'Walk away' : 'Leave');
+}
+function npceDraw() {
+  const p = npcePersona(NPCE.key);
+  if (!p) return;
+  const box = $('#npcChat');
+  NPCE.draft = $('#npcIn')?.value ?? NPCE.draft ?? '';
+  if (box) box.outerHTML = npceHTML(p);
+  else sheet(npceHTML(p));
+  const log = $('.npclog');
+  if (log) log.scrollTop = log.scrollHeight;
+}
+NPCE.open = key => {
+  const p = npcePersona(key);
+  if (!p) return toast('They are not around');
+  if (NPCE.key !== key) NPCE.draft = '';
+  NPCE.key = key;
+  $('#npcChat')?.remove();
+  npceDraw();
+};
+ACT.npcChat = k => NPCE.open(k);
+/* adds one reply (or another version of the last one) */
+async function npceAnswer(key, said, extra, again) {
+  const life = S,
+    p = npcePersona(key);
+  if (!p || NPCE.busy) return;
+  NPCE.busy = 1;
+  if ($('#npcChat')) npceDraw();
+  const held = again ? p.cs.chat.pop() : null;
+  let r;
+  try {
+    r = await npceReply(p, said, extra);
+  } finally {
+    NPCE.busy = 0;
+  }
+  if (S !== life) return;
+  if (held) {
+    held.alts.push(npceAlt(r));
+    held.i = held.alts.length - 1;
+    p.cs.chat.push(held);
+  } else p.cs.chat.push({ who: 'them', alts: [npceAlt(r)], i: 0 });
+  npceCompress(p);
+  save();
+  if ($('#npcChat') && NPCE.key === key) npceDraw();
+}
+/* typing at the chess hall still works like the old buttons did */
+function npceHallMood(p, said) {
+  const n = p.who;
+  if (/which one is|how (does|do) .*(horse|knight|piece)|never played|first time|i'?m new/i.test(said))
+    n.act = n.burned || rnd() < p.elo / 4000 ? 'sharp' : 'dumb';
+  else if (/i (never|don'?t) lose|i'?m the best|too easy|i will crush/i.test(said)) n.act = 'sharp';
+  else if (NPCE_INSULT.test(said) && p.temper === 'hothead') n.act = 'dumb';
+}
+ACT.npcSend = () => {
+  const box = $('#npcIn'),
+    said = box?.value.trim(),
+    p = npcePersona(NPCE.key);
+  if (!said || !p || NPCE.busy) return;
+  npceCommit(p);
+  p.cs.chat.push({ who: 'you', text: said.slice(0, 500) });
+  box.value = NPCE.draft = '';
+  if (NPCE_HURT.test(said)) {
+    p.cs.chat.push({
+      who: 'them',
+      done: 1,
+      i: 0,
+      alts: [
+        {
+          r: 'Stepping out of the game for a second: if this is about you for real, please do not sit with it alone. Call your local emergency number or a crisis line, or message someone you trust right now. You matter.',
+        },
+      ],
+    });
+    save();
+    return npceDraw();
+  }
+  if (p.kind === 'hall') npceHallMood(p, said);
+  save();
+  return npceAnswer(NPCE.key, said);
+};
+ACT.npcSwipe = d => {
+  const p = npcePersona(NPCE.key),
+    m = p?.cs.chat.at(-1);
+  if (!m || m.who !== 'them' || NPCE.busy) return;
+  const to = m.i + +d;
+  if (to >= 0 && to < m.alts.length) {
+    m.i = to;
+    save();
+    return npceDraw();
+  }
+  if (to === m.alts.length && m.alts.length < 6)
+    return npceAnswer(NPCE.key, npceText(p.cs.chat.at(-2) || m), 'Write a clearly different reply from your last one.', true);
+  toast('That is enough versions');
+};
+document.addEventListener('keydown', e => {
+  if (e.target.id === 'npcIn' && e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    ACT.npcSend();
+  }
+});
+
+/* ---------- encounters ---------- */
+function npceStranger(o) {
+  const list = X().strangers || (X().strangers = []),
+    g = o.g || pick(['m', 'f']),
+    names = NAMES[C(S.at || S.loc).nm] || NAMES.en;
+  const s = {
+    id: 's' + S.uid++,
+    name: pick(names[g]) + ' ' + pick(names.l),
+    g,
+    age: o.age,
+    lk: lookRandom(g),
+    role: o.role,
+    hostile: o.hostile ? 1 : 0,
+  };
+  list.unshift(s);
+  list.length = Math.min(list.length, 8);
+  return s;
+}
+/* someone comes to you. Returns true when the chat opened */
+function triggerRandomEncounter(force) {
+  if (!S || S.ended || age() < 6 || inside() || (!force && (_sheetOpen || SCQ.length || NPCE.busy))) return false;
+  const adult = age() >= 18,
+    near = age() < 18 ? between(Math.max(6, age() - 1), age() + 1) : between(19, Math.max(20, Math.min(60, age() + 8))),
+    sore = Object.values(S.ppl).filter(
+      n => n.alive && !n.pr && !away(n) && (n.bond < 8 || (n.cs && n.cs.score <= -30)) && (adult || n.age < 18),
+    ),
+    bad = S.rep.und > 50 || (S.flags.kills || 0) > 0;
+  let key, why;
+  if (sore.length && rnd() < 0.5) {
+    const n = pick(sore);
+    key = 'npc:' + n.id;
+    why = 'You are ambushing them to settle a score. Say what they did and what you want.';
+  } else if (S.looks <= 25 || bad) {
+    const s = npceStranger({ age: near, role: bad ? 'someone who knows your name' : 'a heckler', hostile: true });
+    key = 'str:' + s.id;
+    why = bad
+      ? 'You are challenging them because of their reputation. Pick a fight.'
+      : 'You are mocking them in passing and want a reaction.';
+  } else if (S.looks >= 75 || S.cash >= 1e6) {
+    const s = npceStranger({ age: near, role: adult ? (S.cash >= 1e6 ? 'a networker' : 'an admirer') : 'someone your age' });
+    key = 'str:' + s.id;
+    why = adult ? 'You walk up to them to flirt, network or ask for their number.' : 'You walk up wanting to be their friend.';
+  } else {
+    const known = Object.values(S.ppl).filter(n => n.alive && !n.pr && !away(n) && (adult || n.age < 18 || n.cat === 'parent'));
+    if (known.length && rnd() < 0.6) key = 'npc:' + pick(known).id;
+    else key = 'str:' + npceStranger({ age: near, role: 'a passer-by' }).id;
+    why = 'You run into them by chance. Open the conversation.';
+  }
+  X().encAt = S.t;
+  NPCE.open(key);
+  npceAnswer(key, '', why);
+  return true;
+}
+let npceSeen = '';
+/* after a year passes or an action is spent, now and then someone turns up */
+document.addEventListener('click', () => {
+  if (!S) return;
+  const now = S.id + ':' + S.t + ':' + S.ap,
+    moved = npceSeen && npceSeen !== now && npceSeen.split(':')[0] === S.id;
+  npceSeen = now;
+  if (!moved || !NPCE.auto || S.t - (X().encAt ?? -99) < 8 || Math.random() > 0.12) return;
+  setTimeout(triggerRandomEncounter, 450);
+});
+ACT.npcNumber = () => {
+  const p = npcePersona(NPCE.key);
+  if (!p || p.kind !== 'str') return;
+  if (p.cs.score < -10) return toast('They laugh and keep their number');
+  const n = mkNpc({ g: p.g, age: p.age, cat: 'contact', role: 'Contact', bond: clamp(Math.round(30 + p.cs.score / 1.4)) });
+  Object.assign(n, { name: p.name, first: p.name.split(' ')[0], lk: p.lk, cs: p.cs });
+  X().strangers = X().strangers.filter(s => s !== p.who);
+  logAdd('You swapped numbers with ' + p.name + '.', 'g');
+  save();
+  NPCE.open('npc:' + n.id);
+};
+ACT.npcFight = () => {
+  const p = npcePersona(NPCE.key);
+  if (!p?.who.hostile) return;
+  const won = rnd() * 100 < 25 + S.stats.S / 3 + S.stats.H / 4;
+  p.who.hostile = 0;
+  p.cs.score = clamp(p.cs.score - (won ? 10 : 30), -100, 100);
+  if (!won) S.stats.H = clamp(S.stats.H - 12);
+  else S.rep.und = clamp(S.rep.und + 3);
+  logAdd(won ? `You won a street fight with ${p.name}.` : `${p.name} beat you in a street fight.`, won ? 'n' : 'b');
+  p.cs.chat.push({ who: 'you', text: won ? '*puts them on the ground*' : '*gets knocked down*' });
+  save();
+  render();
+  return npceAnswer(NPCE.key, won ? 'I just beat you in a fight.' : 'You just beat me in a fight.');
+};
+
+/* ---------- hooks into the game ---------- */
+/* a chess result is an event too, and the person across the board reacts to it, not to the hello */
+const npceChEnd = chEnd;
+chEnd = function (res) {
+  const c = chess();
+  npceChEnd(res);
+  const won = res === 'white' || res === 'oflag',
+    lost = res === 'black' || res === 'flag' || res === 'resign',
+    who = c.opp || CHLVL[c.lvl];
+  recordPlayerAction(`You ${won ? 'beat' : lost ? 'lost to' : 'drew with'} ${who} (${chElo(c)} Elo) at chess.`, 'public');
+  if (c.hall === undefined) return;
+  const p = npcePersona(`hall:${c.at}:${c.hall}`);
+  if (!p) return;
+  const event = won
+    ? `You, rated ${p.elo}, have just LOST to them.`
+    : lost
+      ? 'You have just beaten them.'
+      : 'You have just drawn with them.';
+  npceKeep(
+    p,
+    `${won ? 'Lost a chess game to them' : lost ? 'Beat them at chess' : 'Drew with them at chess'} at their age ${age()}.`,
+  );
+  p.cs.mood = won ? (p.elo > 2000 ? 'stunned' : 'bitter') : lost ? 'smug' : 'thoughtful';
+  p.cs.chat.push({ who: 'them', done: 1, i: 0, alts: [{ r: p.who.say.at(-1)?.[1] || 'Good game.' }] });
+  /* with Claude, the reaction is written for this game */
+  npceAI().then(ai => {
+    if (ai && !NPCE.busy)
+      npceAnswer(
+        p.key,
+        '',
+        `${event} React to that right now (bruised ego, shock, bitterness, gloating, whatever fits). Do not repeat greetings.`,
+        false,
+      );
+  });
+};
+/* every ordinary person sheet gets a way into the free chat */
+const npceChatSheet = chatSheet;
+chatSheet = function (n, lines, res) {
+  npceChatSheet(n, lines, res);
+  if (age() >= 6 && n.age >= 6)
+    $('#sheetRoot .sheet h2, #sheetRoot .sheet .row')?.insertAdjacentHTML(
+      'afterend',
+      btn('npcChat', 'npc:' + n.id, '💬 Chat in your own words', '', 'pri'),
+    );
+};

@@ -62,16 +62,20 @@ function chCoach(line, ply, rev) {
     was = rev.evals[ply - 1],
     best = sfMove(before, was.best || ''),
     note = rev.notes[ply - 1],
-    good = !best || note.k === 'best' || note.k === 'good',
+    good = !best || ['brilliant', 'tricky', 'best', 'good'].includes(note.k),
     shown = good ? played.m : best,
     f = chFacts(before, shown, line[ply - 1].m),
     san = chSan(before, shown),
-    head =
-      note.k === 'best'
-        ? `<b>${played.san}</b> is the best move.`
+    base =
+      note.k === 'best' || note.k === 'brilliant' || note.k === 'tricky'
+        ? `<b class="q-${note.k}">${played.san}</b> is ${note.k === 'best' ? 'the best move' : note.k === 'brilliant' ? '<b class="q-brilliant">brilliant</b>: you give up material and it still works' : '<b class="q-tricky">tricky</b>: the best move, and easy to miss'}.`
         : good
           ? `<b>${played.san}</b> is a good move.`
           : `<b>${played.san}</b> is ${/^[aeiou]/.test(note.tag) ? 'an' : 'a'} ${note.tag}. Better was <b>${san}</b>.`;
+  let head = base;
+  const spent = chess()?.spent?.[ply - 1],
+    took = spent !== undefined ? ` <span class="took">${chSecs(spent)}</span>` : '';
+  head += took;
   if (f.obvious) return bubble(`${head} Easy to see: ${f.why[0]}.`);
   if (CHWHY !== ply) return bubble(head, btn('chWhy', ply + '', 'Explain me this move', '', 'pri'));
   const reply = !good && sfMove(played.g, rev.evals[ply].best || ''),
@@ -147,7 +151,7 @@ ACT.chReview = async () => {
   CHWHY = 0;
   chDraw();
   const stat = (k, label) => `<li class="q-${k}"><b>${rev.count[k] || 0}</b>${label}</li>`;
-  v.firstChild.innerHTML = `${chWhiteCoach}<h2>Your accuracy</h2><div class="chacc" style="--a:${rev.acc}"><b>${rev.acc}%</b></div><ul>${stat('best', 'Best')}${stat('good', 'Good')}${stat('inacc', 'Inaccuracies')}${stat('mistake', 'Mistakes')}${stat('blunder', 'Blunders')}</ul>${btn('chRevGo', '', 'Walk me through it', '', 'pri')}`;
+  v.firstChild.innerHTML = `${chWhiteCoach}<h2>Your accuracy</h2><div class="chacc" style="--a:${rev.acc}"><b>${rev.acc}%</b></div><ul>${stat('brilliant', 'Brilliant')}${stat('tricky', 'Tricky')}${stat('best', 'Best')}${stat('good', 'Good')}${stat('inacc', 'Inaccuracies')}${stat('mistake', 'Mistakes')}${stat('blunder', 'Blunders')}</ul>${btn('chRevGo', '', 'Walk me through it', '', 'pri')}`;
 };
 ACT.chRevStop = () => {
   CHGEN++;

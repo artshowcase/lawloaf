@@ -412,3 +412,19 @@ body.nodev :is(.dev,[data-a^=adm],[data-a^=cheat],[data-a^=dev]){display:none!im
 .chrev .q-best b{color:#4ade80}.chrev .q-inacc b{color:#facc15}.chrev .q-mistake b{color:#fb923c}.chrev .q-blunder b{color:#f87171}
 @media(prefers-reduced-motion:reduce){.chrev>div>*{animation-delay:0s!important}}
 .cname{display:block;font-size:12px;letter-spacing:.04em;color:#5b6472;margin-bottom:2px}
+/* move classes: brilliant blue-green, tricky purple, best blue */
+.chmoves .q-brilliant,.chrev .q-brilliant b{color:#2dd4bf}.chmoves .q-tricky,.chrev .q-tricky b{color:#c084fc}.chmoves .q-best,.chrev .q-best b{color:#60a5fa}.chmoves .q-good{color:#4ade80}
+.coach .q-brilliant{color:#0f766e}.coach .q-tricky{color:#7e22ce}.coach .q-best{color:#1d4ed8}
+.chess button{position:relative}.chess button.mk{box-shadow:inset 0 0 0 40px var(--mk)}
+.chess .mk-brilliant{--mk:rgba(20,184,166,.55)}.chess .mk-tricky{--mk:rgba(168,85,247,.55)}.chess .mk-best{--mk:rgba(59,130,246,.55)}.chess .mk-good{--mk:rgba(74,222,128,.35)}.chess .mk-inacc{--mk:rgba(250,204,21,.45)}.chess .mk-mistake{--mk:rgba(249,115,22,.5)}.chess .mk-blunder{--mk:rgba(239,68,68,.55)}
+.chess .bdg{position:absolute;top:-6px;right:-6px;z-index:4;min-width:19px;height:19px;border-radius:10px;font:800 11px/19px system-ui;text-decoration:none;color:#fff;border:1px solid #fff;pointer-events:none}
+.bdg.mk-brilliant{background:#14b8a6}.bdg.mk-tricky{background:#a855f7}.bdg.mk-best{background:#3b82f6}.bdg.mk-good{background:#22c55e}.bdg.mk-inacc{background:#eab308}.bdg.mk-mistake{background:#f97316}.bdg.mk-blunder{background:#ef4444}
+.chmoves small{display:block;font:600 10px system-ui;opacity:.65}.chmoves small.long{opacity:1;color:#1b1f27;background:#facc15;border-radius:6px;padding:0 4px}
+.took{display:inline-block;font:700 11px system-ui;background:#1b1f27;color:#fff;border-radius:8px;padding:1px 6px}
+/* free chat */
+.npchead{align-items:center}.npchead small{display:block;color:#d9b56c}
+.npclog{max-height:42vh;min-height:140px;overflow-y:auto;margin:10px 0;display:flex;flex-direction:column;gap:6px;overscroll-behavior:contain}
+.npclog .msg{padding:9px 13px;border-radius:16px;max-width:86%;background:#f7ead3;color:#2b1d12;white-space:pre-wrap;overflow-wrap:anywhere;animation:chrise .2s backwards}.npclog .msg.you{align-self:flex-end;background:#d9b56c}.npclog .msg.them{align-self:flex-start}.npclog em{opacity:.7}
+.swipes{display:flex;align-items:center;gap:6px;font-size:12px;color:#d9b56c}.swipes button{min-width:40px;min-height:34px;border:1px solid #d9b56c66;border-radius:10px;background:none;color:#f7ead3;font-size:18px}.swipes button:disabled{opacity:.3}
+.npcbar{display:flex;gap:8px;align-items:stretch;margin-bottom:8px}.npcbar textarea{flex:1;min-width:0;resize:none;border-radius:12px;border:1px solid #d9b56c;background:#fffaf0;color:#2b1d12;font:16px system-ui;padding:8px 10px}.npcbar .btn{width:auto;margin:0;text-align:center}
+.npcf{display:block;font-size:13px;margin:8px 0}.npcf input,.npcf textarea,.npcf select{display:block;width:100%;box-sizing:border-box;margin-top:3px;font:16px system-ui;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}.npcsm{width:auto;margin:0 0 0 4px;padding:6px 8px;font-size:12px}

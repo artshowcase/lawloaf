@@ -38,7 +38,8 @@ const feed = () => {
     x.feed = [];
     for (const n of Object.values(S.ppl)) if (!isKin(n) && !n.castId && n.first === S.name.split(' ')[0]) rename(n);
   }
-  return (x.feed = x.feed || []);
+  /* an earlier build wrote its own event log in here; drop anything that is not a post */
+  return (x.feed = (x.feed || []).filter(c => c.id !== undefined));
 };
 function rename(n) {
   const nm = makeName(C(n.cn).nm, n.g);

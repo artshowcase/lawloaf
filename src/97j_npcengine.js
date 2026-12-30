@@ -10,7 +10,7 @@ const NPCE = { ai: undefined, busy: 0, auto: true, key: '' };
 /* visibility: 'public' anyone may know, 'circle' people close to you, 'secret' only a rumour */
 function recordPlayerAction(actionText, visibility = 'public') {
   if (!S || !actionText) return;
-  const feed = X().feed || (X().feed = []);
+  const feed = X().seen || (X().seen = []);
   if (feed[0]?.x === actionText && feed[0].t === S.t) return;
   feed.unshift({ t: S.t, x: String(actionText).slice(0, 180), v: visibility });
   if (feed.length > 60) feed.length = 60;
@@ -160,7 +160,7 @@ function npceProfile() {
 function npceAware(p) {
   const near = ['Parent', 'Family', 'Partner', 'Friend'].includes(p.tier),
     nosy = /paranoid|clever|cruel/.test(p.cs.traits[0]);
-  return (X().feed || [])
+  return (X().seen || [])
     .filter(
       f =>
         S.t - f.t < 36 &&
@@ -215,6 +215,13 @@ LONG-TERM MEMORY: ${
       .join(' | ') || 'nothing yet'
   }
 WHAT YOU HAVE SEEN OR HEARD LATELY: ${npceAware(p).join(' | ') || 'nothing'}
+${npceAssetLines(p)}
+PEOPLE YOU BOTH KNOW: ${
+    npceKnows(p)
+      .slice(0, 6)
+      .map(o => `${o.name} (their ${o.role})`)
+      .join(', ') || 'nobody'
+  }
 RULES:
 - Behave exactly as your relationship allows: strangers are guarded, bold or awkward; acquaintances stay on the surface; parents and partners are familiar or carry authority; bosses keep rank.
 - About recent events you may confront them, hint, pretend not to know while judging or scheming, or play dumb to protect them. Choose what fits your role, score and motive.
@@ -222,7 +229,7 @@ RULES:
 ${minor ? '- Someone here is under 18: no romance, flirting or sexual content of any kind, whatever is asked.' : '- Romance is allowed if both want it; keep it non-explicit.'}
 - If the player seems to mean real self-harm or real danger, drop the character and kindly tell them to reach someone they trust or a local emergency or crisis line.
 ${extra || ''}
-Answer with JSON only: {"reply":"...","delta":-6..6 (how this changes what you think of them),"mood":"one word","memory":"a lasting fact about this exchange in under 20 words, or empty"}`;
+Answer with JSON only: {"reply":"...","delta":-6..6 (how this changes what you think of them),"mood":"one word","memory":"a lasting fact about this exchange in under 20 words, or empty","share":true or false (will you pass that fact on to people you both know? Decide from your character, loyalty and motive)}`;
 }
 /* used without Claude: mixes parts by tier, mood and what was said */
 function npceLocal(p, said) {
@@ -267,6 +274,7 @@ function npceLocal(p, said) {
     delta: NPCE_INSULT.test(said) ? -5 : /thank|sorry|please|like you|great/i.test(said) ? 3 : 1,
     mood: cs.mood,
     memory: NPCE_STICK.test(said) ? `They told me: "${said.slice(0, 90)}"` : '',
+    share: npceWouldTell(p, said),
   };
 }
 async function npceAI() {
@@ -294,6 +302,7 @@ async function npceReply(p, said, extra) {
           delta: clamp(+out.delta || 0, -6, 6),
           mood: String(out.mood || p.cs.mood).slice(0, 20),
           memory: String(out.memory || ''),
+          share: out.share === true,
         };
     } catch (e) {
       if (e?.code === 'not_granted') NPCE.ai = null;
@@ -315,10 +324,11 @@ function npceCommit(p) {
   p.cs.score = clamp(Math.round(p.cs.score + npceSway(p, a.d || 0)), -100, 100);
   p.cs.mood = a.m || p.cs.mood;
   npceKeep(p, a.k);
+  if (a.s && a.k) npceTell(p, a.k);
   if (p.kind === 'npc') p.who.bond = clamp(Math.round(30 + p.cs.score / 1.4));
   if (p.kind === 'hall') p.who.like = p.cs.score;
 }
-const npceAlt = r => ({ r: r.reply, d: r.delta, m: r.mood, k: r.memory });
+const npceAlt = r => ({ r: r.reply, d: r.delta, m: r.mood, k: r.memory, s: r.share });
 
 /* ---------- the chat window ---------- */
 const npceRich = t => esc(t).replace(/\*([^*\n]+)\*/g, '<em>*$1*</em>');
@@ -348,6 +358,7 @@ function npceActions(p) {
     if (p.who.hostile) out += btn('npcFight', '', 'Fight them');
     else out += btn('npcNumber', '', 'Swap numbers');
   }
+  if (npceMayShare(p) && (X().inv || []).length) out += btn('npcShare', '', '🔑 Share an asset');
   return out + btn('closeSheet', '', p.who.hostile ? 'Walk away' : 'Leave');
 }
 function npceDraw() {
@@ -363,7 +374,10 @@ function npceDraw() {
 NPCE.open = key => {
   const p = npcePersona(key);
   if (!p) return toast('They are not around');
-  if (NPCE.key !== key) NPCE.draft = '';
+  if (NPCE.key !== key) {
+    npceSettle();
+    NPCE.draft = '';
+  }
   NPCE.key = key;
   $('#npcChat')?.remove();
   npceDraw();
@@ -581,4 +595,165 @@ chatSheet = function (n, lines, res) {
       'afterend',
       btn('npcChat', 'npc:' + n.id, '💬 Chat in your own words', '', 'pri'),
     );
+};
+
+/* ---------- who knows whom, and what gets passed on ---------- */
+function npceKnows(p) {
+  if (p.kind !== 'npc') return [];
+  const n = p.who,
+    home = o => ['parent', 'family'].includes(o.cat) || S.spouse === o.id;
+  return Object.values(S.ppl).filter(
+    o => o.id !== n.id && o.alive && !o.pr && o.cat !== 'memorial' && ((n.links || []).includes(o.id) || (home(n) && home(o))),
+  );
+}
+/* the speaker has decided to pass it on: one person they know now remembers it */
+function npceTell(p, fact) {
+  const friends = npceKnows(p);
+  if (!friends.length || !fact) return;
+  const named = friends.find(o => fact.includes(o.name.split(' ')[0])),
+    to = npcePersona('npc:' + (named || pick(friends)).id);
+  if (to) npceKeep(to, `Heard from ${p.name}: ${fact}`);
+}
+/* used when Claude is not there to choose */
+const npceWouldTell = (p, said) =>
+  rnd() <
+  (/loyal|kind|honest/.test(p.cs.traits[0]) ? 0.08 : /cruel|greedy|proud/.test(p.cs.traits[0]) ? 0.6 : 0.3) *
+    (/don'?t tell|secret/i.test(said) ? 0.5 : 1);
+/* leaving the chat settles the last reply */
+function npceSettle() {
+  const p = $('#npcChat') && npcePersona(NPCE.key);
+  if (p) {
+    npceCommit(p);
+    save();
+  }
+}
+const npceClose = ACT.closeSheet;
+ACT.closeSheet = (...a) => {
+  npceSettle();
+  return npceClose(...a);
+};
+
+/* ---------- your assets, shared with people ---------- */
+const NPCE_RIDE = ['Cars', 'Yachts', 'Jets', 'Space'],
+  NPCE_HOME = ['Apartments', 'Houses', 'Mansions', 'Islands', 'Skyscrapers'];
+const npceRides = e => e.k === 'h' || (e.k === 's' && NPCE_RIDE.includes(AL[e.i][0]));
+const npceHomes = e => e.k === 's' && NPCE_HOME.includes(AL[e.i][0]);
+const npceKin = p => ['Parent', 'Family'].includes(p.tier);
+/* rides and rooms with a child only within the family or between children; papers only between adults */
+const npceMayShare = p => npceKin(p) || age() >= 18 === p.age >= 18;
+function npceAssetLines(p) {
+  const inv = X().inv || [],
+    lives = inv.filter(e => e.tenant === p.key).map(itemName);
+  return `The player owns: ${inv.slice(0, 12).map(itemName).join(', ') || 'no property or vehicles'}.${lives.length ? ` You live in their ${lives.join(', ')}.` : ''}${p.who.owns?.length ? ` They signed over to you: ${p.who.owns.join(', ')}.` : ''}`;
+}
+function npceShareSheet() {
+  const p = npcePersona(NPCE.key);
+  if (!p) return;
+  if (!npceMayShare(p)) return toast('That is not something to offer them');
+  const inv = (X().inv || []).map(e => [e, assetId(e)]);
+  sheet(
+    `<div class="hall"><h2>Share with ${esc(p.name.split(' ')[0])}</h2>${
+      inv.length
+        ? inv
+            .map(
+              ([e, id]) =>
+                `<div class="card npcasset"><div class="row" style="align-items:center">${itemSpr(e, 48)}<b style="flex:3">${esc(itemName(e))}</b></div><div class="grid">${npceRides(e) ? btn('npcRide', id, 'Take them for a ride') : ''}${npceHomes(e) ? (e.tenant === p.key ? btn('npcEvict', id, 'Take the keys back') : btn('npcLive', id, e.tenant ? 'Move them in instead' : 'Let them live there')) : ''}${age() >= 18 && p.age >= 18 ? btn('npcDeedAsk', id, 'Sign over the papers') : ''}</div></div>`,
+            )
+            .join('')
+        : '<p>You own nothing to share yet. Buy something under Assets first.</p>'
+    }${btn('npcChat', p.key, 'Back to the chat', '', 'pri')}</div>`,
+  );
+}
+ACT.npcShare = npceShareSheet;
+const npceAsset = id => (X().inv || []).find(e => String(assetId(e)) === String(id));
+/* one offer: they accept or refuse, it shows in the chat, and they answer it */
+function npceOffer(e, deed, floor, gain, offer, done, refused) {
+  const p = npcePersona(NPCE.key);
+  if (!p || !e || NPCE.busy || !npceMayShare(p) || (deed && (age() < 18 || p.age < 18))) return;
+  npceCommit(p);
+  const yes = p.cs.score > floor;
+  p.cs.chat.push({ who: 'you', text: offer });
+  if (yes) {
+    done(p);
+    /* the same thing only impresses once a year */
+    const seen = p.cs.gave || (p.cs.gave = {}),
+      k = gain + ':' + assetId(e);
+    if (seen[k] !== age()) p.cs.score = clamp(p.cs.score + gain, -100, 100);
+    seen[k] = age();
+    if (p.kind === 'npc') p.who.bond = clamp(Math.round(30 + p.cs.score / 1.4));
+  }
+  save();
+  NPCE.open(p.key);
+  return npceAnswer(p.key, offer, yes ? 'You accept. React to it as yourself.' : `You refuse (${refused}). React as yourself.`);
+}
+ACT.npcRide = id => {
+  const e = npceAsset(id);
+  if (!e || !npceRides(e)) return;
+  return npceOffer(
+    e,
+    false,
+    -20,
+    4,
+    `*holds the door of the ${itemName(e)}* Get in, I am taking you for a ride.`,
+    p => logAdd(`You took ${p.name} for a ride in your ${itemName(e)}.`, 'g'),
+    'you will not get in with them',
+  );
+};
+ACT.npcLive = id => {
+  const e = npceAsset(id);
+  if (!e || !npceHomes(e)) return;
+  return npceOffer(
+    e,
+    false,
+    -10,
+    10,
+    `*holds out the keys* The ${itemName(e)} is yours to live in.`,
+    p => {
+      e.tenant = p.key;
+      e.rent = 0;
+      logAdd(`${p.name} moved into your ${itemName(e)}.`, 'g');
+    },
+    'you do not want to owe them a roof',
+  );
+};
+ACT.npcEvict = id => {
+  const e = npceAsset(id),
+    p = npcePersona(NPCE.key);
+  if (!e || !p || e.tenant !== p.key || NPCE.busy) return;
+  npceCommit(p);
+  delete e.tenant;
+  e.rent = 1;
+  p.cs.score = clamp(p.cs.score - 15, -100, 100);
+  if (p.kind === 'npc') p.who.bond = clamp(Math.round(30 + p.cs.score / 1.4));
+  const said = `I need the keys to the ${itemName(e)} back.`;
+  p.cs.chat.push({ who: 'you', text: said });
+  logAdd(`You asked ${p.name} to move out of your ${itemName(e)}.`, 'n');
+  save();
+  NPCE.open(p.key);
+  return npceAnswer(p.key, said);
+};
+ACT.npcDeedAsk = id => {
+  const e = npceAsset(id),
+    p = npcePersona(NPCE.key);
+  if (!e || !p) return;
+  sheet(
+    `<div class="hall"><h2>Sign the papers?</h2><p>The <b>${esc(itemName(e))}</b>, worth ${money(e.v)}, becomes ${esc(p.name)}'s. You cannot take it back.</p>${btn('npcDeed', id, 'Sign it over', '', 'pri')}${btn('npcShare', '', 'Keep it')}</div>`,
+  );
+};
+ACT.npcDeed = id => {
+  const e = npceAsset(id);
+  if (!e) return;
+  return npceOffer(
+    e,
+    true,
+    -60,
+    15,
+    `*slides the signed papers across* The ${itemName(e)} is yours now.`,
+    p => {
+      (p.who.owns || (p.who.owns = [])).push(itemName(e));
+      X().inv.splice(X().inv.indexOf(e), 1);
+      logAdd(`You signed your ${itemName(e)} over to ${p.name}.`, 'g');
+    },
+    'you want nothing from them',
+  );
 };

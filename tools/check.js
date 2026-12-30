@@ -302,5 +302,16 @@ await t('custom NPC creator: save, export, import and add to this life',()=>{if(
     $('#npcm_name').value='Vera <b>Sable';$('#npcm_greeting').value='*nods* You took your time.';$('#npcm_tier').value='Boss';ACT.admNpcSave();
     ACT.admNpcExport();const json=$('#npcm_json').value;$('#npcm_json').value=json;ACT.admNpcImport();if(npcmLoad().length!==2)return false;
     ACT.admNpcAdd('0');const n=Object.values(S.ppl).find(x=>x.name==='Vera <b>Sable');return !!n&&n.cs.tier==='Boss'&&!$('#npcChat h2 b')&&/took your time/.test($('.npclog').textContent)}finally{store===null?localStorage.removeItem('ll2_custom_npcs'):localStorage.setItem('ll2_custom_npcs',store);S=JSON.parse(keep);NPCE.busy=0;closeSheet();render()}});
+await t('npc assets: ride, move in, sign over the papers; people who know each other pass things on',async()=>{const keep=JSON.stringify(S);try{
+    while(_sheetOpen)ACT.closeSheet();SCQ.length=0;S.t=360;S.pres=null;S.ended=0;S.flags.inside=0;NPCE.ai=null;NPCE.busy=0;
+    const house=AL.findIndex(a=>a[0]==='Houses'),car=AL.findIndex(a=>a[0]==='Cars');X().inv=[{k:'s',i:house,v:1e5,paid:1e5,yr:2000},{k:'s',i:car,v:1e4,paid:1e4,yr:2000}];
+    const a=mkNpc({age:30,cat:'contact',bond:80}),b=mkNpc({age:31,cat:'contact',bond:50});a.links=[b.id];b.links=[a.id];NPCE.open('npc:'+a.id);ACT.npcShare();
+    const [h,c]=X().inv.map(assetId);await ACT.npcRide(c+'');await ACT.npcLive(h+'');if(X().inv[0].tenant!=='npc:'+a.id||!/live in their/.test(npceAssetLines(npcePersona('npc:'+a.id))))return false;
+    ACT.npcDeedAsk(h+'');await ACT.npcDeed(h+'');if(X().inv.length!==1||a.owns.length!==1)return false;
+    a.cs.chat.at(-1).done=0;Object.assign(a.cs.chat.at(-1).alts[0],{k:'They are moving abroad',s:true});ACT.closeSheet();
+    const told=b.cs&&b.cs.ltm.some(m=>/Heard from/.test(m.x));
+    S.t=12*12;X().inv=[{k:'s',i:house,v:1e5,paid:1e5,yr:2000}];NPCE.open('npc:'+a.id);await ACT.npcDeed(assetId(X().inv[0])+'');
+    return told&&X().inv.length===1}finally{S=JSON.parse(keep);NPCE.busy=0;closeSheet();render()}});
+await t('the event log never lands in the phone feed, and a broken save heals',()=>{const keep=JSON.stringify(S);try{X().fv=2;X().feed=[{t:0,x:'old log line',v:'public'}];logAdd('Something happened','n');return feed().length===0&&X().seen.length>0}finally{S=JSON.parse(keep)}});
 await t('broken save is backed up and reported',()=>{lsSet(KEY(),'{broken');return loadSave()===null&&lsGet(KEY()+'_bak')==='{broken'&&!!SAVEERR});
 console.log(fails.length?'FAIL\n- '+fails.join('\n- '):'PASS',errs.length?errs:'');await b.close();process.exit(fails.length||errs.length?1:0)})();

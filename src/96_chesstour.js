@@ -13,7 +13,6 @@ const CTITLE = [
 ];
 const chRating = () => X().chR || 1800;
 const chTitle = () => X().chTitle || '';
-const ctLevel = r => (r < 2100 ? 0 : r < 2350 ? 1 : 2);
 const ctPrize = (tc, place) => Math.round(CTC[tc][3] * ([1, 0.4, 0.2][place - 1] || 0) * (age() < 18 ? 0.1 : 1));
 const ctOk = () => chessOk() && !inside() && age() >= 8;
 const ctLive = () => chess() && chess().tour && !chess().over;
@@ -60,14 +59,8 @@ ACT.ctPlay = () => {
   if (!ctOk() || !t) return;
   if (ctLive()) return ACT.chResume();
   const [, min] = CTC[t.tc];
-  CHGEN++;
-  CHHOLD = null;
-  X().chess = { fen: CH_START, lvl: ctLevel(t.opp.r), over: '', last: [], tour: 1, t: [min * 60, min * 60], inc: CTC[t.tc][2] };
-  CHSEL = -1;
-  CHPRO = null;
-  CHBUSY = 0;
-  save();
-  chDraw();
+  if (chHeld()) return toast(chHeld());
+  chStart({ elo: t.opp.r, opp: t.opp.name, tour: 1, t: [min * 60, min * 60], inc: CTC[t.tc][2] });
 };
 ACT.ctLeave = () => {
   if (!X().ctour) return;

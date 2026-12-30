@@ -125,7 +125,7 @@ function chHand(m, white, piece, taken, onLand, onPress, done) {
 }
 
 /* play one move for whoever is to move, show it, then carry on */
-function chTurn(m, then) {
+function chTurn(m, then, dragged) {
   const c = chess(),
     before = chLoad(c.fen),
     white = before.w,
@@ -136,11 +136,13 @@ function chTurn(m, then) {
         .replace(/[^a-z]/gi, '').length,
     had = men();
   if (!c.t) c.u = c.u || [0, 0];
+  CHPLY = null;
   const hold = { side: white ? 0 : 1, t: [...(c.t || c.u)] },
     go = chPlay(m),
     sound = () => recorded(men() < had ? 'chtake' : 'chmove'),
     gen = ++CHGEN;
-  if (chStill()) {
+  /* you already moved a dragged piece yourself, so no hand carries it */
+  if (chStill() || dragged) {
     sound();
     chDraw();
     if (go) then?.();

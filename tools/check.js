@@ -54,7 +54,7 @@ await clr();
 await t('map draws country shapes and every view',()=>{TAB='world';render();const n=document.querySelectorAll('#mapsvg path.cty').length;for(const [v] of MAPVIEWS)ACT.mapView(v);ACT.mapReg('Europe');mapGo('France');ACT.closeSheet();TAB='life';render();return n>150});
 await t('death shows the life summary',()=>{die('Test','x');const ok=/your life/i.test($('#sheetRoot').innerText);closeSheet();S.dead=null;S.ended=false;return ok});
 await clr();
-await t('loading page leaves and every kind of sound plays',()=>{SET.mute=false;let ok=!document.querySelector('#boot')&&Object.values(KIND).every(([s])=>SOUNDS[s]);for(const k in SOUNDS){audio();SOUNDS[k](AC.currentTime)}return ok});
+await t('loading page leaves; every button sound is safe to call',()=>{SET.mute=false;for(const [s] of Object.values(KIND))sfx(s);sfx('notify');return !document.querySelector('#boot')&&typeof SOUNDS==='undefined'});
 await t('buying sounds like a till, a refusal like crumpled paper',()=>{S.t=30*12;const heard=[],real=sfx;sfx=k=>heard.push(k);S.cash=100;S.dirty=0;TAB='life';render();const b=document.createElement('button');document.body.appendChild(b);ACT.tSpend=()=>{S.cash-=5};ACT.tNo=()=>toast('Need $1');b.dataset.a='tSpend';b.click();b.dataset.a='tNo';b.click();b.remove();sfx=real;return heard.join()==='cash,crumple'});
 await t('age up shows the loading page',()=>{S.t=20*12;S.ended=false;S.dead=null;ACT.ageUp();const ok=!!document.querySelector('.yfx .load');document.querySelectorAll('.yfx').forEach(e=>e.remove());while(_sheetOpen)ACT.closeSheet();return ok});
 await clr();

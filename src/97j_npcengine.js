@@ -583,6 +583,7 @@ async function npceReachOut(key, why) {
 function npcePopup(p, text, life) {
   if (!S || S.id !== life || S.ended) return;
   if (_sheetOpen || SCQ.length) return void setTimeout(() => npcePopup(p, text, life), 800);
+  sfx('notify');
   queueScene({
     icon: '💬',
     title: p.name + (p.kind === 'npc' ? ' sent you a message' : ' came up to you'),

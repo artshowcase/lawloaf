@@ -370,8 +370,8 @@ body.nodev :is(.dev,[data-a^=adm],[data-a^=cheat],[data-a^=dev]){display:none!im
 .sheet:has(#chbox){background:var(--bg)}
 .chnav .btn{font-size:24px;line-height:1}
 /* chess look and motion */
-.sheet:has(#chbox){background:linear-gradient(#20242b,#14171c);color:#eef0f3}.sheet:has(#chbox) .mut,.sheet:has(#chbox) .x,.sheet:has(#chbox) p,.sheet:has(#chbox) .chwho small{color:#aab2bf}.sheet:has(#chbox) .card p{color:inherit}
-#chbox .chwrap{filter:drop-shadow(0 10px 14px rgba(0,0,0,.5))}#chbox .chess{border:4px solid #6b4a2b;border-radius:6px;width:calc(100% + 24px)}
+.sheet:has(#chbox){background:linear-gradient(#20242b,#14171c);color:#eef0f3}.sheet:has(#chbox) .mut,.sheet:has(#chbox) .x,.sheet:has(#chbox) p,.sheet:has(#chbox) .chwho small{color:#aab2bf}.sheet:has(#chbox) .card,.sheet:has(#chbox) .card p{color:var(--ink)}.sheet:has(#chbox){overflow-x:hidden}
+#chbox .chwrap{filter:drop-shadow(0 10px 14px rgba(0,0,0,.5))}#chbox .chwrap>.chess{border:4px solid #6b4a2b;border-radius:6px;width:calc(100% + 24px)}
 .chwho{margin:6px 0;align-items:center}.chwho>i{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font:800 15px system-ui;font-style:normal;background:linear-gradient(135deg,#d9b56c,#8a6432);color:#20140a}
 .chnav .btn,.sheet:has(#chbox) .chmoves button.on{box-shadow:none}
 .chresult{animation:chpop .45s cubic-bezier(.2,1.5,.4,1) backwards}@keyframes chpop{from{transform:scale(.85);opacity:0}}
@@ -411,3 +411,4 @@ body.nodev :is(.dev,[data-a^=adm],[data-a^=cheat],[data-a^=dev]){display:none!im
 .chrev ul{list-style:none;padding:0;margin:14px 0}.chrev li{display:flex;gap:10px;padding:5px 0;border-bottom:1px solid #2b303b}.chrev li b{width:32px;text-align:right}
 .chrev .q-best b{color:#4ade80}.chrev .q-inacc b{color:#facc15}.chrev .q-mistake b{color:#fb923c}.chrev .q-blunder b{color:#f87171}
 @media(prefers-reduced-motion:reduce){.chrev>div>*{animation-delay:0s!important}}
+.cname{display:block;font-size:12px;letter-spacing:.04em;color:#5b6472;margin-bottom:2px}

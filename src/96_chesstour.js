@@ -24,7 +24,7 @@ function ctSheet(note) {
     t = x.ctour;
   if (!t && x.ctPodium?.fresh) return podiumSheet();
   const page = t ? 'standings' : 'desk',
-    head = `<div data-page="${page}" class="hall${chEnter(page)}"><div class="hallsign"><h2>${t ? esc(ctName(t)) : 'World Championships ' + chYear()}</h2><small>Rating ${chRating()}${chTitle() ? ' · ' + chTitle() : ''} · CM 2000, NM 2150, IM 2350, GM 2500</small></div>${note || ''}`;
+    head = `<div data-page="${page}" class="hall${chEnter(page)}"><div class="hallsign"><h2>${t ? esc(ctName(t)) : 'World Championships ' + chYear()}</h2><small>Rating ${chRating()}${chTitle() ? ' · ' + chTitle() : ''} · CM 2000, NM 2150, IM 2350, GM 2500</small></div>${note || ''}<button class="chtile" data-a="hall"><i>♚\uFE0E</i><span><b>Classical · The Chess Hall</b><small>sit across from regulars, talk or just play</small></span></button>`;
   if (!t)
     return sheet(
       head +

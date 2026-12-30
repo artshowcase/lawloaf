@@ -201,24 +201,89 @@ function chBest(g, lvl) {
 /* ---- the board ---- */
 const CHG = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
 const CHN = { k: 'king', q: 'queen', r: 'rook', b: 'bishop', n: 'knight', p: 'pawn' };
-const CHLVL = ['Easy', 'Medium', 'Hard'];
+const CHLVL = ['Beginner', 'Casual', 'Club', 'Expert', 'Master', 'Stockfish 19'];
+const CHELO = [500, 900, 1400, 1900, 2400, 3200];
 let CHSEL = -1,
   CHPRO = null,
-  CHBUSY = 0;
+  CHBUSY = 0,
+  CHPLY = null /* move being looked at; null is the live position */,
+  CHREV = null /* the finished game's analysis */,
+  CHHINT = null;
 const chess = () => X().chess;
+const chElo = c => c.elo || [700, 1300, 1900][c.lvl] || 900;
+let chHintOn = () => false,
+  chDevBar = () => ''; /* the dev panel replaces these */
+/* every position of the game, oldest first */
+function chReplay(c) {
+  const out = [{ g: chLoad(c.start || (c.moves ? CH_START : c.fen)) }];
+  for (const u of c.moves || []) {
+    const g = out[out.length - 1].g,
+      m = sfMove(g, u);
+    if (!m) break;
+    out.push({ g: chMake(g, m), m, san: chSan(g, m) });
+  }
+  return out;
+}
+function chSan(g, m) {
+  const p = g.b[m.from].toLowerCase(),
+    after = chMake(g, m),
+    mark = chCheck(after, after.w) ? (chMoves(after).length ? '+' : '#') : '';
+  if (m.castle) return (m.to > m.from ? 'O-O' : 'O-O-O') + mark;
+  const twins = chMoves(g).filter(o => o.to === m.to && o.from !== m.from && g.b[o.from] === g.b[m.from]),
+    take = g.b[m.to] || m.enp !== undefined,
+    who =
+      p === 'p'
+        ? take
+          ? chName(m.from)[0]
+          : ''
+        : p.toUpperCase() +
+          (!twins.length ? '' : twins.every(o => (o.from & 7) !== (m.from & 7)) ? chName(m.from)[0] : chName(m.from)[1]);
+  return who + (take ? 'x' : '') + chName(m.to) + (m.pro ? '=' + m.pro.toUpperCase() : '') + mark;
+}
 function chessMenu() {
   const c = chess();
   sheet(
-    `<h2>♟️ Chess</h2><p class="mut sm">You play White. Wins ${X().chW || 0} · losses ${X().chL || 0} · draws ${X().chD || 0}</p>${c && !c.over ? btn('chResume', '', 'Resume your game', CHLVL[c.lvl], 'pri') : ''}${CHLVL.map((n, i) => btn('chNew', i + '', 'New game: ' + n, ['it blunders sometimes', 'it pays attention', 'it thinks three moves ahead'][i])).join('')}${btn('closeSheet', '', 'Close')}`,
+    `<h2>♟️ Chess</h2><p class="mut sm">You play White against Stockfish 19. Rating ${chRating()} · wins ${X().chW || 0} · losses ${X().chL || 0} · draws ${X().chD || 0}</p>${c && !c.over ? btn('chResume', '', 'Resume your game', (c.opp || CHLVL[c.lvl]) + ' · ' + chElo(c), 'pri') : ''}${c && c.over && c.moves?.length ? btn('chResume', '', 'Review your last game') : ''}${btn('hall', '', 'Go to the Chess Hall', 'sit across from real opponents', 'pri')}<h3>Quick game</h3><div class="grid">${CHLVL.map((n, i) => btn('chNew', i + '', n, 'Elo ' + CHELO[i])).join('')}</div>${btn('closeSheet', '', 'Close')}`,
   );
 }
+/* pieces a side has taken */
+function chTaken(g, white) {
+  const left = g.b.filter(p => p && isW(p) !== white).map(p => p.toLowerCase());
+  return [...'qrbnp']
+    .map(k => {
+      const n = { p: 8, n: 2, b: 2, r: 2, q: 1 }[k] - left.filter(p => p === k).length;
+      return n > 0 ? (CHG[k] + '\uFE0E').repeat(n) : '';
+    })
+    .join('');
+}
+const chWho = (name, elo, taken) => `<div class="chwho"><b>${esc(name)}</b><small>${elo}</small><span>${taken}</span></div>`;
+/* an arrow on the board for a move written like e2e4 */
+function chArrow(u) {
+  if (!u || u.length < 4) return '';
+  const at = s => [(chSq(s) % 8) + 0.5, Math.floor(chSq(s) / 8) + 0.5],
+    [x1, y1] = at(u.slice(0, 2)),
+    [x2, y2] = at(u.slice(2, 4)),
+    a = Math.atan2(y2 - y1, x2 - x1),
+    pt = (d, t) => (x2 - Math.cos(a + t) * d).toFixed(2) + ' ' + (y2 - Math.sin(a + t) * d).toFixed(2);
+  return `<svg class="charrow" viewBox="0 0 8 8" aria-label="Best move ${u.slice(0, 2)} to ${u.slice(2, 4)}"><path d="M${x1} ${y1}L${pt(0.3, 0)}" stroke="#15803d" stroke-width=".18" stroke-linecap="round"/><path d="M${x2} ${y2}L${pt(0.5, 0.55)}L${pt(0.5, -0.55)}Z" fill="#15803d"/></svg>`;
+}
+const chPawns = e =>
+  e.mate !== undefined ? (e.w > 0 ? '+' : '−') + 'M' + Math.abs(e.mate) : (e.w > 0 ? '+' : '') + (e.w / 100).toFixed(1);
+const chBar = e =>
+  `<div class="chbar" aria-label="Evaluation ${chPawns(e)}"><i style="width:${clamp(50 + e.w / 16, 3, 97)}%"></i><span>${chPawns(e)}</span></div>`;
 function chDraw() {
   const c = chess();
   if (!c) return chessMenu();
-  const g = chLoad(c.fen),
-    legal = c.over ? [] : chMoves(g),
+  const line = chReplay(c),
+    ply = CHPLY === null ? line.length - 1 : clamp(CHPLY, 0, line.length - 1),
+    live = ply === line.length - 1,
+    g = live ? chLoad(c.fen) : line[ply].g,
+    legal = c.over || !live ? [] : chMoves(g),
     targets = new Set(legal.filter(m => m.from === CHSEL).map(m => m.to)),
-    check = chCheck(g, g.w) ? g.b.indexOf(g.w ? 'K' : 'k') : -1;
+    check = chCheck(g, g.w) ? g.b.indexOf(g.w ? 'K' : 'k') : -1,
+    last = live ? c.last || [] : line[ply].m ? [line[ply].m.from, line[ply].m.to] : [],
+    rev = c.over && CHREV && CHREV.id === c.moves?.join() ? CHREV : null,
+    hint = !c.over && live && g.w && !CHBUSY && chHintOn();
   const cells = g.b
     .map((p, i) => {
       const cls = [
@@ -226,26 +291,179 @@ function chDraw() {
         i === CHSEL ? 'sel' : '',
         targets.has(i) ? (p ? 'take' : 'dot') : '',
         i === check ? 'chk' : '',
-        (c.last || []).includes(i) ? 'last' : '',
+        last.includes(i) ? 'last' : '',
       ].join(' ');
-      return `<button class="${cls}" data-a="chTap" data-p="${i}" aria-label="${chName(i)} ${p ? (isW(p) ? 'white ' : 'black ') + CHN[p.toLowerCase()] : 'empty'}${targets.has(i) ? ', can move here' : ''}">${p ? `<span class="${isW(p) ? 'wp' : 'bp'}">${CHG[p.toLowerCase()]}\uFE0E</span>` : ''}</button>`;
+      const coord =
+        (i % 8 === 0 ? `<em class="rk">${8 - (i >> 3)}</em>` : '') + (i >= 56 ? `<em class="fl">${'abcdefgh'[i % 8]}</em>` : '');
+      return `<button class="${cls}" data-a="chTap" data-p="${i}" aria-label="${chName(i)} ${p ? (isW(p) ? 'white ' : 'black ') + CHN[p.toLowerCase()] : 'empty'}${targets.has(i) ? ', can move here' : ''}">${coord}${p ? `<span class="${isW(p) ? 'wp' : 'bp'}">${CHG[p.toLowerCase()]}\uFE0E</span>` : ''}</button>`;
     })
     .join('');
-  const say = c.over || (CHBUSY ? 'Thinking…' : check >= 0 ? 'Check! Your move.' : 'Your move.');
-  const html = `<div id="chbox"><div class="rowx"><b>♟️ Chess · ${CHLVL[c.lvl]}</b></div><p class="chsay" role="status">${esc(say)}</p>${c.over && c.taunt ? c.taunt : ''}<div class="chess">${cells}</div>${chClockHTML(c, CHHOLD ? CHHOLD.side : g.w ? 0 : 1)}${
+  if (hint && CHHINT?.fen !== c.fen) {
+    const fen = (CHHINT = { fen: c.fen }).fen;
+    sfSearch(fen, { ms: 700 }).then(r => {
+      if (!r || CHHINT?.fen !== fen) return;
+      Object.assign(CHHINT, { best: r.best, mate: r.mate, w: r.mate !== undefined ? Math.sign(r.mate) * 10000 : r.cp });
+      if ($('#chbox') && !CHBUSY && !CHDRAG) chDraw();
+    });
+  }
+  const note = rev && ply ? rev.notes[ply - 1] : null,
+    say = !live
+      ? `Move ${Math.ceil(ply / 2)} of ${Math.ceil((line.length - 1) / 2)}${note ? ` · ${line[ply].san} — ${note.tag}` : ''}`
+      : c.over || (CHBUSY ? 'Thinking…' : check >= 0 ? 'Check! Your move.' : 'Your move. Tap or drag.');
+  const shown = rev ? rev.evals[ply] : hint && CHHINT?.best ? CHHINT : null,
+    best = rev ? (ply ? rev.evals[ply - 1].best : '') : shown?.best;
+  const list = line
+    .slice(1)
+    .map(
+      (p, i) =>
+        `${i % 2 ? '' : `<i>${i / 2 + 1}.</i>`}<button class="${i + 1 === ply ? 'on' : ''} ${rev ? 'q-' + rev.notes[i].k : ''}" data-a="chView" data-p="${i + 1}">${p.san}${rev ? rev.notes[i].sym : ''}</button>`,
+    )
+    .join('');
+  const nav = (to, sym, label) => `<button class="btn" data-a="chView" data-p="${to}" aria-label="${label}">${sym}</button>`;
+  const html = `<div id="chbox">${chWho(c.opp || CHLVL[c.lvl], chElo(c), chTaken(g, false))}<p class="chsay" role="status">${esc(say)}</p>${c.over && c.taunt && live ? c.taunt : ''}${shown ? chBar(shown) : ''}<div class="chwrap"><div class="chess">${cells}</div>${chArrow(best)}</div>${chWho('You', chRating(), chTaken(g, true))}<div class="chmoves">${list || '<span class="mut sm">No moves yet</span>'}</div><div class="chnav">${nav(0, '«', 'First position')}${nav(Math.max(0, ply - 1), '‹', 'Back one move')}${nav(ply + 1, '›', 'Forward one move')}${nav(999, '»', 'Latest position')}</div>${chClockHTML(c, CHHOLD ? CHHOLD.side : g.w ? 0 : 1)}${
     CHPRO
       ? `<p>Promote to:</p><div class="grid">${[...'qrbn'].map(k => btn('chPro', k, CHG[k] + '\uFE0E ' + CHN[k])).join('')}</div>`
       : ''
-  }${c.over ? (c.tour ? btn('ctOpen', '', X().ctour ? 'Standings and next round' : 'See the result', '', 'pri') : btn('chMenu', '', 'Play again', '', 'pri')) : btn('chQuit', '', 'Resign')}${btn('closeSheet', '', c.over ? 'Close' : 'Close (game is kept)')}</div>`;
+  }${rev ? `<p class="sm">Accuracy ${rev.acc}% · ${rev.count.blunder || 0} blunders · ${rev.count.mistake || 0} mistakes · ${rev.count.inacc || 0} inaccuracies. The green arrow is what Stockfish wanted.</p>` : ''}${c.over && !rev && c.moves?.length ? btn('chReview', '', 'Game review', 'Stockfish 19 checks every move', 'pri') : ''}${!c.over && live && g.w ? chDevBar() : ''}${c.over ? (c.tour ? btn('ctOpen', '', X().ctour ? 'Standings and next round' : 'See the result', '', 'pri') : c.hall !== undefined ? btn('hallSit', c.hall + '', 'Back to the table', '', 'pri') : btn('chMenu', '', 'Play again', '', 'pri')) : btn('chQuit', '', 'Resign')}${btn('closeSheet', '', c.over ? 'Close' : 'Close (game is kept)')}<p class="mut sm">${SFDEAD ? 'Stockfish cannot run in this viewer, so a simple engine is playing.' : 'Engine: Stockfish 19 (GPLv3)'}</p></div>`;
   const box = $('#chbox');
   if (box) box.outerHTML = html;
   else sheet(html);
+  const strip = $('.chmoves'),
+    on = strip?.querySelector('.on');
+  if (on) strip.scrollLeft = on.offsetLeft - strip.offsetLeft - strip.clientWidth / 2;
 }
+ACT.chView = i => {
+  const c = chess();
+  if (!c || CHBUSY) return;
+  const n = chReplay(c).length - 1;
+  CHPLY = +i >= n ? null : +i;
+  CHSEL = -1;
+  CHPRO = null;
+  chDraw();
+};
+async function chAnalyse(c) {
+  const line = chReplay(c),
+    evals = [];
+  for (const { g } of line) {
+    const over = !chMoves(g).length,
+      r = over ? null : await sfSearch(chFen(g), { depth: 11 });
+    if (!over && !r) return null;
+    const mate = over ? (chCheck(g, g.w) ? 0 : undefined) : r.mate,
+      v = over ? (chCheck(g, g.w) ? -10000 : 0) : mate !== undefined ? Math.sign(mate) * 10000 : r.cp;
+    evals.push({ w: g.w ? v : -v, mate, best: r?.best });
+  }
+  const notes = [],
+    count = {};
+  let acc = 0,
+    mine = 0;
+  for (let i = 1; i < line.length; i++) {
+    const white = line[i - 1].g.w,
+      mover = e => clamp(white ? e.w : -e.w, -1000, 1000),
+      loss = Math.max(0, mover(evals[i - 1]) - mover(evals[i])),
+      [k, tag, sym] =
+        sfUci(line[i].m) === evals[i - 1].best
+          ? ['best', 'best move', ' ★']
+          : loss < 50
+            ? ['good', 'good', '']
+            : loss < 120
+              ? ['inacc', 'inaccuracy', '?!']
+              : loss < 280
+                ? ['mistake', 'mistake', '?']
+                : ['blunder', 'blunder', '??'];
+    notes.push({ k, tag, sym });
+    if (white) {
+      count[k] = (count[k] || 0) + 1;
+      acc += 100 * Math.exp(-loss / 250);
+      mine++;
+    }
+  }
+  return { id: c.moves.join(), evals, notes, count, acc: mine ? Math.round(acc / mine) : 0 };
+}
+ACT.chReview = async () => {
+  const c = chess();
+  if (!c || !c.over || CHBUSY) return;
+  CHBUSY = 1;
+  toast('Stockfish is reviewing your game…');
+  const gen = ++CHGEN,
+    rev = await chAnalyse(c);
+  if (gen !== CHGEN) return;
+  CHBUSY = 0;
+  if (!rev) toast('Stockfish cannot run in this viewer');
+  CHREV = rev;
+  CHPLY = rev ? 0 : null;
+  if ($('#chbox')) chDraw();
+};
+/* ---- dragging a piece, like any chess app; a plain tap still goes through chTap ---- */
+let CHDRAG = null,
+  CHDROPPED = 0;
+const chCellAt = (x, y) => document.elementFromPoint(x, y)?.closest?.('.chess button[data-a="chTap"]');
+document.addEventListener('pointerdown', e => {
+  const b = e.target.closest?.('.chess button[data-a="chTap"]'),
+    c = b && chess();
+  CHDROPPED = 0;
+  if (!c || c.over || CHBUSY || CHPLY !== null) return;
+  const g = chLoad(c.fen),
+    from = +b.dataset.p;
+  if (!g.w || !own(g.b[from], true)) return;
+  CHDRAG = { from, x: e.clientX, y: e.clientY, el: b, ghost: null };
+});
+document.addEventListener('pointermove', e => {
+  const d = CHDRAG;
+  if (!d) return;
+  if (!d.ghost) {
+    if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8) return;
+    const span = d.el.querySelector('span');
+    if (!span) return void (CHDRAG = null);
+    d.ghost = document.createElement('div');
+    d.ghost.className = 'chghost chess';
+    d.ghost.innerHTML = span.outerHTML;
+    d.ghost.style.fontSize = d.el.offsetWidth * 1.15 + 'px';
+    document.body.appendChild(d.ghost);
+    span.style.opacity = '.3';
+    const moves = chMoves(chLoad(chess().fen)).filter(m => m.from === d.from);
+    for (const cell of d.el.parentElement.children) {
+      cell.classList.remove('sel', 'dot', 'take');
+      const i = +cell.dataset.p;
+      if (moves.some(m => m.to === i)) cell.classList.add(cell.querySelector('span') ? 'take' : 'dot');
+    }
+    d.el.classList.add('sel');
+  }
+  d.ghost.style.left = e.clientX + 'px';
+  d.ghost.style.top = e.clientY + 'px';
+});
+function chDrop(from, to) {
+  const c = chess();
+  CHSEL = from;
+  CHPRO = null;
+  const ms = chMoves(chLoad(c.fen)).filter(m => m.from === from && m.to === to);
+  if (ms.length > 1) {
+    CHPRO = ms;
+    return chDraw();
+  }
+  CHSEL = -1;
+  if (ms.length) return chTurn(ms[0], chReply, true);
+  chDraw();
+}
+document.addEventListener('pointerup', e => {
+  const d = CHDRAG;
+  CHDRAG = null;
+  if (!d?.ghost) return;
+  d.ghost.remove();
+  CHDROPPED = Date.now();
+  const to = chCellAt(e.clientX, e.clientY - 4);
+  chDrop(d.from, to ? +to.dataset.p : -1);
+});
+document.addEventListener('pointercancel', () => {
+  CHDRAG?.ghost?.remove();
+  if (CHDRAG?.ghost && $('#chbox')) chDraw();
+  CHDRAG = null;
+});
 function chEnd(res) {
   const c = chess(),
     x = X(),
     draw = !['white', 'black', 'resign', 'flag', 'oflag'].includes(res),
-    won = res === 'white' || res === 'oflag';
+    won = res === 'white' || res === 'oflag',
+    lvl = c.lvl ?? Math.floor(chElo(c) / 700);
   c.over =
     res === 'flag'
       ? 'Your time ran out.'
@@ -254,34 +472,39 @@ function chEnd(res) {
         : res === 'white'
           ? 'Checkmate. You win!'
           : res === 'black'
-            ? 'Checkmate. The computer wins.'
+            ? 'Checkmate. You lose.'
             : {
                 stalemate: 'Stalemate. A draw.',
                 fifty: 'Fifty quiet moves. A draw.',
                 material: 'Not enough pieces to mate. A draw.',
+                threefold: 'Same position three times. A draw.',
                 resign: 'You resigned.',
               }[res];
   const k = won ? 'chW' : draw ? 'chD' : 'chL';
-  if (!draw) c.taunt = taunt((c.tour && X().ctour?.opp.name) || someName(), won ? 'lost' : 'won');
+  if (!draw) c.taunt = taunt(c.opp || (c.tour && X().ctour?.opp.name) || CHLVL[c.lvl] + ' bot', won ? 'lost' : 'won');
   x[k] = (x[k] || 0) + 1;
   if (c.tour) {
     ctScore(won ? 1 : draw ? 0.5 : 0);
     if (!x.ctour && x.ctLast) c.over += ' ' + x.ctLast;
     return;
   }
+  if (c.hall !== undefined) c.over += hallScore(c, won ? 1 : draw ? 0.5 : 0);
   /* one reward a year, so replaying cannot farm talents */
   if (res === 'white' && x.chPaid !== age()) {
     x.chPaid = age();
-    fx({ I: 1 + c.lvl, hap: 5, fame: c.lvl });
-    logAdd('You won a game of chess (' + CHLVL[c.lvl] + ').', 'g');
+    fx({ I: Math.min(4, 1 + lvl), hap: 5, fame: Math.min(3, lvl) });
+    logAdd('You won a game of chess against a ' + chElo(c) + ' player.', 'g');
   } else if (!draw) fx({ hap: -1 });
 }
 function chPlay(m) {
   const c = chess(),
     g = chMake(chLoad(c.fen), m);
+  if (!c.moves) Object.assign(c, { start: c.fen, moves: [] });
+  c.moves.push(sfUci(m));
   c.fen = chFen(g);
   c.last = [m.from, m.to];
-  let res = chResult(g);
+  const same = f => f.split(' ').slice(0, 4).join(' ');
+  let res = chResult(g) || (chReplay(c).filter(p => same(chFen(p.g)) === same(c.fen)).length >= 3 ? 'threefold' : '');
   /* casual games: note the computer's thinking time on its side of the clock */
   if (!c.t && c.u && g.w) c.u[1] += 1 + rnd() * 4;
   if (c.t) {
@@ -315,36 +538,49 @@ function chFen(g) {
 function chReply() {
   CHBUSY = 1;
   chDraw();
-  const gen = CHGEN;
-  setTimeout(() => {
+  const gen = CHGEN,
+    c = chess();
+  Promise.all([sfPlay(c.fen, c.play || chElo(c)), new Promise(r => setTimeout(r, 300))]).then(([m]) => {
     if (gen !== CHGEN) return;
     CHBUSY = 0;
-    const c = chess();
-    if (!S || !c || c.over || !$('#chbox')) return;
-    const g = chLoad(c.fen);
-    if (!g.w) chTurn(chBest(g, c.lvl));
-  }, 250);
+    if (!S || chess() !== c || c.over || !$('#chbox')) return;
+    if (!chLoad(c.fen).w && m) chTurn(m);
+  });
 }
-const chessOk = () => !S.ended && age() >= 6;
-ACT.chess = () => chessOk() && chessMenu();
-ACT.chMenu = () => chessMenu();
-ACT.chNew = l => {
-  if (!chessOk()) return;
-  if (ctLive()) return toast('Finish your tournament game first');
-  X().chess = { fen: CH_START, lvl: +l, over: '', last: [] };
+/* a new game, whatever the opponent */
+function chStart(o) {
+  X().chess = { fen: CH_START, over: '', last: [], moves: [], ...o };
   CHSEL = -1;
   CHPRO = null;
+  CHPLY = null;
+  CHREV = null;
   CHBUSY = 0;
   CHGEN++;
   CHHOLD = null;
   save();
   chDraw();
+}
+/* a game that cannot just be thrown away */
+const chHeld = () =>
+  ctLive()
+    ? 'Finish your tournament game first'
+    : chess() && !chess().over && chess().stake
+      ? 'Finish your money game first'
+      : '';
+const chessOk = () => !S.ended && age() >= 6;
+ACT.chess = () => chessOk() && chessMenu();
+ACT.chMenu = () => chessMenu();
+ACT.chNew = l => {
+  if (!chessOk() || !CHELO[+l]) return;
+  if (chHeld()) return toast(chHeld());
+  chStart({ lvl: +l, elo: CHELO[+l] });
 };
 ACT.chResume = () => {
   const c = chess();
   if (!c) return chessMenu();
   CHSEL = -1;
   CHPRO = null;
+  CHPLY = null;
   CHBUSY = 0;
   CHGEN++;
   CHHOLD = null;
@@ -353,7 +589,7 @@ ACT.chResume = () => {
 };
 ACT.chTap = i => {
   const c = chess();
-  if (!c || c.over || CHBUSY) return;
+  if (!c || c.over || CHBUSY || CHPLY !== null || Date.now() - CHDROPPED < 350) return;
   i = +i;
   const g = chLoad(c.fen);
   if (!g.w) return;

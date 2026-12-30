@@ -28,7 +28,7 @@ cheatBtn = () => btn('cheats', '', '🏆 Winning panel', rigged() ? 'always win 
 function cheatSheet(note) {
   const live = chess() && !chess().over;
   sheet(
-    `<h2>🏆 Winning panel</h2>${note || ''}${btn('cheatWin', '', 'Always win: ' + (X().alwaysWin ? 'ON' : 'off'), 'boxing, casino, lottery', X().alwaysWin ? 'pri' : '')}${live ? btn('cheatChess', '', 'Win this chess game') : ''}${btn('cheatRich', '', '+$1T', 'enough for antimatter')}${btn('cheatLimit', '', 'Reset casino limit')}${btn('cheatStuff', '', '+$1M, full health, AP 9')}${btn('closeSheet', '', 'Close')}`,
+    `<h2>🏆 Winning panel</h2>${note || ''}${btn('cheatWin', '', 'Always win: ' + (X().alwaysWin ? 'ON' : 'off'), 'boxing, casino, lottery', X().alwaysWin ? 'pri' : '')}${btn('cheatSF', '', 'Stockfish 19 helper: ' + (X().sfHelp ? 'ON' : 'off'), 'shows the best move and score in your games', X().sfHelp ? 'pri' : '')}${live ? btn('cheatChess', '', 'Win this chess game') : ''}${btn('cheatRich', '', '+$1T', 'enough for antimatter')}${btn('cheatLimit', '', 'Reset casino limit')}${btn('cheatStuff', '', '+$1M, full health, AP 9')}${btn('closeSheet', '', 'Close')}`,
   );
 }
 const cheat = f => () => {
@@ -50,6 +50,22 @@ ACT.cheatStuff = cheat(() => {
   S.stats.H = 100;
   S.ap = 9;
 });
+ACT.cheatSF = cheat(() => {
+  X().sfHelp = X().sfHelp ? 0 : 1;
+  CHHINT = null;
+  if ($('#chbox')) chDraw();
+});
+chHintOn = () => !!X().sfHelp;
+chDevBar = () => (X().sfHelp ? btn('sfAuto', '', 'Play the Stockfish 19 move', 'dev only') : '');
+ACT.sfAuto = () => {
+  const c = chess();
+  if (!c || c.over || CHBUSY || CHHINT?.fen !== c.fen) return toast('Stockfish is still thinking');
+  const m = sfMove(chLoad(c.fen), CHHINT.best);
+  if (!m) return;
+  S.cheat = true;
+  CHSEL = -1;
+  chTurn(m, chReply);
+};
 ACT.cheatChess = cheat(() => {
   if (!chess() || chess().over) return;
   CHPRO = null;

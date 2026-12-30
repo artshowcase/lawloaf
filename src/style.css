@@ -430,3 +430,5 @@ body.nodev :is(.dev,[data-a^=adm],[data-a^=cheat],[data-a^=dev]){display:none!im
 .npcf{display:block;font-size:13px;margin:8px 0}.npcf input,.npcf textarea,.npcf select{display:block;width:100%;box-sizing:border-box;margin-top:3px;font:16px system-ui;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}.npcsm{width:auto;margin:0 0 0 4px;padding:6px 8px;font-size:12px}
 img.whitecoach{object-fit:cover;border-radius:14px}
 .npcasset,.hall .npcasset b{color:var(--ink)}
+.sheet:has(#npcChat){display:flex;flex-direction:column}.sheet:has(#npcChat)>div,#npcChat{flex:1;display:flex;flex-direction:column;min-height:0}
+#npcChat .npclog{flex:1 1 0;max-height:none;min-height:120px;margin-bottom:8px}#npcChat>:not(.npclog){flex-shrink:0}#npcChat .grid .btn{margin-bottom:0}.npclang{margin:6px 0 0;font-size:12px;color:#d9b56c}

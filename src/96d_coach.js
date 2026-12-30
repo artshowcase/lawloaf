@@ -72,7 +72,7 @@ function chCoach(line, ply, rev) {
           : `<b>${played.san}</b> is ${/^[aeiou]/.test(note.tag) ? 'an' : 'a'} ${note.tag}. Better was <b>${san}</b>.`;
   let head = base;
   const spent = chess()?.spent?.[ply - 1],
-    took = spent !== undefined ? ` <span class="took">${chSecs(spent)}</span>` : '';
+    took = Number.isFinite(spent) ? ` <span class="took">${chSecs(spent)}</span>` : '';
   head += took;
   if (f.obvious) return bubble(`${head} Easy to see: ${f.why[0]}.`);
   if (CHWHY !== ply) return bubble(head, btn('chWhy', ply + '', 'Explain me this move', '', 'pri'));

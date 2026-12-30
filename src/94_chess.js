@@ -330,7 +330,7 @@ function chDraw() {
     .slice(1)
     .map(
       (p, i) =>
-        `${i % 2 ? '' : `<i>${i / 2 + 1}.</i>`}<button class="${i + 1 === ply ? 'on' : ''} ${rev ? 'q-' + rev.notes[i].k : ''}" data-a="chView" data-p="${i + 1}">${p.san}${rev ? rev.notes[i].sym : ''}${c.spent?.[i] !== undefined ? `<small class="${c.spent[i] >= 10 && c.spent[i] === longest ? 'long' : ''}">${chSecs(c.spent[i])}</small>` : ''}</button>`,
+        `${i % 2 ? '' : `<i>${i / 2 + 1}.</i>`}<button class="${i + 1 === ply ? 'on' : ''} ${rev ? 'q-' + rev.notes[i].k : ''}" data-a="chView" data-p="${i + 1}">${p.san}${rev ? rev.notes[i].sym : ''}${Number.isFinite(c.spent?.[i]) ? `<small class="${c.spent[i] >= 10 && c.spent[i] === longest ? 'long' : ''}">${chSecs(c.spent[i])}</small>` : ''}</button>`,
     )
     .join('');
   const nav = (to, sym, label) => `<button class="btn" data-a="chView" data-p="${to}" aria-label="${label}">${sym}</button>`;
@@ -391,11 +391,17 @@ async function chAnalyse(c, onStep = () => true) {
       loss = Math.max(0, mover(evals[i - 1]) - mover(evals[i])),
       m = line[i].m,
       isBest = sfUci(m) === evals[i - 1].best;
-    /* tricky: the best move, which a quick glance (depth 2) would not have picked */
+    /* tricky: past the opening, the best move where the quick-glance move (depth 2) is clearly worse */
     let tricky = false;
-    if (isBest && chMoves(before).length > 3 && !chFacts(before, m, line[i - 1].m).obvious) {
+    if (isBest && i > 12 && chMoves(before).length > 3 && !chFacts(before, m, line[i - 1].m).obvious) {
       const glance = await sfSearch(chFen(before), { depth: 2 });
-      tricky = !!glance && glance.best !== evals[i - 1].best;
+      const other = glance && glance.best !== evals[i - 1].best && sfMove(before, glance.best);
+      if (other) {
+        const after = chMake(before, other),
+          r = chMoves(after).length ? await sfSearch(chFen(after), { depth: 9 }) : null;
+        /* r is scored for the opponent, who moves next */
+        if (r) tricky = mover(evals[i - 1]) + clamp(r.mate !== undefined ? Math.sign(r.mate) * 10000 : r.cp, -1000, 1000) >= 80;
+      }
     }
     const k = chBrilliant(before, m, loss, mover(evals[i - 1]), mover(evals[i]))
         ? 'brilliant'
@@ -529,7 +535,7 @@ function chPlay(m) {
   if (!c.moves) Object.assign(c, { start: c.fen, moves: [] });
   c.moves.push(sfUci(m));
   /* seconds each move took */
-  (c.spent || (c.spent = []))[c.moves.length - 1] = c.at ? Math.round((Date.now() - c.at) / 1000) : 0;
+  (c.spent || (c.spent = []))[c.moves.length - 1] = c.at > 0 ? Math.round((Date.now() - c.at) / 1000) : 0;
   c.at = Date.now();
   c.fen = chFen(g);
   c.last = [m.from, m.to];

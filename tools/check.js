@@ -278,5 +278,11 @@ await t('podium avatars keep their faces, and the white coach explains a quiet m
     CHWHY=0;const a=chCoach(line,2,rev);if(!/Explain me this move/.test(a)||!/Better was <b>e5/.test(a))return false;CHWHY=2;const b=chCoach(line,2,rev);
     const take=chFacts(chLoad('4k3/8/8/3q4/4P3/8/8/4K3 w - - 0'),{from:36,to:27});
     return /centre/.test(b)&&/How it could go/.test(b)&&take.obvious&&/free/.test(take.why[0])}finally{S=JSON.parse(keep);CHWHY=0}});
+await t('chess screens: readable result card, hand layer stays inside, you are at the bottom, hall is in the championship desk',async()=>{const keep=JSON.stringify(S);try{
+    while(_sheetOpen)ACT.closeSheet();SCQ.length=0;S.t=360;S.pres=null;S.ended=0;S.flags.inside=0;delete X().ctour;X().chess=null;
+    ACT.chNew('2');const v=$('.chvs');if(v&&!(v.firstElementChild.className==='b'&&v.lastElementChild.className==='a'))return false;$('.chvs')?.remove();
+    ACT.chTap(chSq('e2'));ACT.chTap(chSq('e4'));const fxl=document.querySelector('.chfx');if(fxl&&(parseFloat(getComputedStyle(fxl).borderLeftWidth)>0||fxl.offsetWidth>$('#chbox').offsetWidth+1))return false;const sh=$('.sheet');if(sh.scrollWidth>sh.clientWidth+1&&getComputedStyle(sh).overflowX!=='hidden')return false;
+    CHGEN++;CHBUSY=0;CHHOLD=null;chEnd('black');chDraw();const p=$('#chbox .chresult p');if(!p||getComputedStyle(p).color===getComputedStyle($('#chbox .chresult .card')).backgroundColor||/(238, 240, 243|170, 178, 191)/.test(getComputedStyle(p).color))return false;
+    X().chess=null;delete X().ctPodium;ACT.ctDesk();return !!document.querySelector('#sheetRoot [data-a="hall"]')}finally{S=JSON.parse(keep);CHGEN++;CHBUSY=0;CHHOLD=null;$('.chvs')?.remove();closeSheet();render()}});
 await t('broken save is backed up and reported',()=>{lsSet(KEY(),'{broken');return loadSave()===null&&lsGet(KEY()+'_bak')==='{broken'&&!!SAVEERR});
 console.log(fails.length?'FAIL\n- '+fails.join('\n- '):'PASS',errs.length?errs:'');await b.close();process.exit(fails.length||errs.length?1:0)})();

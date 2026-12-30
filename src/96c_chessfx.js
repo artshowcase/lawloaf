@@ -11,7 +11,8 @@ function chVersus(c) {
     side = (cls, name, elo) => `<div class="${cls}"><b>${esc(name)}</b><small>${elo}</small></div>`;
   v.className = 'chvs';
   v.setAttribute('aria-hidden', 'true');
-  v.innerHTML = side('a', 'You', chRating()) + '<em>VS</em>' + side('b', c.opp || CHLVL[c.lvl], chElo(c));
+  /* the same way round as the board: them on top, you underneath */
+  v.innerHTML = side('b', c.opp || CHLVL[c.lvl], chElo(c)) + '<em>VS</em>' + side('a', 'You', chRating());
   document.body.appendChild(v);
   setTimeout(() => v.remove(), 1300);
 }

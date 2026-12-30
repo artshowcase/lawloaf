@@ -56,8 +56,8 @@ ACT.cheatSF = cheat(() => {
   if ($('#chbox')) chDraw();
 });
 chHintOn = () => !!X().sfHelp;
-chDevBar = () => (X().sfHelp ? btn('sfAuto', '', 'Play the Stockfish 19 move', 'dev only') : '');
-ACT.sfAuto = () => {
+chDevBar = () => (X().sfHelp ? btn('cheatSfMove', '', 'Play the Stockfish 19 move', 'dev only') : '');
+ACT.cheatSfMove = () => {
   const c = chess();
   if (!c || c.over || CHBUSY || CHHINT?.fen !== c.fen) return toast('Stockfish is still thinking');
   const m = sfMove(chLoad(c.fen), CHHINT.best);

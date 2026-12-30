@@ -1,10 +1,12 @@
 /* ===== chess tournaments: clocks, a rating and the CM / NM / IM / GM titles ===== */
-/* [name, minutes, seconds added per move, first prize] */
+/* [name, minutes, seconds added per move, first prize, championship] */
 const CTC = [
-  ['Speed', 1, 1, 15000],
-  ['Blitz', 3, 2, 30000],
-  ['Rapid', 10, 5, 60000],
+  ['Speed', 1, 1, 15000, 'World Fast Chess Championship'],
+  ['Blitz', 3, 2, 30000, 'World Blitz Chess Championship'],
+  ['Rapid', 10, 5, 60000, 'World Rapid Chess Championship'],
+  ['Classical', 30, 20, 120000, 'World Classical Chess Championship'],
 ];
+const ctName = t => t.name || CTC[t.tc][4];
 const CTITLE = [
   [2500, 'GM', 'Grandmaster'],
   [2350, 'IM', 'International Master'],
@@ -18,20 +20,26 @@ const ctOk = () => chessOk() && !inside() && age() >= 8;
 const ctLive = () => chess() && chess().tour && !chess().over;
 const chClock = s => Math.floor(Math.max(0, s) / 60) + ':' + String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0');
 function ctSheet(note) {
-  const t = X().ctour,
-    head = `<h2>♟️ Chess tournament</h2>${note || ''}<p class="mut sm">Rating ${chRating()}${chTitle() ? ' · ' + chTitle() : ''}. Titles: CM 2000, NM 2150, IM 2350, GM 2500.</p>`;
+  const x = X(),
+    t = x.ctour;
+  if (!t && x.ctPodium?.fresh) return podiumSheet();
+  const page = t ? 'standings' : 'desk',
+    head = `<div data-page="${page}" class="hall${chEnter(page)}"><div class="hallsign"><h2>${t ? esc(ctName(t)) : 'World Championships ' + chYear()}</h2><small>Rating ${chRating()}${chTitle() ? ' · ' + chTitle() : ''} · CM 2000, NM 2150, IM 2350, GM 2500</small></div>${note || ''}`;
   if (!t)
     return sheet(
       head +
-        '<p>Four games against the clock. Win a point, draw half. Top three get paid.</p>' +
-        CTC.map((c, i) =>
-          btn('ctJoin', i + '', `${c[0]} · ${c[1]} min +${c[2]}s`, `1st prize ${money(ctPrize(i, 1))} · 1 AP`),
+        '<p>Four rounds against seven rivals. Win a point, draw half. The top three get paid.</p>' +
+        CTC.map(
+          (c, i) =>
+            `<button class="chtile" data-a="ctJoin" data-p="${i}"><i>${'♞♝♜♚'[i]}\uFE0E</i><span><b>${c[4]} ${chYear()}</b><small>${c[1]} min +${c[2]}s · 1st prize ${money(ctPrize(i, 1))} · 1 AP</small></span></button>`,
         ).join('') +
-        btn('closeSheet', '', 'Close'),
+        (x.ctPodium ? btn('ctPodium', '', 'Last results', esc(x.ctPodium.name)) : '') +
+        btn('closeSheet', '', 'Close') +
+        '</div>',
     );
   const table = [{ name: 'You', r: chRating(), pts: t.pts }, ...t.rivals].sort((a, b) => b.pts - a.pts || b.r - a.r);
   sheet(
-    `${head}<h3>${CTC[t.tc][0]} · round ${t.rd + 1} of 4</h3><ol class="stand">${table.map(p => `<li class="${p.name === 'You' ? 'me' : ''}"><span>${esc(p.name)} <small>${p.r}</small></span><b>${p.pts}</b></li>`).join('')}</ol><p class="mut sm">Next: ${esc(t.opp.name)}, rated ${t.opp.r}. Your clock only runs while the board is open.</p>${btn('ctPlay', '', ctLive() ? 'Back to your game' : 'Play round ' + (t.rd + 1), '', 'pri')}${btn('ctLeave', '', 'Withdraw')}${btn('closeSheet', '', 'Close')}`,
+    `${head}<h3>Round ${t.rd + 1} of 4</h3><ol class="stand">${table.map(p => `<li class="${p.name === 'You' ? 'me' : ''}"><span>${esc(p.name)} <small>${p.r}</small></span><b>${p.pts}</b></li>`).join('')}</ol><p class="mut sm">Next: ${esc(t.opp.name)}, rated ${t.opp.r}. Your clock only runs while the board is open.</p>${btn('ctPlay', '', ctLive() ? 'Back to your game' : 'Play round ' + (t.rd + 1), '', 'pri')}${btn('ctLeave', '', 'Withdraw')}${btn('closeSheet', '', 'Close')}</div>`,
   );
 }
 function ctOpp(t) {
@@ -45,9 +53,17 @@ ACT.ctJoin = i => {
   S.ap--;
   const rivals = Array.from({ length: 7 }, () => {
     const p = NAMES[C(S.loc).nm] || NAMES.en;
-    return { name: pick(p[pick(['m', 'f'])]) + ' ' + pick(p.l), r: chRating() + between(-150, 120), pts: 0 };
+    const g = pick(['m', 'f']);
+    return {
+      name: pick(p[g]) + ' ' + pick(p.l),
+      r: chRating() + between(-150, 120),
+      pts: 0,
+      g,
+      age: between(19, 55),
+      lk: lookRandom(g),
+    };
   });
-  const t = { tc: +i, rd: 0, pts: 0, rivals };
+  const t = { tc: +i, rd: 0, pts: 0, rivals, name: CTC[+i][4] + ' ' + chYear() };
   t.opp = ctOpp(t);
   X().ctour = t;
   save();
@@ -99,7 +115,13 @@ function ctScore(score) {
   if (prize) earn(prize);
   if (place === 1) fx({ fame: 5, hap: 10 });
   x.ctLast = `You finished ${['1st', '2nd', '3rd'][place - 1] || place + 'th'} with ${t.pts}/4.${prize ? ' Prize ' + money(prize) + '.' : ''}`;
-  logAdd(CTC[t.tc][0] + ' chess tournament. ' + x.ctLast, place <= 3 ? 'g' : 'n');
+  /* ties go your way, the same as the place above */
+  const top = [{ me: 1, name: S.name, r: chRating(), pts: t.pts }, ...t.rivals]
+    .sort((a, b) => b.pts - a.pts || (b.me || 0) - (a.me || 0) || b.r - a.r)
+    .slice(0, 3);
+  x.ctPodium = { name: ctName(t), top, place, pts: t.pts, prize, fresh: 1 };
+  if (place === 1) publish(S.name + ' won the ' + ctName(t), 'home', 'good');
+  logAdd(ctName(t) + '. ' + x.ctLast, place <= 3 ? 'g' : 'n');
   delete x.ctour;
 }
 /* the clock only runs while it is your move and the board is on screen */

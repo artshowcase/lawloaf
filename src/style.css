@@ -369,3 +369,33 @@ body.nodev :is(.dev,[data-a^=adm],[data-a^=cheat],[data-a^=dev]){display:none!im
 .hallsay{margin:12px 0;min-height:96px}.hallsay p{margin:6px 0;padding:8px 12px;border-radius:14px;max-width:85%;width:fit-content;background:#f7ead3;color:#2b1d12}.hallsay p.you{margin-left:auto;background:#d9b56c}
 .sheet:has(#chbox){background:var(--bg)}
 .chnav .btn{font-size:24px;line-height:1}
+/* chess look and motion */
+.sheet:has(#chbox){background:linear-gradient(#20242b,#14171c);color:#eef0f3}.sheet:has(#chbox) .mut,.sheet:has(#chbox) .x,.sheet:has(#chbox) p,.sheet:has(#chbox) .chwho small{color:#aab2bf}.sheet:has(#chbox) .card p{color:inherit}
+#chbox .chwrap{filter:drop-shadow(0 10px 14px rgba(0,0,0,.5))}#chbox .chess{border:4px solid #6b4a2b;border-radius:6px;width:calc(100% + 24px)}
+.chwho{margin:6px 0;align-items:center}.chwho>i{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font:800 15px system-ui;font-style:normal;background:linear-gradient(135deg,#d9b56c,#8a6432);color:#20140a}
+.chnav .btn,.sheet:has(#chbox) .chmoves button.on{box-shadow:none}
+.chresult{animation:chpop .45s cubic-bezier(.2,1.5,.4,1) backwards}@keyframes chpop{from{transform:scale(.85);opacity:0}}
+.chess.deal span{animation:chdrop .32s cubic-bezier(.2,1.3,.4,1) backwards}
+.chess.deal button:nth-child(n+49) span{animation-delay:1.05s}.chess.deal button:nth-child(-n+16) span{animation-delay:.9s}
+@keyframes chdrop{from{transform:translateY(-22px) scale(1.25);opacity:0}}
+.chvs{position:fixed;inset:0;z-index:70;pointer-events:none;display:flex;flex-direction:column;justify-content:center;gap:10px;background:rgba(10,12,16,.82);color:#fff;text-align:center;animation:chvsout .28s 1s ease-in forwards}
+.chvs div{padding:16px;animation:chl .38s cubic-bezier(.2,.9,.2,1) backwards}.chvs .a{background:linear-gradient(90deg,#2f5d9e,transparent)}.chvs .b{background:linear-gradient(270deg,#7a2630,transparent);animation-name:chr}
+.chvs b{display:block;font:800 26px system-ui}.chvs small{font:600 15px system-ui;opacity:.8}.chvs em{font:900 44px system-ui;color:#f2c14e;animation:chpop .4s .25s cubic-bezier(.2,1.7,.4,1) backwards}
+@keyframes chl{from{transform:translateX(-100%)}}@keyframes chr{from{transform:translateX(100%)}}@keyframes chvsout{to{opacity:0;visibility:hidden}}
+.chpage>*{animation:chrise .26s cubic-bezier(.2,.8,.2,1) backwards}.chpage>:nth-child(2){animation-delay:.04s}.chpage>:nth-child(3){animation-delay:.08s}.chpage>:nth-child(4){animation-delay:.12s}.chpage>:nth-child(5){animation-delay:.16s}.chpage>:nth-child(6){animation-delay:.2s}.chpage>:nth-child(7){animation-delay:.24s}.chpage>:nth-child(n+8){animation-delay:.28s}
+@keyframes chrise{from{opacity:0;transform:translateY(16px)}}
+.hallsay p:nth-last-child(-n+2){animation:chrise .26s backwards}.hallsay p:last-child{animation-delay:.25s}
+.chtile{display:flex;align-items:center;gap:14px;width:100%;text-align:left;margin:0 0 10px;padding:14px;min-height:76px;border:1px solid #d9b56c66;border-radius:16px;background:linear-gradient(135deg,#5a3d24,#33231a);color:#f7ead3;cursor:pointer;transition:transform .15s}
+.chtile:active{transform:scale(.97)}.chtile i{font:400 38px/1 serif;color:#f2c14e;width:40px;text-align:center}.chtile b{display:block;font-size:16px}.chtile small{display:block;color:#d9c6a0;margin-top:3px}
+.hall .stand{color:#f7ead3}
+.podpage{position:relative;text-align:center}.chtrophy{width:92px;height:92px;margin:0 auto;display:block}.podnote{color:#d9b56c;margin:0}
+.podium{list-style:none;display:flex;align-items:flex-end;justify-content:center;gap:8px;padding:0;margin:18px 0}
+.podium li{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;animation:chup .5s cubic-bezier(.2,1.2,.4,1) backwards}.podium .p1{order:2;animation-delay:.9s}.podium .p2{order:1;animation-delay:.55s}.podium .p3{order:3;animation-delay:.2s}
+.podium b{font-size:13px;line-height:1.2;margin-top:4px;overflow-wrap:anywhere}.podium small{color:#d9c6a0;font-size:12px;margin-bottom:6px}
+.podium i{width:100%;font-style:normal;font-weight:700;border-radius:10px 10px 0 0;display:flex;flex-direction:column;justify-content:center;color:#2b1d12;height:70px;background:linear-gradient(#e4a878,#a76332)}.podium i em{font:900 30px system-ui;font-style:normal}
+.podium .p1 i{height:128px;background:linear-gradient(#ffe08a,#c9932a)}.podium .p2 i{height:98px;background:linear-gradient(#eef2f7,#9aa6b6)}.podium .me b{color:#f2c14e}
+@keyframes chup{from{opacity:0;transform:translateY(60px)}}
+.podyou{border:1px solid #d9b56c;border-radius:14px;padding:12px;margin-bottom:12px}.podyou b,.podyou span{display:block}
+.confetti{position:absolute;inset:0 0 auto;height:0}.confetti i{position:absolute;width:7px;height:12px;background:var(--c);animation:chfall 2.4s var(--d) ease-in both}
+@keyframes chfall{from{transform:translateY(-30px);opacity:1}to{transform:translateY(520px) rotate(540deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){.chpage>*,.podium li,.chess.deal span,.hallsay p{animation-delay:0s!important}.confetti{display:none}}

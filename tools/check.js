@@ -262,5 +262,14 @@ await t('chess hall: talking is optional, playing dumb weakens them, a won bet p
     ACT.hallSit('1');const p=hallRoom()[1];p.act='dumb';ACT.hallPlay('500');const c=chess();if(c.play!==p.elo-350||c.opp!==p.name)return false;
     ACT.chNew('0');if(chess()!==c)return false;
     chEnd('white');return S.cash===10500&&p.w===1&&p.fooled===age()&&/HUSTLED/.test(p.say.at(-1)[1])}finally{S=JSON.parse(keep);CHGEN++;CHBUSY=0;closeSheet();render()}});
+await t('the public build has no panel, and on claude.ai strangers cannot see or use the Stockfish cheat',()=>{const keep=JSON.stringify(S);try{
+    while(_sheetOpen)ACT.closeSheet();S.t=360;S.pres=null;S.ended=0;S.flags.inside=0;delete X().ctour;X().chess=null;if(!ACT.cheats)return !ACT.cheatSfMove;
+    X().sfHelp=1;S.cheat=false;document.body.classList.add('nodev');ACT.chNew('0');const b=document.querySelector('#chbox [data-a="cheatSfMove"]');if(!b||getComputedStyle(b).display!=='none')return false;b.click();return !chess().moves.length&&!S.cheat}finally{document.body.classList.remove('nodev');S=JSON.parse(keep);CHGEN++;CHBUSY=0;closeSheet();render()}});
+await t('chess championship: named by year, with a top three podium',()=>{const keep=JSON.stringify(S);try{
+    while(_sheetOpen)ACT.closeSheet();SCQ.length=0;S.t=360;S.pres=null;S.ended=0;S.flags.inside=0;S.ap=3;delete X().ctour;delete X().ctPodium;X().chess=null;
+    ACT.chess();if(!document.querySelector('.chtile[data-a="hall"]'))return false;ACT.ctDesk();if(document.querySelectorAll('.chtile[data-a="ctJoin"]').length!==4)return false;
+    ACT.ctJoin('3');if(X().ctour.name!=='World Classical Chess Championship '+chYear())return false;
+    for(let r=0;r<4;r++){ACT.ctPlay();chEnd('oflag')}ACT.ctOpen();const p=X().ctPodium;
+    return p.top.length===3&&p.top[0].me===1&&p.place===1&&document.querySelectorAll('.podium li').length===3&&/champion/.test($('#sheetRoot').textContent)}finally{S=JSON.parse(keep);CHGEN++;CHBUSY=0;closeSheet();$('.chvs')?.remove();render()}});
 await t('broken save is backed up and reported',()=>{lsSet(KEY(),'{broken');return loadSave()===null&&lsGet(KEY()+'_bak')==='{broken'&&!!SAVEERR});
 console.log(fails.length?'FAIL\n- '+fails.join('\n- '):'PASS',errs.length?errs:'');await b.close();process.exit(fails.length||errs.length?1:0)})();

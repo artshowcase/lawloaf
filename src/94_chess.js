@@ -241,9 +241,11 @@ function chSan(g, m) {
   return who + (take ? 'x' : '') + chName(m.to) + (m.pro ? '=' + m.pro.toUpperCase() : '') + mark;
 }
 function chessMenu() {
-  const c = chess();
+  const c = chess(),
+    tile = (act, icon, title, sub) =>
+      `<button class="chtile" data-a="${act}"><i>${icon}\uFE0E</i><span><b>${title}</b><small>${sub}</small></span></button>`;
   sheet(
-    `<h2>♟️ Chess</h2><p class="mut sm">You play White against Stockfish 19. Rating ${chRating()} · wins ${X().chW || 0} · losses ${X().chL || 0} · draws ${X().chD || 0}</p>${c && !c.over ? btn('chResume', '', 'Resume your game', (c.opp || CHLVL[c.lvl]) + ' · ' + chElo(c), 'pri') : ''}${c && c.over && c.moves?.length ? btn('chResume', '', 'Review your last game') : ''}${btn('hall', '', 'Go to the Chess Hall', 'sit across from real opponents', 'pri')}<h3>Quick game</h3><div class="grid">${CHLVL.map((n, i) => btn('chNew', i + '', n, 'Elo ' + CHELO[i])).join('')}</div>${btn('closeSheet', '', 'Close')}`,
+    `<div data-page="lobby" class="hall${chEnter('lobby')}"><div class="hallsign"><h2>♞\uFE0E Chess</h2><small>Rating ${chRating()}${chTitle() ? ' · ' + chTitle() : ''} · ${X().chW || 0} won · ${X().chL || 0} lost · ${X().chD || 0} drawn</small></div>${c && !c.over ? btn('chResume', '', 'Resume your game', (c.opp || CHLVL[c.lvl]) + ' · ' + chElo(c), 'pri') : ''}${c && c.over && c.moves?.length ? btn('chResume', '', 'Review your last game') : ''}${tile('hall', '♚', 'Classical · The Chess Hall', 'sit across from regulars, talk or just play')}${ctOk() ? tile('ctDesk', '♛', 'World Championships', 'fast, blitz, rapid and classical') : ''}<h3>Quick game against Stockfish 19</h3><div class="grid">${CHLVL.map((n, i) => btn('chNew', i + '', n, 'Elo ' + CHELO[i])).join('')}</div>${btn('closeSheet', '', 'Close')}</div>`,
   );
 }
 /* pieces a side has taken */
@@ -256,7 +258,8 @@ function chTaken(g, white) {
     })
     .join('');
 }
-const chWho = (name, elo, taken) => `<div class="chwho"><b>${esc(name)}</b><small>${elo}</small><span>${taken}</span></div>`;
+const chWho = (name, elo, taken) =>
+  `<div class="chwho"><i>${esc(name).slice(0, 1)}</i><b>${esc(name)}</b><small>${elo}</small><span>${taken}</span></div>`;
 /* an arrow on the board for a move written like e2e4 */
 function chArrow(u) {
   if (!u || u.length < 4) return '';
@@ -320,7 +323,7 @@ function chDraw() {
     )
     .join('');
   const nav = (to, sym, label) => `<button class="btn" data-a="chView" data-p="${to}" aria-label="${label}">${sym}</button>`;
-  const html = `<div id="chbox">${chWho(c.opp || CHLVL[c.lvl], chElo(c), chTaken(g, false))}<p class="chsay" role="status">${esc(say)}</p>${c.over && c.taunt && live ? c.taunt : ''}${shown ? chBar(shown) : ''}<div class="chwrap"><div class="chess">${cells}</div>${chArrow(best)}</div>${chWho('You', chRating(), chTaken(g, true))}<div class="chmoves">${list || '<span class="mut sm">No moves yet</span>'}</div><div class="chnav">${nav(0, '«', 'First position')}${nav(Math.max(0, ply - 1), '‹', 'Back one move')}${nav(ply + 1, '›', 'Forward one move')}${nav(999, '»', 'Latest position')}</div>${chClockHTML(c, CHHOLD ? CHHOLD.side : g.w ? 0 : 1)}${
+  const html = `<div id="chbox">${chWho(c.opp || CHLVL[c.lvl], chElo(c), chTaken(g, false))}<p class="chsay" role="status">${esc(say)}</p>${c.over && live ? `<div class="chresult">${c.taunt || ''}</div>` : ''}${shown ? chBar(shown) : ''}<div class="chwrap"><div class="chess">${cells}</div>${chArrow(best)}</div>${chWho('You', chRating(), chTaken(g, true))}<div class="chmoves">${list || '<span class="mut sm">No moves yet</span>'}</div><div class="chnav">${nav(0, '«', 'First position')}${nav(Math.max(0, ply - 1), '‹', 'Back one move')}${nav(ply + 1, '›', 'Forward one move')}${nav(999, '»', 'Latest position')}</div>${chClockHTML(c, CHHOLD ? CHHOLD.side : g.w ? 0 : 1)}${
     CHPRO
       ? `<p>Promote to:</p><div class="grid">${[...'qrbn'].map(k => btn('chPro', k, CHG[k] + '\uFE0E ' + CHN[k])).join('')}</div>`
       : ''
@@ -335,11 +338,16 @@ function chDraw() {
 ACT.chView = i => {
   const c = chess();
   if (!c || CHBUSY) return;
-  const n = chReplay(c).length - 1;
-  CHPLY = +i >= n ? null : +i;
+  const line = chReplay(c),
+    n = line.length - 1,
+    was = CHPLY ?? n,
+    now = clamp(+i, 0, n);
+  CHPLY = now >= n ? null : now;
   CHSEL = -1;
   CHPRO = null;
   chDraw();
+  if (now === was + 1) chSlide(line[now].m.from, line[now].m.to);
+  else if (now === was - 1) chSlide(line[was].m.to, line[was].m.from);
 };
 async function chAnalyse(c) {
   const line = chReplay(c),
@@ -559,6 +567,8 @@ function chStart(o) {
   CHHOLD = null;
   save();
   chDraw();
+  $('#chbox .chess')?.classList.add('deal');
+  chVersus(X().chess);
 }
 /* a game that cannot just be thrown away */
 const chHeld = () =>

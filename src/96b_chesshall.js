@@ -96,14 +96,14 @@ const hallMood = p =>
           : 'does not know you';
 function hallSheet() {
   sheet(
-    `<div id="hall" class="hall"><div class="hallsign"><h2>♞ The Chess Hall</h2><small>${esc(S.loc)} · your rating ${chRating()}</small></div>${hallRoom()
+    `<div data-page="hall" class="hall${chEnter('hall')}"><div class="hallsign"><h2>♞ The Chess Hall</h2><small>${esc(S.loc)} · your rating ${chRating()}</small></div>${hallRoom()
       .map(
         (p, i) =>
           `<button class="btn halltab" data-a="hallSit" data-p="${i}">${hallFace(p, i, 48)}<span><b>${esc(p.name)}</b><small>${HALL[i][3]}</small><small>${hallMood(p)}${p.w + p.l ? ` · you ${p.w}–${p.l}` : ''}</small></span><em>${p.elo}</em></button>`,
       )
       .join(
         '',
-      )}${ctOk() ? btn('ctOpen', '', 'Tournament desk', 'clocks, prizes, titles') : ''}${btn('closeSheet', '', 'Leave the hall')}</div>`,
+      )}${ctOk() ? btn('ctDesk', '', 'World Championships', 'clocks, prizes, titles') : ''}${btn('closeSheet', '', 'Leave the hall')}</div>`,
   );
 }
 const HALLSTAKE = [50, 500, 5000];
@@ -112,7 +112,7 @@ function hallTable() {
     p = hallRoom()[i],
     money_ = age() >= 18 && p.fooled !== age() && p.paid !== age() + ':3';
   sheet(
-    `<div id="hall" class="hall"><div class="row" style="align-items:center">${hallFace(p, i, 72)}<div style="flex:3"><h2>${esc(p.name)}</h2><small class="mut">${HALL[i][3]} · Elo ${p.elo} · ${hallMood(p)}</small></div></div><div class="hallsay" role="log">${(p
+    `<div data-page="table${i}" class="hall${chEnter('table' + i)}"><div class="row" style="align-items:center">${hallFace(p, i, 72)}<div style="flex:3"><h2>${esc(p.name)}</h2><small class="mut">${HALL[i][3]} · Elo ${p.elo} · ${hallMood(p)}</small></div></div><div class="hallsay" role="log">${(p
       .say.length
       ? p.say
       : [['them', HALL[i][5]]]

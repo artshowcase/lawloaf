@@ -254,7 +254,7 @@ await t('chess: move names, going back, threefold draw and game review',async()=
     while(_sheetOpen)ACT.closeSheet();SCQ.length=0;S.t=360;S.pres=null;S.ended=0;S.flags.inside=0;delete X().ctour;X().chess=null;ACT.chNew('0');const c=chess();
     for(const u of ['g1f3','g8f6','f3g1','f6g8','g1f3','g8f6','f3g1','f6g8'])if(!c.over)chPlay(sfMove(chLoad(c.fen),u));
     if(!/three/.test(c.over)||chReplay(c)[1].san!=='Nf3')return false;
-    chDraw();ACT.chView('1');if(!/Move 1 of 4/.test($('#chbox').textContent))return false;
+    chDraw();await ACT.chView('1');if(!/Move 1 of 4/.test($('#chbox').textContent))return false;
     await ACT.chReview();return !!CHREV&&CHREV.notes.length===8&&CHREV.evals.length===9}finally{S=JSON.parse(keep);CHGEN++;CHBUSY=0;CHREV=null;CHPLY=null;closeSheet();render()}});
 await t('chess hall: talking is optional, playing dumb weakens them, a won bet pays once and they remember',()=>{const keep=JSON.stringify(S);try{
     while(_sheetOpen)ACT.closeSheet();SCQ.length=0;S.t=360;S.pres=null;S.ended=0;S.flags.inside=0;delete X().ctour;delete X().hall;X().chess=null;S.cash=10000;
@@ -271,5 +271,12 @@ await t('chess championship: named by year, with a top three podium',()=>{const 
     ACT.ctJoin('3');if(X().ctour.name!=='World Classical Chess Championship '+chYear())return false;
     for(let r=0;r<4;r++){ACT.ctPlay();chEnd('oflag')}ACT.ctOpen();const p=X().ctPodium;
     return p.top.length===3&&p.top[0].me===1&&p.place===1&&document.querySelectorAll('.podium li').length===3&&/champion/.test($('#sheetRoot').textContent)}finally{S=JSON.parse(keep);CHGEN++;CHBUSY=0;closeSheet();$('.chvs')?.remove();render()}});
+await t('podium avatars keep their faces, and the white coach explains a quiet move',()=>{const keep=JSON.stringify(S);try{
+    const d=document.createElement('ol');d.className='podium';d.innerHTML='<li>'+avatarHTML(S,60)+'<i>x</i></li>';document.body.appendChild(d);
+    const face=d.querySelector('.av i');const h=face?face.style.height||getComputedStyle(face).height:'';d.remove();if(h==='70px')return false;
+    const line=chReplay({start:CH_START,moves:['e2e4','g8h6']}),rev={evals:[{best:'e2e4',pv:['e2e4','e7e5']},{best:'e7e5',pv:['e7e5','g1f3']},{best:'d2d4',pv:['d2d4']}],notes:[{k:'best',tag:'best move'},{k:'mistake',tag:'mistake'}]};
+    CHWHY=0;const a=chCoach(line,2,rev);if(!/Explain me this move/.test(a)||!/Better was <b>e5/.test(a))return false;CHWHY=2;const b=chCoach(line,2,rev);
+    const take=chFacts(chLoad('4k3/8/8/3q4/4P3/8/8/4K3 w - - 0'),{from:36,to:27});
+    return /centre/.test(b)&&/How it could go/.test(b)&&take.obvious&&/free/.test(take.why[0])}finally{S=JSON.parse(keep);CHWHY=0}});
 await t('broken save is backed up and reported',()=>{lsSet(KEY(),'{broken');return loadSave()===null&&lsGet(KEY()+'_bak')==='{broken'&&!!SAVEERR});
 console.log(fails.length?'FAIL\n- '+fails.join('\n- '):'PASS',errs.length?errs:'');await b.close();process.exit(fails.length||errs.length?1:0)})();

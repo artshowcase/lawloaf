@@ -323,11 +323,11 @@ function chDraw() {
     )
     .join('');
   const nav = (to, sym, label) => `<button class="btn" data-a="chView" data-p="${to}" aria-label="${label}">${sym}</button>`;
-  const html = `<div id="chbox">${chWho(c.opp || CHLVL[c.lvl], chElo(c), chTaken(g, false))}<p class="chsay" role="status">${esc(say)}</p>${c.over && live ? `<div class="chresult">${c.taunt || ''}</div>` : ''}${shown ? chBar(shown) : ''}<div class="chwrap"><div class="chess">${cells}</div>${chArrow(best)}</div>${chWho('You', chRating(), chTaken(g, true))}<div class="chmoves">${list || '<span class="mut sm">No moves yet</span>'}</div><div class="chnav">${nav(0, '«', 'First position')}${nav(Math.max(0, ply - 1), '‹', 'Back one move')}${nav(ply + 1, '›', 'Forward one move')}${nav(999, '»', 'Latest position')}</div>${chClockHTML(c, CHHOLD ? CHHOLD.side : g.w ? 0 : 1)}${
+  const html = `<div id="chbox">${chWho(c.opp || CHLVL[c.lvl], chElo(c), chTaken(g, false))}<p class="chsay" role="status">${esc(say)}</p>${c.over && live ? `<div class="chresult">${c.taunt || ''}</div>` : ''}${shown ? chBar(shown) : ''}<div class="chwrap"><div class="chess">${cells}</div>${chArrow(best)}</div>${chWho('You', chRating(), chTaken(g, true))}${rev ? chCoach(line, ply, rev) : ''}<div class="chmoves">${list || '<span class="mut sm">No moves yet</span>'}</div><div class="chnav">${nav(0, '«', 'First position')}${nav(Math.max(0, ply - 1), '‹', 'Back one move')}${nav(ply + 1, '›', 'Forward one move')}${nav(999, '»', 'Latest position')}</div>${chClockHTML(c, CHHOLD ? CHHOLD.side : g.w ? 0 : 1)}${
     CHPRO
       ? `<p>Promote to:</p><div class="grid">${[...'qrbn'].map(k => btn('chPro', k, CHG[k] + '\uFE0E ' + CHN[k])).join('')}</div>`
       : ''
-  }${rev ? `<p class="sm">Accuracy ${rev.acc}% · ${rev.count.blunder || 0} blunders · ${rev.count.mistake || 0} mistakes · ${rev.count.inacc || 0} inaccuracies. The green arrow is what Stockfish wanted.</p>` : ''}${c.over && !rev && c.moves?.length ? btn('chReview', '', 'Game review', 'Stockfish 19 checks every move', 'pri') : ''}${!c.over && live && g.w ? chDevBar() : ''}${c.over ? (c.tour ? btn('ctOpen', '', X().ctour ? 'Standings and next round' : 'See the result', '', 'pri') : c.hall !== undefined ? btn('hallSit', c.hall + '', 'Back to the table', '', 'pri') : btn('chMenu', '', 'Play again', '', 'pri')) : btn('chQuit', '', 'Resign')}${btn('closeSheet', '', c.over ? 'Close' : 'Close (game is kept)')}<p class="mut sm">${SFDEAD ? 'Stockfish cannot run in this viewer, so a simple engine is playing.' : 'Engine: Stockfish 19 (GPLv3)'}</p></div>`;
+  }${rev ? `<p class="sm">Accuracy ${rev.acc}% · ${rev.count.blunder || 0} blunders · ${rev.count.mistake || 0} mistakes · ${rev.count.inacc || 0} inaccuracies. The green arrow is the best move.</p>` : ''}${c.over && !rev && c.moves?.length ? btn('chReview', '', 'Game review', 'Stockfish 19 checks every move', 'pri') : ''}${!c.over && live && g.w ? chDevBar() : ''}${c.over ? (c.tour ? btn('ctOpen', '', X().ctour ? 'Standings and next round' : 'See the result', '', 'pri') : c.hall !== undefined ? btn('hallSit', c.hall + '', 'Back to the table', '', 'pri') : btn('chMenu', '', 'Play again', '', 'pri')) : btn('chQuit', '', 'Resign')}${btn('closeSheet', '', c.over ? 'Close' : 'Close (game is kept)')}<p class="mut sm">${SFDEAD ? 'Stockfish cannot run in this viewer, so a simple engine is playing.' : 'Engine: Stockfish 19 (GPLv3)'}</p></div>`;
   const box = $('#chbox');
   if (box) box.outerHTML = html;
   else sheet(html);
@@ -335,30 +335,17 @@ function chDraw() {
     on = strip?.querySelector('.on');
   if (on) strip.scrollLeft = on.offsetLeft - strip.offsetLeft - strip.clientWidth / 2;
 }
-ACT.chView = i => {
-  const c = chess();
-  if (!c || CHBUSY) return;
-  const line = chReplay(c),
-    n = line.length - 1,
-    was = CHPLY ?? n,
-    now = clamp(+i, 0, n);
-  CHPLY = now >= n ? null : now;
-  CHSEL = -1;
-  CHPRO = null;
-  chDraw();
-  if (now === was + 1) chSlide(line[now].m.from, line[now].m.to);
-  else if (now === was - 1) chSlide(line[was].m.to, line[was].m.from);
-};
-async function chAnalyse(c) {
+async function chAnalyse(c, onStep = () => true) {
   const line = chReplay(c),
     evals = [];
   for (const { g } of line) {
+    if (!onStep(evals.length + 1, line.length)) return null;
     const over = !chMoves(g).length,
       r = over ? null : await sfSearch(chFen(g), { depth: 11 });
     if (!over && !r) return null;
     const mate = over ? (chCheck(g, g.w) ? 0 : undefined) : r.mate,
       v = over ? (chCheck(g, g.w) ? -10000 : 0) : mate !== undefined ? Math.sign(mate) * 10000 : r.cp;
-    evals.push({ w: g.w ? v : -v, mate, best: r?.best });
+    evals.push({ w: g.w ? v : -v, mate, best: r?.best, pv: r?.pv });
   }
   const notes = [],
     count = {};
@@ -387,20 +374,6 @@ async function chAnalyse(c) {
   }
   return { id: c.moves.join(), evals, notes, count, acc: mine ? Math.round(acc / mine) : 0 };
 }
-ACT.chReview = async () => {
-  const c = chess();
-  if (!c || !c.over || CHBUSY) return;
-  CHBUSY = 1;
-  toast('Stockfish is reviewing your game…');
-  const gen = ++CHGEN,
-    rev = await chAnalyse(c);
-  if (gen !== CHGEN) return;
-  CHBUSY = 0;
-  if (!rev) toast('Stockfish cannot run in this viewer');
-  CHREV = rev;
-  CHPLY = rev ? 0 : null;
-  if ($('#chbox')) chDraw();
-};
 /* ---- dragging a piece, like any chess app; a plain tap still goes through chTap ---- */
 let CHDRAG = null,
   CHDROPPED = 0;

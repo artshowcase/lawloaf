@@ -3,7 +3,8 @@ const {chromium}=require('playwright');
 (async()=>{const b=await chromium.launch(),errs=[];const p=await b.newPage({viewport:{width:390,height:800}});p.setDefaultTimeout(8000);
 p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/ERR_TUNNEL|ERR_FAILED|fonts/.test(m.text()))errs.push(m.text().slice(0,200))});
 await p.route(/fonts\.(googleapis|gstatic)/,r=>r.abort());
-await p.goto('file://'+process.argv[2]);await p.waitForSelector('#boot',{state:'detached'});
+/* encounters are random; the suite turns them off and calls them itself */
+await p.addInitScript(()=>document.addEventListener('DOMContentLoaded',()=>{if(typeof NPCE!=='undefined')NPCE.auto=false}));await p.goto('file://'+process.argv[2]);await p.waitForSelector('#boot',{state:'detached'});
 const fails=[];const t=async(name,fn)=>{try{if(!await p.evaluate(fn))fails.push(name)}catch(e){fails.push(name+': '+e.message.split('\n')[0])}};
 await p.evaluate(()=>{ACT.newLife();ACT.crStats();window.__d=[CR.rolls,JSON.stringify(CR.stats),CR.looks];ACT.newLife()});
 await t('talent rerolls and looks persist',()=>CR.rolls===__d[0]&&JSON.stringify(CR.stats)===__d[1]&&CR.looks===__d[2]);
@@ -261,7 +262,7 @@ await t('chess hall: talking is optional, playing dumb weakens them, a won bet p
     ACT.hall();if(document.querySelectorAll('.halltab').length!==6)return false;
     ACT.hallSit('1');const p=hallRoom()[1];p.act='dumb';ACT.hallPlay('500');const c=chess();if(c.play!==p.elo-350||c.opp!==p.name)return false;
     ACT.chNew('0');if(chess()!==c)return false;
-    chEnd('white');return S.cash===10500&&p.w===1&&p.fooled===age()&&/HUSTLED/.test(p.say.at(-1)[1])}finally{S=JSON.parse(keep);CHGEN++;CHBUSY=0;closeSheet();render()}});
+    NPCE.ai=null;chEnd('white');return S.cash===10500&&p.w===1&&p.fooled===age()&&/HUSTLED/.test(p.say.at(-1)[1])}finally{S=JSON.parse(keep);CHGEN++;CHBUSY=0;closeSheet();render()}});
 await t('the public build has no panel, and on claude.ai strangers cannot see or use the Stockfish cheat',()=>{const keep=JSON.stringify(S);try{
     while(_sheetOpen)ACT.closeSheet();S.t=360;S.pres=null;S.ended=0;S.flags.inside=0;delete X().ctour;X().chess=null;if(!ACT.cheats)return !ACT.cheatSfMove;
     X().sfHelp=1;S.cheat=false;document.body.classList.add('nodev');ACT.chNew('0');const b=document.querySelector('#chbox [data-a="cheatSfMove"]');if(!b||getComputedStyle(b).display!=='none')return false;b.click();return !chess().moves.length&&!S.cheat}finally{document.body.classList.remove('nodev');S=JSON.parse(keep);CHGEN++;CHBUSY=0;closeSheet();render()}});
@@ -284,5 +285,22 @@ await t('chess screens: readable result card, hand layer stays inside, you are a
     ACT.chTap(chSq('e2'));ACT.chTap(chSq('e4'));const fxl=document.querySelector('.chfx');if(fxl&&(parseFloat(getComputedStyle(fxl).borderLeftWidth)>0||fxl.offsetWidth>$('#chbox').offsetWidth+1))return false;const sh=$('.sheet');if(sh.scrollWidth>sh.clientWidth+1&&getComputedStyle(sh).overflowX!=='hidden')return false;
     CHGEN++;CHBUSY=0;CHHOLD=null;chEnd('black');chDraw();const p=$('#chbox .chresult p');if(!p||getComputedStyle(p).color===getComputedStyle($('#chbox .chresult .card')).backgroundColor||/(238, 240, 243|170, 178, 191)/.test(getComputedStyle(p).color))return false;
     X().chess=null;delete X().ctPodium;ACT.ctDesk();return !!document.querySelector('#sheetRoot [data-a="hall"]')}finally{S=JSON.parse(keep);CHGEN++;CHBUSY=0;CHHOLD=null;$('.chvs')?.remove();closeSheet();render()}});
+await t('npc chat: type anything, swipe for another reply, score counts once, memory sticks',async()=>{const keep=JSON.stringify(S);try{
+    while(_sheetOpen)ACT.closeSheet();SCQ.length=0;S.t=360;S.pres=null;S.ended=0;S.flags.inside=0;NPCE.ai=null;NPCE.busy=0;
+    const n=mkNpc({age:30,cat:'contact',bond:30}),k='npc:'+n.id;NPCE.open(k);if(!$('#npcIn'))return false;
+    $('#npcIn').value='i killed my goldfish, dont tell';await ACT.npcSend();if(n.cs.chat.length!==2)return false;
+    const before=n.cs.score;await ACT.npcSwipe('1');if(n.cs.chat.at(-1).alts.length!==2||n.cs.score!==before)return false;
+    $('#npcIn').value='thank you';await ACT.npcSend();return n.cs.ltm.some(m=>/goldfish/.test(m.x))&&n.cs.score!==undefined&&/<em>/.test($('.npclog').innerHTML)}finally{S=JSON.parse(keep);NPCE.busy=0;closeSheet();render()}});
+await t('npc engine: looks change treatment, actions are remembered, a child gets no flirting, encounters open',async()=>{const keep=JSON.stringify(S);try{
+    while(_sheetOpen)ACT.closeSheet();SCQ.length=0;S.t=360;S.pres=null;S.ended=0;S.flags.inside=0;NPCE.ai=null;NPCE.busy=0;
+    const n=mkNpc({age:30,cat:'contact',trait:'greedy'}),p=npcePersona('npc:'+n.id);p.cs.immune=false;S.looks=5;if(!/cold/.test(npceLooks(p)))return false;S.looks=95;if(!/flirty/.test(npceLooks(p)))return false;
+    logAdd('You bought a yacht.','g');if(!npceAware(p).some(x=>/yacht/.test(x)))return false;
+    S.t=12*12;if(!/under 18/.test(npcePrompt(p))||/flirty/.test(npceLooks(p)))return false;
+    S.t=360;S.looks=95;X().encAt=-99;const ok=triggerRandomEncounter(true)&&!!$('#npcChat');return ok}finally{S=JSON.parse(keep);NPCE.busy=0;closeSheet();render()}});
+await t('custom NPC creator: save, export, import and add to this life',()=>{if(!ACT.admNpcMaker)return true;const keep=JSON.stringify(S),store=localStorage.getItem('ll2_custom_npcs');try{
+    while(_sheetOpen)ACT.closeSheet();SCQ.length=0;S.t=360;localStorage.removeItem('ll2_custom_npcs');ACT.admNpcMaker();
+    $('#npcm_name').value='Vera <b>Sable';$('#npcm_greeting').value='*nods* You took your time.';$('#npcm_tier').value='Boss';ACT.admNpcSave();
+    ACT.admNpcExport();const json=$('#npcm_json').value;$('#npcm_json').value=json;ACT.admNpcImport();if(npcmLoad().length!==2)return false;
+    ACT.admNpcAdd('0');const n=Object.values(S.ppl).find(x=>x.name==='Vera <b>Sable');return !!n&&n.cs.tier==='Boss'&&!$('#npcChat h2 b')&&/took your time/.test($('.npclog').textContent)}finally{store===null?localStorage.removeItem('ll2_custom_npcs'):localStorage.setItem('ll2_custom_npcs',store);S=JSON.parse(keep);NPCE.busy=0;closeSheet();render()}});
 await t('broken save is backed up and reported',()=>{lsSet(KEY(),'{broken');return loadSave()===null&&lsGet(KEY()+'_bak')==='{broken'&&!!SAVEERR});
 console.log(fails.length?'FAIL\n- '+fails.join('\n- '):'PASS',errs.length?errs:'');await b.close();process.exit(fails.length||errs.length?1:0)})();

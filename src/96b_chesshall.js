@@ -8,63 +8,6 @@ const HALL = [
   [2100, 48, 'f', 'the club coach', 'sharp', 'Show me your opening and I will tell you who taught you.'],
   [2600, 57, 'm', 'a grandmaster nobody recognises', 'quiet', 'Mm. You may sit.'],
 ];
-const HALLSAY = {
-  chat: {
-    sunny: [
-      'I beat my uncle once. He says it does not count.',
-      'The queen is my favourite because she is bossy.',
-      'I am allowed here until my mum finishes work.',
-    ],
-    gentle: [
-      'I learned on the night shift, on a board with a bottle cap for a bishop.',
-      'My wife said this game would ruin me. Forty years, still waiting.',
-      'Castle early, young one. Houses are safer with the door shut.',
-    ],
-    hothead: [
-      'I paid rent off this table. Twice. Do not ask about the other months.',
-      'See that guy? Owes me fifty and a bishop.',
-      'Talk is free. The game is not.',
-    ],
-    quiet: [
-      '…I like positions where nothing happens for a long time.',
-      'Most people lose before move ten. They just find out later.',
-      'I count pawns when I cannot sleep.',
-    ],
-    sharp: [
-      'Every beginner moves the same piece twice. Stop it.',
-      'Your endgame is where your character shows.',
-      'I train the juniors. They cry, then they improve.',
-    ],
-  },
-  advice: [
-    'Get your knights and bishops out before the queen goes exploring.',
-    'Before you move, ask what their last move is threatening.',
-    'Put a rook on the open file and it will pay rent.',
-    'When you are ahead, trade pieces. When behind, keep them.',
-    'The king becomes a fighter in the endgame. Walk him to the middle.',
-  ],
-  trash: {
-    sunny: ['That is rude. I am telling.', 'Okay but you talk a lot for somebody not playing.'],
-    gentle: ['Ha! I have been insulted by better, on the number nine bus.', 'Mouth first, moves second. Let us see the moves.'],
-    hothead: ['SIT. DOWN. Say that across the board.', 'Oh you got jokes? Put money on your jokes.'],
-    quiet: ['…Noted.', 'You will be quieter in about twenty moves.'],
-    sharp: ['Confidence without calculation. I see it daily.', 'Good. Angry players hang pieces.'],
-  },
-  brag: [
-    'Is that so. Then I will pay attention.',
-    'Big words. I will not be going easy.',
-    'Wonderful, a challenge. Let me sit up properly.',
-  ],
-  dumb: [
-    'Aw, it is fine. The horse goes in an L. I will take it slow.',
-    'The little ones only go forward. Do not worry, we all start somewhere.',
-    'Never played? Sit, I will go easy on you.',
-  ],
-  seen: [
-    'Uh-huh. And I am the Pope. You hold that pawn like someone who knows.',
-    'Nice try. Your eyes already found my weak square.',
-  ],
-};
 let HALLI = -1;
 function hallRoom() {
   const all = X().hall || (X().hall = {});
@@ -112,16 +55,7 @@ function hallTable() {
     p = hallRoom()[i],
     money_ = age() >= 18 && p.fooled !== age() && p.paid !== age() + ':3';
   sheet(
-    `<div data-page="table${i}" class="hall${chEnter('table' + i)}"><div class="row" style="align-items:center">${hallFace(p, i, 72)}<div style="flex:3"><h2>${esc(p.name)}</h2><small class="mut">${HALL[i][3]} · Elo ${p.elo} · ${hallMood(p)}</small></div></div><div class="hallsay" role="log">${(p
-      .say.length
-      ? p.say
-      : [['them', HALL[i][5]]]
-    )
-      .slice(-4)
-      .map(([who, t]) => `<p class="${who}">${esc(t)}</p>`)
-      .join(
-        '',
-      )}</div><h3>Talk first, or just play</h3><div class="grid">${btn('hallTalk', 'chat', 'Small talk')}${btn('hallTalk', 'advice', 'Ask for advice')}${btn('hallTalk', 'trash', 'Trash talk')}${btn('hallTalk', 'brag', 'Brag')}${btn('hallTalk', 'dumb', 'Pretend to be dumb')}</div>${p.act ? `<p class="mut sm">${p.act === 'dumb' ? 'They think you are a beginner and will play carelessly.' : 'They are on guard and playing their very best.'}</p>` : ''}${btn('hallPlay', '0', 'Sit and play', 'friendly game', 'pri')}${
+    `<div data-page="table${i}" class="hall${chEnter('table' + i)}"><div class="row" style="align-items:center">${hallFace(p, i, 72)}<div style="flex:3"><h2>${esc(p.name)}</h2><small class="mut">${HALL[i][3]} · Elo ${p.elo} · ${hallMood(p)}</small></div></div><div class="hallsay" role="log">${[['them', p.say.at(-1)?.[1] || HALL[i][5]]].map(([who, t]) => `<p class="${who}">${esc(t)}</p>`).join('')}</div><h3>Talk first, or just play</h3>${btn('npcChat', `hall:${S.loc}:${i}`, '💬 Talk to ' + esc(p.name.split(' ')[0]), 'say anything you like', 'pri')}${p.act ? `<p class="mut sm">${p.act === 'dumb' ? 'They think you are a beginner and will play carelessly.' : 'They are on guard and playing their very best.'}</p>` : ''}${btn('hallPlay', '0', 'Sit and play', 'friendly game', 'pri')}${
       money_
         ? HALLSTAKE.filter((s, k) => k <= (p.act === 'dumb' ? 2 : 1))
             .map(s => btn('hallPlay', s + '', 'Play for ' + money(s), S.cash < s ? 'you cannot cover it' : ''))
@@ -137,37 +71,6 @@ ACT.hall = () => {
 ACT.hallSit = i => {
   if (!chessOk() || !HALL[+i]) return;
   HALLI = +i;
-  hallTable();
-};
-ACT.hallTalk = k => {
-  const p = hallRoom()[HALLI],
-    temper = HALL[HALLI]?.[4];
-  if (!p) return;
-  /* never the same line twice running */
-  const line = l => pick(l.filter(t => !p.say.some(s => s[1] === t))) || pick(l),
-    you = {
-      chat: 'So how long have you been playing?',
-      advice: 'Any tips for me?',
-      trash: 'I have seen pigeons play better than you.',
-      brag: 'Just so you know, I do not lose.',
-      dumb: 'Wait… which one is the horse again?',
-    }[k];
-  if (!you) return;
-  let back;
-  if (k === 'chat') ((back = line(HALLSAY.chat[temper])), (p.like += 4));
-  else if (k === 'advice') ((back = line(HALLSAY.advice)), (p.like += 3));
-  else if (k === 'trash') ((back = line(HALLSAY.trash[temper])), (p.like -= 12), (p.act = temper === 'hothead' ? 'dumb' : ''));
-  else if (k === 'brag') ((back = line(HALLSAY.brag)), (p.like -= 3), (p.act = 'sharp'));
-  else {
-    /* the stronger they are, or once burned, the more likely they see through it */
-    const seen = p.burned || rnd() < p.elo / 4000;
-    back = line(seen ? HALLSAY.seen : HALLSAY.dumb);
-    p.act = seen ? 'sharp' : 'dumb';
-  }
-  p.like = clamp(p.like, -100, 100);
-  p.say.push(['you', you], ['them', back]);
-  p.say = p.say.slice(-12);
-  save();
   hallTable();
 };
 ACT.hallPlay = stake => {

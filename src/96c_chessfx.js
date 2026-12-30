@@ -15,17 +15,24 @@ function chVersus(c) {
   document.body.appendChild(v);
   setTimeout(() => v.remove(), 1300);
 }
-/* slides the piece standing on `to` in from the square `from` */
-function chSlide(from, to) {
-  const a = document.querySelector(`#chbox .chess button[data-p="${from}"]`),
-    b = document.querySelector(`#chbox .chess button[data-p="${to}"]`),
+/* slides the piece standing on `to` in from the square `from`; a knight goes round its corner */
+function chSlide(from, to, ms = 220) {
+  const cell = i => document.querySelector(`#chbox .chess button[data-p="${i}"]`),
+    a = cell(from),
+    b = cell(to),
     piece = b?.querySelector('span');
   if (!a || !piece?.animate || chStill()) return;
-  const [p, q] = [a.getBoundingClientRect(), b.getBoundingClientRect()];
-  piece.style.zIndex = 2;
-  piece.animate([{ transform: `translate(${p.left - q.left}px,${p.top - q.top}px)` }, { transform: 'none' }], {
-    duration: 220,
-    easing: 'cubic-bezier(.2,.8,.2,1)',
+  const [p, q] = [a.getBoundingClientRect(), b.getBoundingClientRect()],
+    dx = p.left - q.left,
+    dy = p.top - q.top,
+    rows = Math.abs((from >> 3) - (to >> 3)),
+    cols = Math.abs((from & 7) - (to & 7)),
+    bend = rows * cols === 2 ? [{ transform: rows > cols ? `translate(${dx}px,0)` : `translate(0,${dy}px)`, offset: 0.66 }] : [];
+  piece.style.position = 'relative';
+  piece.style.zIndex = 3;
+  piece.animate([{ transform: `translate(${dx}px,${dy}px)` }, ...bend, { transform: 'translate(0,0)' }], {
+    duration: ms,
+    easing: 'ease-in-out',
   });
 }
 function podiumSheet() {

@@ -8,6 +8,7 @@ import base64
 ATL=json.load(open('assets/atlas.json'))
 js='\n'.join(parts)
 data=f"const ATL={json.dumps(ATL)};\nconst AV={json.dumps(av,separators=(',',':'))};\nconst HAIR={J('assets/hair.json')};\nconst BEARD={J('assets/beard.json')};\nconst WORLD={J('assets/world.json')};\nconst SHAPES={J('assets/shapes.json')};\nconst NAMES={J('data/names.json')};\nconst LANGS={J('data/langs.json')};\nconst DIAL={J('data/dialects.json')};\n"
+data+='const NOSTRA="data:image/webp;base64,%s";\n'%base64.b64encode(open('assets/nostradamus.webp','rb').read()).decode()
 data+='const HANDS=%s;\n'%json.dumps({n:'data:image/webp;base64,'+base64.b64encode(open('assets/hand_%s.webp'%n,'rb').read()).decode() for n in ('open','shut')})
 data+='const SF=%s;\n'%json.dumps({'js':open('assets/stockfish/stockfish-19-lite-single.js',encoding='utf8').read(),'wasm':base64.b64encode(open('assets/stockfish/stockfish-19-lite-single.wasm','rb').read()).decode()}).replace('</','<\\/')
 data+='const SFXDATA=%s;\n'%json.dumps({f[11:-4]:base64.b64encode(open(f,'rb').read()).decode() for f in sorted(glob.glob('assets/sfx/*.mp3'))})

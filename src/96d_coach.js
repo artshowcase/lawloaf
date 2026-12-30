@@ -1,8 +1,6 @@
 /* ===== game review: the all-white coach, pieces that walk through the moves, and the opening screen ===== */
-const chWhiteCoach = (() => {
-  const s = d => `<path d="${d}" fill="#fff" stroke="#c9ced8" stroke-width="2" stroke-linejoin="round"/>`;
-  return `<svg class="whitecoach" viewBox="0 0 100 100" role="img" aria-label="Nostradamus 19">${s('M12 100c2-20 18-27 38-27s36 7 38 27Z')}${s('M42 66h16v14q-8 7-16 0Z')}${s('M28 40c0-17 9-25 22-25s22 8 22 25c0 19-10 32-22 32S28 59 28 40Z')}${s('M23 50 26 24 34 27 36 10 47 19 56 5 62 19 77 14 71 29 83 33 73 39 77 53 68 40 62 30 55 37 50 27 42 39 38 31 31 41Z')}${s('M35 46q6-5 11 0-5 5-11 0ZM54 46q6-5 11 0-5 5-11 0Z')}<path d="M34 40l12 2M66 40l-12 2M50 50l-2 7h4M43 63q7 3 14 0M38 80l12 11 12-11" fill="none" stroke="#c9ced8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-})();
+/* Nostradamus 19 is the player's own drawing */
+const chWhiteCoach = `<img class="whitecoach" src="${NOSTRA}" alt="Nostradamus 19">`;
 let CHWHY = 0 /* the move whose explanation is open */,
   CHWALK = 0;
 /* what a move visibly does, and whether anyone can see why at a glance */

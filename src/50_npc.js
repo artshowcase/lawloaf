@@ -287,15 +287,9 @@ ACT.chat = id => {
   /* a pending answer comes once time has passed; otherwise they bring up what they last remember */
   const first = n.pend != null && S.t > n.pend ? answerAsk(n) : recallLine(n);
   save();
-  /* from six up people hold a real conversation; little ones just get greeted */
-  if (age() >= 6 && n.age >= 6) {
-    n.ask = n.said === S.t ? null : n.ask || makeTopic(n);
-    const opener = hello(n) + say(n, n.mood < -25 ? 'GREET_COLD' : 'GREET');
-    chatSheet(n, [first, npcLine(n, opener), ...(n.ask ? [npcLine(n, n.ask.q)] : [])], '');
-    if (n.ask) $('#sheetRoot .grid').insertAdjacentHTML('beforebegin', banterBtns(n));
-    return;
-  }
-  chatSheet(n, [first, npcLine(n, hello(n) + say(n, n.mood < -25 ? 'GREET_COLD' : 'GREET'))], '');
+  /* from six up you talk by typing; little ones just get greeted */
+  const greet = age() >= 6 && n.age >= 6 ? [] : [npcLine(n, hello(n) + say(n, n.mood < -25 ? 'GREET_COLD' : 'GREET'))];
+  chatSheet(n, [first, ...greet], '');
 };
 /* partners, your children and (while you are a child) your parents travel with you; everyone else stays where they live */
 const CLOSED = 'North Korea';
@@ -332,6 +326,7 @@ function chatSheet(n, lines, res) {
   const mood = n.mood < -25 ? '😠' : n.mood < 5 ? '😐' : n.mood < 35 ? '🙂' : '😄';
   const opts = Object.entries(INTER).filter(
     ([k, x]) =>
+      !['talk', 'joke', 'insult'].includes(k) &&
       (x.min || 0) <= age() &&
       age() <= (x.max ?? 999) &&
       (!x.can || x.can(n)) &&

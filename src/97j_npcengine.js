@@ -114,6 +114,8 @@ function npceSheet(p) {
       ltm: [],
     });
   if (!cs.example) cs.example = npceExample(p, cs);
+  /* everyone has something of their own going on, new each year */
+  if (!cs.now || cs.now.y !== year()) cs.now = { y: year(), x: npceLife(p) };
   p.cs = cs;
   p.tier = cs.tier || npceTier(p);
   return p;
@@ -222,7 +224,9 @@ PEOPLE YOU BOTH KNOW: ${
       .map(o => `${o.name} (their ${o.role})`)
       .join(', ') || 'nobody'
   }
+GOING ON IN YOUR LIFE RIGHT NOW: ${cs.now.x}
 RULES:
+- Be one particular person, not a helper: you have your own wants, moods and opinions, you disagree, change the subject, remember what they told you and bring up your own life. Concrete details, never generic lines.
 - Always answer in English, even if they write in another language.
 - Behave exactly as your relationship allows: strangers are guarded, bold or awkward; acquaintances stay on the surface; parents and partners are familiar or carry authority; bosses keep rank.
 - About recent events you may confront them, hint, pretend not to know while judging or scheming, or play dumb to protect them. Choose what fits your role, score and motive.
@@ -293,8 +297,7 @@ async function npceReply(p, said, extra) {
   if (ai) {
     try {
       const turns = p.cs.chat.slice(-16).map(m => ({ role: m.who === 'you' ? 'user' : 'assistant', content: npceText(m) }));
-      if (!turns.length || turns.at(-1).role !== 'user')
-        turns.push({ role: 'user', content: said || '(they are standing in front of you)' });
+      if (!turns.length || turns.at(-1).role !== 'user') turns.push({ role: 'user', content: said || '(nothing from them yet)' });
       turns.unshift({ role: 'user', content: npcePrompt(p, extra) });
       const out = await ai.json(turns, { cache: false });
       if (out?.reply)
@@ -482,9 +485,163 @@ function npceStranger(o) {
   list.length = Math.min(list.length, 8);
   return s;
 }
-/* someone comes to you. Returns true when the chat opened */
+/* ---------- they write first ---------- */
+const NPCE_NOW = {
+  kid: [
+    'a loose tooth that will not come out',
+    'a fight with their best friend over a game',
+    'a test they did not study for',
+    'a stray cat they are secretly feeding',
+    'a new bike they are scared to ride',
+    'being picked last for a team',
+    'a drawing that won a ribbon',
+    'a sleepover they were not invited to',
+  ],
+  teen: [
+    'an exam week that is eating them alive',
+    'a part-time job with an awful manager',
+    'a band that cannot agree on a name',
+    'a friend who stopped replying',
+    'saving up for a second-hand phone',
+    'a tryout they keep putting off',
+    'being grounded and pretending not to care',
+    'not knowing what to study',
+  ],
+  adult: [
+    'a rent increase they cannot argue down',
+    'a promotion that went to someone else',
+    'a side business selling food on weekends',
+    'a neighbour war over parking',
+    'trying to quit a bad habit',
+    'a car that dies at every red light',
+    'an old friend who suddenly needs money',
+    'night classes they are secretly proud of',
+    'a wedding they have to attend and cannot afford',
+  ],
+  old: [
+    'a knee that predicts the rain',
+    'a garden that the snails are winning',
+    'old photos they are sorting and crying over',
+    'a pension office that keeps losing their file',
+    'a friend from school who just passed away',
+    'learning to use video calls',
+    'a recipe they can no longer get right',
+    'wondering whether the family will visit',
+  ],
+};
+const npceLife = p =>
+  npcePick(NPCE_NOW[p.age < 13 ? 'kid' : p.age < 20 ? 'teen' : p.age < 65 ? 'adult' : 'old'], p.name + year(), 'now');
+/* without Claude */
+function npceOpener(p) {
+  const cs = p.cs,
+    cold = cs.score < -25,
+    warm = cs.score > 35,
+    said = [...cs.ltm].reverse().find(m => m.x.startsWith('They told me:'));
+  return [
+    pick(
+      cold
+        ? ['So.', 'You again.', 'Do not get excited.']
+        : warm
+          ? ['Hey you!', 'Guess who.', 'I was just thinking about you.']
+          : ['Hi.', 'Hello.', 'Got a minute?'],
+    ),
+    pick(['My head is full of this: ', 'Here is my year so far: ', 'You will not believe it: ', 'Been dealing with ']) +
+      cs.now.x +
+      '.',
+    said
+      ? `Also, you said ${said.x.slice(14)} Still true?`
+      : pick(
+          cold
+            ? ['Not that you care.', 'Your turn to be useful.']
+            : warm
+              ? ['What about you? Tell me everything.', 'I miss your face.']
+              : ['What are you up to these days?', 'How is life on your end?'],
+        ),
+  ].join(' ');
+}
+let npceReaching = 0;
+async function npceReachOut(key, why) {
+  const p = npcePersona(key),
+    life = S.id;
+  if (!p || npceReaching) return;
+  npceReaching = 1;
+  try {
+    npceCommit(p);
+    const r = (await npceAI())
+      ? await npceReply(p, '', why + ' This is the first thing you say to them today.')
+      : { reply: npceOpener(p), delta: 0, mood: p.cs.mood, memory: '', share: false };
+    if (S.id !== life) return;
+    p.cs.chat.push({ who: 'them', done: 1, i: 0, alts: [npceAlt(r)] });
+    npceCompress(p);
+    save();
+    npcePopup(p, r.reply, life);
+  } finally {
+    npceReaching = 0;
+  }
+}
+/* waits its turn behind whatever is on screen; the message is already in the history either way */
+function npcePopup(p, text, life) {
+  if (!S || S.id !== life || S.ended) return;
+  if (_sheetOpen || SCQ.length) return void setTimeout(() => npcePopup(p, text, life), 800);
+  queueScene({
+    icon: '💬',
+    title: p.name + (p.kind === 'npc' ? ' sent you a message' : ' came up to you'),
+    body: `<div class="c">${npceFace(p, 90)}</div><div class="card">${npceRich(text)}</div>`,
+    choices: [
+      { t: 'Reply', cls: 'pri', do: () => void setTimeout(() => NPCE.open(p.key), 60) },
+      { t: 'Ignore', do: () => npceIgnore(p.key) },
+    ],
+  });
+}
+function npceIgnore(key) {
+  const p = npcePersona(key);
+  if (!p) return;
+  p.cs.score = clamp(p.cs.score - 3, -100, 100);
+  if (p.kind === 'npc') p.who.bond = clamp(Math.round(30 + p.cs.score / 1.4));
+  npceKeep(p, `They ignored my message when they were ${age()}.`);
+}
+CQ.walkup = () => {
+  if (inside() || !NPCE.auto) return null;
+  const known = Object.values(S.ppl).filter(
+    n =>
+      n.alive &&
+      !n.pr &&
+      n.age >= 6 &&
+      n.cat !== 'memorial' &&
+      n.cn !== CLOSED &&
+      (age() >= 18 || n.age < 18 || ['parent', 'family'].includes(n.cat)),
+  );
+  setTimeout(() => {
+    if (!known.length) return triggerRandomEncounter(true);
+    X().encAt = S.t;
+    npceReachOut(
+      'npc:' + pick(known).id,
+      'You message them out of the blue, about your own life or something you remember about them.',
+    );
+  }, 500);
+  return null;
+};
+/* whatever anyone says to you is kept in your chat with them */
+function npceHeard(n, text, me) {
+  if (!n || !S?.ppl?.[n.id] || !text || age() < 4) return;
+  const p = npcePersona('npc:' + n.id),
+    t = String(text)
+      .replace(/<[^>]*>/g, '')
+      .slice(0, 500);
+  if (!p || p.cs.chat.slice(-6).some(m => npceText(m) === t)) return;
+  npceCommit(p);
+  p.cs.chat.push(me ? { who: 'you', text: t } : { who: 'them', done: 1, i: 0, alts: [{ r: t }] });
+  npceCompress(p);
+}
+const npceLineBase = npcLine;
+npcLine = function (n, text, me) {
+  npceHeard(n, text, me);
+  return npceLineBase(n, text, me);
+};
+
+/* someone comes to you. Returns true when they are about to speak */
 function triggerRandomEncounter(force) {
-  if (!S || S.ended || age() < 6 || inside() || (!force && (_sheetOpen || SCQ.length || NPCE.busy))) return false;
+  if (!S || S.ended || npceReaching || age() < 6 || inside() || (!force && (_sheetOpen || SCQ.length || NPCE.busy))) return false;
   const adult = age() >= 18,
     near = age() < 18 ? between(Math.max(6, age() - 1), age() + 1) : between(19, Math.max(20, Math.min(60, age() + 8))),
     sore = Object.values(S.ppl).filter(
@@ -513,8 +670,7 @@ function triggerRandomEncounter(force) {
     why = 'You run into them by chance. Open the conversation.';
   }
   X().encAt = S.t;
-  NPCE.open(key);
-  npceAnswer(key, '', why);
+  npceReachOut(key, why);
   return true;
 }
 let npceSeen = '';

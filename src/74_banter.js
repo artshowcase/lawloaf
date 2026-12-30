@@ -1,89 +1,13 @@
 /* ===== banter: people talk to you, have opinions about you, react to your life, and the swipe deck ===== */
-/* the question and your three answers are generated, then kept on the person until answered */
-function bxDo(n, i) {
-  const k = ['warm', 'plain', 'rude'][i],
-    d = [5, 1, -5][i],
-    theirs = say(n, 'R_' + k);
-  n.bond = clamp(n.bond + d, -100, 100);
-  remember(n, ['a good talk', 'a chat', 'a sharp answer'][i], d, 'talk');
-  return { theirs, note: d > 0 ? 'Bond +' + d : 'Bond ' + d };
-}
-/* the warm answer is not always on top */
-const bxOrder = () => shuffle([0, 1, 2]);
-function banterBtns(n) {
-  return `<div class="mt">${bxOrder()
-    .map(i => btn('bx', n.id + '|' + i, esc(n.ask.a[i])))
-    .join('')}</div>`;
-}
-ACT.bx = p => {
-  const [id, i] = p.split('|'),
-    n = S.ppl[id];
-  if (!n || !n.ask || n.pr) return;
-  const { q, a } = n.ask,
-    r = bxDo(n, +i);
-  n.ask = null;
-  n.said = S.t;
-  n.mood = moodOf(n);
-  save();
-  chatSheet(
-    n,
-    [npcLine(n, q), npcLine(n, a[+i], true), npcLine(n, r.theirs)],
-    `${r.note}. ${esc(thinks(n))} ${btn('bxMore', n.id, 'Keep talking')}`,
-  );
-};
-ACT.bxMore = id => {
-  const n = S.ppl[id];
-  if (!n || n.pr) return;
-  n.ask = makeTopic(n);
-  chatSheet(n, [npcLine(n, n.ask.q)], '');
-  $('#sheetRoot .grid').insertAdjacentHTML('beforebegin', banterBtns(n));
-};
+/* canned answer buttons are gone: people write to you, and you type back (97j_npcengine) */
 
 /* ---- someone walks up to you ---- */
-const STREET_ROLES = [
-  'Barista',
-  'Neighborhood oracle',
-  'Parking attendant',
-  'Retired judge',
-  'Conspiracy fan',
-  'Food stall owner',
-  'Life coach',
-  'Street musician',
-  'Tax officer',
-  'Fortune teller',
-  'Bored officer',
-];
+/* somebody writes at least once a year, sometimes twice */
 YEAR_HOOKS.push(a => {
-  if (a >= 6 && !inside() && chance(0.7)) later('walkup', between(1, 11));
+  if (a < 6 || inside()) return;
+  later('walkup', between(1, 11));
+  if (chance(0.3)) later('walkup', between(1, 11));
 });
-CQ.walkup = it => {
-  if (inside()) return null;
-  const pl = it.pl;
-  if (!pl.q) {
-    const known = liveNpcs().filter(n => !n.pr && n.age >= 6);
-    let n = known.length ? pick(known) : null;
-    if (age() >= 18 && (!known.length || chance(0.5)))
-      n = mkNpc({ role: pick(STREET_ROLES), cat: 'contact', age: clamp(age() + between(-8, 25), 19, 80), bond: 10 });
-    if (!n) return null;
-    Object.assign(pl, { who: n.id }, makeTopic(n));
-  }
-  const n = S.ppl[pl.who];
-  if (!n || !n.alive) return null;
-  if (opinion(n) === 'hate' && age() >= 6) return outScene(n);
-  return {
-    icon: '💬',
-    title: '',
-    body: moodCard(n, FELT[opinion(n)], pl.q),
-    choices: bxOrder().map(i => ({
-      t: pl.a[i],
-      do: () => {
-        const r = bxDo(n, i);
-        return npcLine(n, r.theirs) + `<p class="mut sm">${r.note}. ${esc(thinks(n))}</p>`;
-      },
-    })),
-  };
-};
-
 /* ---- what they actually think of you: assembled, and steady for a year ---- */
 const TH = {
   hate: ['a walking|a certified|a total|a professional', 'headache|warning label|clown|disaster'],
@@ -149,6 +73,7 @@ function shout(k) {
   $('#toastRoot').appendChild(e);
   setTimeout(() => e.remove(), 5000);
   logAdd(`${who.first}: “${line}”`, '');
+  npceHeard(who, line);
 }
 MONTH_HOOKS.push(reactCheck);
 /* before the click's own handler runs, so a fresh load still has a "before" picture */

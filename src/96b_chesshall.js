@@ -86,7 +86,7 @@ ACT.hallPlay = stake => {
     elo: p.elo,
     play: p.elo + (dumb ? -350 : p.act === 'sharp' ? 100 : 0),
     hall: HALLI,
-    at: S.loc,
+    town: S.loc,
     stake,
     dumb,
   });
@@ -95,7 +95,7 @@ ACT.hallPlay = stake => {
 };
 /* score: 1 you won, 0.5 draw, 0 you lost */
 function hallScore(c, score) {
-  const p = X().hall?.[c.at]?.[c.hall];
+  const p = X().hall?.[c.town || c.at]?.[c.hall];
   if (!p) return '';
   const x = X(),
     expect = 1 / (1 + 10 ** ((c.elo - chRating()) / 400));

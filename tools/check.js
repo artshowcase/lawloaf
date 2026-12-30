@@ -314,5 +314,9 @@ await t('npc assets: ride, move in, sign over the papers; people who know each o
     S.t=12*12;X().inv=[{k:'s',i:house,v:1e5,paid:1e5,yr:2000}];NPCE.open('npc:'+a.id);await ACT.npcDeed(assetId(X().inv[0])+'');
     return told&&X().inv.length===1}finally{S=JSON.parse(keep);NPCE.busy=0;closeSheet();render()}});
 await t('the event log never lands in the phone feed, and a broken save heals',()=>{const keep=JSON.stringify(S);try{X().fv=2;X().feed=[{t:0,x:'old log line',v:'public'}];logAdd('Something happened','n');return feed().length===0&&X().seen.length>0}finally{S=JSON.parse(keep)}});
+await t('chat log fills the screen and says English only; a hall game keeps its move clock',async()=>{const keep=JSON.stringify(S);try{
+    while(_sheetOpen)ACT.closeSheet();NPCE.ai=null;const a=mkNpc({age:30,cat:'contact'});NPCE.open('npc:'+a.id);await new Promise(r=>setTimeout(r,700));
+    const s=$('#npcChat').closest('.sheet').getBoundingClientRect(),g=$('#npcChat .grid').getBoundingClientRect();if(s.bottom-g.bottom>60||!/English only/.test($('#npcChat').textContent))return false;closeSheet();
+    X().chess={fen:CH_START,over:'',last:[],moves:[],start:CH_START,at:'Chad',elo:800};chPlay(chMoves(chLoad(CH_START))[0]);return X().chess.spent[0]===0}finally{S=JSON.parse(keep);closeSheet();render()}});
 await t('broken save is backed up and reported',()=>{lsSet(KEY(),'{broken');return loadSave()===null&&lsGet(KEY()+'_bak')==='{broken'&&!!SAVEERR});
 console.log(fails.length?'FAIL\n- '+fails.join('\n- '):'PASS',errs.length?errs:'');await b.close();process.exit(fails.length||errs.length?1:0)})();

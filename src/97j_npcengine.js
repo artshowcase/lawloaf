@@ -223,6 +223,7 @@ PEOPLE YOU BOTH KNOW: ${
       .join(', ') || 'nobody'
   }
 RULES:
+- Always answer in English, even if they write in another language.
 - Behave exactly as your relationship allows: strangers are guarded, bold or awkward; acquaintances stay on the surface; parents and partners are familiar or carry authority; bosses keep rank.
 - About recent events you may confront them, hint, pretend not to know while judging or scheming, or play dumb to protect them. Choose what fits your role, score and motive.
 - Short: 1 to 4 sentences, natural speech. Actions go between *asterisks*. Swear only as your profanity level says. No slurs and no hatred of any group.
@@ -337,6 +338,7 @@ function npceHTML(p) {
   const cs = p.cs,
     last = cs.chat.length - 1;
   return `<div id="npcChat" class="hall" data-page="chat"><div class="row npchead">${npceFace(p, 56)}<div style="flex:3;min-width:0"><h2>${esc(p.name)}</h2><small>${esc(p.role)} · ${p.age} · ${p.tier}${p.elo ? ' · Elo ' + p.elo : ''}</small><small>${esc(cs.mood)} · score ${Math.round(cs.score)}</small></div></div>
+  <p class="npclang">Chat is available in English only.</p>
   <div class="npclog" role="log">${cs.chat
     .map((m, i) =>
       m.who === 'you'

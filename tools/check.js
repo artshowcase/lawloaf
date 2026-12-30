@@ -307,6 +307,7 @@ await t('npc assets: ride, move in, sign over the papers; people who know each o
     const house=AL.findIndex(a=>a[0]==='Houses'),car=AL.findIndex(a=>a[0]==='Cars');X().inv=[{k:'s',i:house,v:1e5,paid:1e5,yr:2000},{k:'s',i:car,v:1e4,paid:1e4,yr:2000}];
     const a=mkNpc({age:30,cat:'contact',bond:80}),b=mkNpc({age:31,cat:'contact',bond:50});a.links=[b.id];b.links=[a.id];NPCE.open('npc:'+a.id);ACT.npcShare();
     const [h,c]=X().inv.map(assetId);await ACT.npcRide(c+'');await ACT.npcLive(h+'');if(X().inv[0].tenant!=='npc:'+a.id||!/live in their/.test(npceAssetLines(npcePersona('npc:'+a.id))))return false;
+    ACT.rentToggle(0);if(X().inv[0].rent!==0)return false;ACT.npcEvict(h+'');await new Promise(r=>setTimeout(r,50));if(X().inv[0].tenant||'rent' in X().inv[0])return false;NPCE.busy=0;
     ACT.npcDeedAsk(h+'');await ACT.npcDeed(h+'');if(X().inv.length!==1||a.owns.length!==1)return false;
     a.cs.chat.at(-1).done=0;Object.assign(a.cs.chat.at(-1).alts[0],{k:'They are moving abroad',s:true});ACT.closeSheet();
     const told=b.cs&&b.cs.ltm.some(m=>/Heard from/.test(m.x));

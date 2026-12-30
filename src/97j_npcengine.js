@@ -709,6 +709,7 @@ ACT.npcLive = id => {
     10,
     `*holds out the keys* The ${itemName(e)} is yours to live in.`,
     p => {
+      if (!e.tenant) e.was = e.rent;
       e.tenant = p.key;
       e.rent = 0;
       logAdd(`${p.name} moved into your ${itemName(e)}.`, 'g');
@@ -722,7 +723,9 @@ ACT.npcEvict = id => {
   if (!e || !p || e.tenant !== p.key || NPCE.busy) return;
   npceCommit(p);
   delete e.tenant;
-  e.rent = 1;
+  if (e.was === undefined) delete e.rent;
+  else e.rent = e.was;
+  delete e.was;
   p.cs.score = clamp(p.cs.score - 15, -100, 100);
   if (p.kind === 'npc') p.who.bond = clamp(Math.round(30 + p.cs.score / 1.4));
   const said = `I need the keys to the ${itemName(e)} back.`;

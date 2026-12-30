@@ -430,6 +430,7 @@ ACT.fence = i => {
 };
 ACT.rentToggle = i => {
   const e = X().inv[+i];
+  if (e.tenant) return toast('Someone you know lives there. Ask for the keys back first.');
   e.rent = e.rent === 0 ? 1 : 0;
   hr();
 };

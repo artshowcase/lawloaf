@@ -1,95 +1,19 @@
-/* ===== feel: paper sounds (synthesised, no files), a burst per kind of button, and the age-up loading page ===== */
-let AC = null,
-  NOISE = null;
+/* ===== feel: recorded sounds only (ElevenLabs files in assets/sfx), a burst per kind of button, and the age-up loading page ===== */
+let AC = null;
 function audio() {
   AC = AC || new (window.AudioContext || window.webkitAudioContext)();
   if (AC.state === 'suspended') AC.resume();
-  if (!NOISE) {
-    NOISE = AC.createBuffer(1, AC.sampleRate, AC.sampleRate);
-    const d = NOISE.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  }
   return AC;
 }
-/* a soft envelope; a paper grain is filtered noise through it, a note is an oscillator */
-function envelope(at, dur, vol) {
-  const g = AC.createGain();
-  g.gain.setValueAtTime(0.0001, at);
-  g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol * SET.vol), at + 0.008);
-  g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
-  g.connect(AC.destination);
-  return g;
-}
-function paper(at, dur, from, to, vol = 1, q = 0.9) {
-  const s = AC.createBufferSource(),
-    f = AC.createBiquadFilter();
-  s.buffer = NOISE;
-  f.type = 'bandpass';
-  f.Q.value = q;
-  f.frequency.setValueAtTime(from, at);
-  f.frequency.exponentialRampToValueAtTime(to, at + dur);
-  s.connect(f);
-  const g = envelope(at, dur, vol);
-  f.connect(g);
-  s.start(at, Math.random() * 0.5);
-  s.stop(at + dur + 0.02);
-}
-function note(at, freq, dur, vol = 0.6, type = 'sine', to) {
-  const o = AC.createOscillator();
-  o.type = type;
-  o.frequency.setValueAtTime(freq, at);
-  if (to) o.frequency.exponentialRampToValueAtTime(to, at + dur);
-  o.connect(envelope(at, dur, vol));
-  o.start(at);
-  o.stop(at + dur + 0.02);
-}
-const SOUNDS = {
-  tap: t => paper(t, 0.06, 2600 + Math.random() * 1400, 1800, 1.3),
-  flip: t => {
-    paper(t, 0.16, 900, 4800, 1, 0.7);
-    paper(t + 0.12, 0.07, 3600, 1600, 0.8);
-  },
-  crumple: t => {
-    for (let i = 0; i < 7; i++) paper(t + i * 0.028, 0.045, 700 + Math.random() * 2200, 500, 1.1, 2);
-  },
-  cash: t => {
-    paper(t, 0.09, 500, 250, 1.4, 1.5);
-    note(t + 0.08, 1568, 0.35, 0.45, 'triangle');
-    note(t + 0.16, 2093, 0.55, 0.5, 'triangle');
-    note(t + 0.16, 4186, 0.3, 0.12);
-  },
-  coin: t => {
-    note(t, 988, 0.08, 0.35, 'square');
-    note(t + 0.08, 1319, 0.3, 0.3, 'square');
-  },
-  stamp: t => {
-    note(t, 160, 0.14, 1.2, 'sine', 60);
-    paper(t, 0.08, 800, 300, 1.2);
-  },
-  heart: t => {
-    note(t, 523, 0.18, 0.5);
-    note(t + 0.12, 784, 0.35, 0.45);
-  },
-  punch: t => {
-    note(t, 220, 0.11, 1.3, 'sine', 45);
-    paper(t, 0.05, 1500, 400, 1.5);
-  },
-  chime: t => [659, 784, 1047].forEach((f, i) => note(t + i * 0.08, f, 0.4, 0.4, 'triangle')),
-  pencil: t => [0, 0.07, 0.15].forEach(d => paper(t + d, 0.055, 5200, 3400, 0.8, 3)),
-};
 function recorded(k) {
   if (SET.mute || !SFX_FILES[k]) return;
   try {
     playFile(k);
   } catch (e) {}
 }
+/* a message has its own sound, every button shares one; a missing file is silence, never a made-up sound */
 function sfx(k) {
-  if (SET.mute) return;
-  try {
-    audio();
-    if (SFX_FILES[k]) return playFile(k);
-    (SOUNDS[k] || SOUNDS.tap)(AC.currentTime);
-  } catch (e) {}
+  recorded(k === 'chime' || k === 'notify' ? 'notify' : 'tap');
 }
 
 /* build.py fills this from assets/sfx */
@@ -103,7 +27,7 @@ function playFile(k) {
         vol = a.createGain();
       src.buffer = buf;
       /* strikes should be felt: the game's quiet default is for clicks */
-      vol.gain.value = Math.min(1, (SET.vol ?? 0.25) * 3);
+      vol.gain.value = Math.min(1, (SET.vol ?? 0.25) * (k === 'tap' ? 1.5 : 3));
       src.connect(vol).connect(a.destination);
       src.start();
       PLAYING.add(src);

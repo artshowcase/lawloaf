@@ -226,6 +226,7 @@ PEOPLE YOU BOTH KNOW: ${
       .join(', ') || 'nobody'
   }
 GOING ON IN YOUR LIFE RIGHT NOW: ${cs.now.x}
+THE PLAYER'S REAL SITUATION: ${npceState()}. When they ask for help or advice, give concrete, useful advice based on these facts and coloured by your character, job and motive.
 RULES:
 - Never repeat a sentence anyone has already used. Others recently said: ${
     Object.values(S.ppl)
@@ -263,6 +264,143 @@ const npceFlip = t =>
     /\b(i am|i|me|my|mine|you are|you|your)\b/g,
     w => ({ 'i am': 'you are', i: 'you', me: 'you', my: 'your', mine: 'yours', 'you are': 'I am', you: 'I', your: 'my' })[w],
   );
+/* real advice, from your actual situation, in this person's voice */
+const npceState = () =>
+  `age ${age()}, ${money(S.cash)} cash, ${money(X().sav || 0)} in savings, ${money(S.debt || 0)} debt, health ${Math.round(S.stats.H)}, job ${age() < 5 ? 'none' : S.job || 'none'}, ${S.ap} actions left this year`;
+function npceAdvice(p, q) {
+  const asks =
+    /advice|help|tips?\b|how (do|can|should|would) i|what (should|do) i|should i|teach me|i need|i want|any idea|\?/.test(q);
+  const a = age(),
+    broke = S.cash < 2000,
+    H = Math.round(S.stats.H);
+  const T = [
+    [
+      'money',
+      /money|broke|sav(e|ing)|rich|earn|invest|stock|cash|debt|loan/,
+      () =>
+        S.debt > 0
+          ? `You owe ${money(S.debt)}. Clear that before you buy anything, because interest eats you alive.`
+          : a < 10
+            ? `You have ${money(S.cash)}. Put it in the bank and ask your family before you spend it.`
+            : a < 18
+              ? `With ${money(S.cash)} at ${a}, open the bank and save most of it. Savings earn interest while you study.`
+              : broke
+                ? `You only have ${money(S.cash)}. Get steady pay first, then move a little into savings every year.`
+                : S.cash < 100000
+                  ? `You have ${money(S.cash)}. Keep half in savings and only put into stocks what you can stand to lose.`
+                  : `${money(S.cash)} sitting still is wasted. Buy property that pays rent, or start a company.`,
+    ],
+    [
+      'biz',
+      /company|business|startup|sell/,
+      () =>
+        a < 18
+          ? 'You cannot register a company before 18. Save the starting money now.'
+          : 'Start in a cheap trade like apps, raise product quality first, and only then pay for marketing.',
+    ],
+    [
+      'school',
+      /school|study|exam|grade|class|college|law school|bar exam/,
+      () =>
+        a < 18
+          ? 'Spend an action on studying every year. Small steady work beats one panic night.'
+          : 'If you want a law career, finish your studies and pass the bar before chasing office.',
+    ],
+    [
+      'job',
+      /job|work|career|boss|promot/,
+      () =>
+        a < 18
+          ? `At ${a} your job is school. Try things and see what you are good at.`
+          : S.job && S.job !== 'Hustler'
+            ? `As a ${S.job}, keep your name clean and take the promotion when it comes.`
+            : 'Pick one trade and stick to it for a few years instead of hustling forever.',
+    ],
+    [
+      'health',
+      /health|sick|tired|hurt|pain|doctor|gym|fit/,
+      () =>
+        H < 50
+          ? `Your health is ${H}. See a doctor and skip anything risky until it is back up.`
+          : `Your health is ${H}, so keep it there: exercise, sleep, and do not pick fights.`,
+    ],
+    [
+      'law',
+      /police|jail|crime|arrest|lawyer|court|steal/,
+      () =>
+        S.rep.und > 30
+          ? 'People are already talking about you. Lie low for a year and do nothing shady.'
+          : 'Stay clean. One record follows you into every job and election.',
+    ],
+    [
+      'love',
+      /love|dat(e|ing)|crush|girlfriend|boyfriend|marry|marriage/,
+      () =>
+        a < 18
+          ? 'Make friends first. Nothing needs rushing at your age.'
+          : 'Say what you mean, spend time and not only money, and notice how they treat waiters.',
+    ],
+    [
+      'sad',
+      /sad|lonely|stress|depress|anxious|worried|scared|cry/,
+      () => 'Do not carry it alone. Tell me what set it off, then do one small thing today that you are good at.',
+    ],
+    [
+      'fight',
+      /fight|box|punch|bully/,
+      () =>
+        a < 18
+          ? 'Walk away and tell an adult you trust. Winning a fight can still lose you a lot.'
+          : 'Train before you step in, guard when you are tired, and never fight angry.',
+    ],
+    [
+      'chess',
+      /chess|opening|checkmate/,
+      () => 'Before every move, ask what their last one attacks. Then take the middle and castle early.',
+    ],
+    [
+      'next',
+      /what (should|do) i do|bored|advice|help me|any idea/,
+      () =>
+        H < 40
+          ? `First your health, it is ${H}. See a doctor.`
+          : S.debt > 0
+            ? `Pay down the ${money(S.debt)} you owe before anything else.`
+            : S.ap > 0
+              ? `You still have ${S.ap} action${S.ap > 1 ? 's' : ''} left this year. Study, train or see someone before you age up.`
+              : 'You have used this year up. Age up, then come and tell me what happened.',
+    ],
+  ];
+  const hit = T.find(t => t[1].test(q) && (asks || t[0] === 'sad'));
+  if (!hit) return '';
+  const role = p.role.toLowerCase(),
+    expert = {
+      money: /bank|account|invest|trader/,
+      health: /doctor|nurse/,
+      law: /lawyer|judge|officer|police/,
+      school: /teacher|professor|classmate/,
+    }[hit[0]],
+    trait = p.cs.traits[0],
+    lead = expert?.test(role)
+      ? `Speaking as your ${role}:`
+      : p.tier === 'Parent'
+        ? 'Listen to me.'
+        : p.cs.score < -25
+          ? 'Why ask me? Fine.'
+          : p.age < 13
+            ? 'My mum says this.'
+            : '',
+    end = /greedy/.test(trait)
+      ? 'And if it pays off, remember who told you.'
+      : /cruel/.test(trait)
+        ? 'Not that you will listen.'
+        : /kind|loyal/.test(trait)
+          ? 'Come find me if it goes wrong.'
+          : /proud/.test(trait)
+            ? 'That is how I would do it, and I am usually right.'
+            : `I am learning things the hard way too, with ${p.cs.now.x}.`;
+  return [lead, hit[2](), end].filter(Boolean).join(' ');
+}
 function npceAnswerTo(p, said) {
   const cs = p.cs,
     q = npceClean(said),
@@ -270,7 +408,7 @@ function npceAnswerTo(p, said) {
     cold = cs.score < -25,
     warm = cs.score > 35,
     kid = p.age < 13,
-    news = npceAware(p)[0],
+    news = npceAware(p).find(x => /^You /.test(x)),
     life = cs.now.x,
     kin = npceKnows(p).find(o => q.includes(o.name.split(' ')[0].toLowerCase())),
     one = a => pick(a.filter(x => !cs.chat.slice(-6).some(m => m.who === 'them' && npceText(m).includes(x)))) || pick(a);
@@ -311,7 +449,7 @@ function npceAnswerTo(p, said) {
     [/\bhow old\b|\byour age\b/, () => [`I am ${p.age}. Why?`]],
     [
       /what (did|have) i (do|done)|did you hear|heard (about|what)|you know what i did/,
-      () => (news ? [`I heard this: ${news}`] : ['I have not heard anything. Go do something worth talking about.']),
+      () => (news ? [`I heard y${news.slice(1)}`] : ['I have not heard anything. Go do something worth talking about.']),
     ],
     [
       /\b(school|class|exam|teacher|homework|study)\b/,
@@ -360,6 +498,12 @@ function npceAnswerTo(p, said) {
       () => ['Stop it, you will make me blush.', 'Thanks. I needed that today.'],
     ],
   ];
+  if (!NPCE_INSULT.test(said)) {
+    if (/tell me about (yourself|you)|your (life|story|dream|goal)|what do you (want|like)/.test(q))
+      return `Me? I ${cs.backstory}. These days it is ${life}, and what I want most is ${String(cs.motive).replace(/^wants? (to )?/, 'to ')}.`;
+    const tip = npceAdvice(p, q);
+    if (tip) return tip;
+  }
   if (kin) return one([`${kin.name}? Of course I know them. ${rnd() < 0.5 ? 'We talked not long ago.' : 'What about them?'}`]);
   for (const [re, f] of R) if (re.test(re === NPCE_INSULT ? said : bare) || re.test(q)) return one(f());
   const ask = bare.match(/^(do|does|can|could|are|is|have|did|will|would) you (.+)/);
@@ -395,12 +539,12 @@ function npceLocal(p, said) {
           ? ['*grins*', '*leans in*', '*nods*']
           : ['*shrugs*', '*tilts head*', '*glances over*'],
     ),
-    news = npceAware(p)[0];
+    news = npceAware(p).find(x => /^You /.test(x));
   let reply = npceAnswerTo(p, said);
   /* they bring up the latest thing you did, once */
   if (news && cs.told !== news && said && !NPCE_INSULT.test(said) && rnd() < 0.5) {
     cs.told = news;
-    reply += ` Also, I heard about this: ${news}`;
+    reply += ` Also, I heard y${news.slice(1)}`;
   }
   return {
     reply: `${act} ${reply}`,
@@ -480,7 +624,9 @@ function npceHTML(p) {
               : ''
           }`,
     )
-    .join('')}${NPCE.busy ? '<div class="msg them typing">typing…</div>' : ''}</div>
+    .join(
+      '',
+    )}${NPCE.busy ? `<div class="msg them typing" role="status"><i></i><i></i><i></i><span>${esc(p.name.split(' ')[0])} is typing</span></div>` : ''}</div>
   <div class="npcbar"><textarea id="npcIn" rows="2" maxlength="500" aria-label="Your message" placeholder="Say anything. *Actions* go in stars.">${esc(NPCE.draft || '')}</textarea><button class="btn pri" data-a="npcSend" ${NPCE.busy ? 'disabled' : ''}>Send</button></div>
   <div class="grid">${npceActions(p)}</div></div>`;
 }
@@ -526,7 +672,10 @@ async function npceAnswer(key, said, extra, again) {
   const held = again ? p.cs.chat.pop() : null;
   let r;
   try {
+    const t = Date.now();
     r = await npceReply(p, said, extra);
+    /* people take a moment to type; tests switch NPCE.auto off and skip the wait */
+    if (NPCE.auto) await new Promise(ok => setTimeout(ok, Math.min(2200, 700 + r.reply.length * 8) - (Date.now() - t)));
   } finally {
     NPCE.busy = 0;
   }
@@ -1150,7 +1299,7 @@ function npceVary(s) {
 /* drop: sentences already said are left out, as long as something new remains */
 function npceUnique(text, drop) {
   const clean = String(text).replace(/\b([a-z’']{2,})( \1\b)+/gi, '$1'),
-    parts = clean.match(/\*[^*]*\*|[^.!?*]+[.!?]*|[.!?]+/g) || [clean],
+    parts = clean.match(/\*[^*]*\*|[^*]+?(?:[.!?]+(?=\s|\*|$)|(?=\*)|$)/g) || [clean],
     seen = new Set(),
     out = [];
   let acts = '';
@@ -1176,12 +1325,9 @@ npceLocal = function (p, said) {
   return r;
 };
 const npceOpenerBase = npceOpener;
-npceOpener = (p, deed) => npceUnique(npceOpenerBase(p, deed), true);
+npceOpener = (p, deed) => npceUnique(npceOpenerBase(p, deed));
 const npceSayBase = say;
 say = function (n, o, extra) {
-  if (!n) return npceSayBase(n, o, extra);
-  let line = npceSayBase(n, o, extra);
-  for (let i = 0; i < 6 && (line.match(/[^.!?]+[.!?]*/g) || []).some(s => npceUsed(s.trim())); i++)
-    line = npceSayBase(n, o, extra);
-  return npceUnique(line);
+  const line = npceSayBase(n, o, extra);
+  return n ? npceUnique(line) : line;
 };

@@ -19,7 +19,7 @@ function recordPlayerAction(actionText, visibility = 'public') {
 const npceLog = logAdd;
 logAdd = function (text, cls) {
   npceLog(text, cls);
-  if ((cls === 'g' || cls === 'b') && !/→/.test(text)) npceStir(text, cls);
+  if ((cls === 'g' || cls === 'b') && /^You /.test(text)) npceStir(text, cls); /* only your own deeds, never raw reports */
   recordPlayerAction(
     text,
     /stole|steal|brib|launder|killed|murder|smuggl|evad|affair|cheat/i.test(text)
@@ -255,6 +255,8 @@ const npceClean = t =>
     .replace(/\bu\b/g, 'you')
     .replace(/\br\b/g, 'are')
     .replace(/\bur\b/g, 'your')
+    .replace(/\bilove\b/g, 'i love')
+    .replace(/\byea\b/g, 'yes')
     .replace(/\bim\b/g, 'i am')
     .replace(/\s+/g, ' ')
     .trim();
@@ -274,6 +276,19 @@ function npceAdvice(p, q) {
     broke = S.cash < 2000,
     H = Math.round(S.stats.H);
   const T = [
+    [
+      'tax',
+      /\btax|evade|audit/,
+      () =>
+        'Evading is a crime, and one audit can cost more than the tax. The Bank tab has honest, offshore and evade: offshore is the cheaper gamble, honest lets you sleep.',
+    ],
+    [
+      'travel',
+      /travel|passport|visa|abroad|flight|fly\b/,
+      () => 'You need a passport from the ID office, then a visa from the embassy for each country.',
+    ],
+    ['loan', /\bloan|borrow from the bank/, () => 'Banks want your ID and your signature. Borrow only what you can repay.'],
+    ['food', /hungry|food|\beat\b|dinner|lunch/, () => 'The restaurant in Services feeds you properly. Do not skip meals.'],
     [
       'money',
       /money|broke|sav(e|ing)|rich|earn|invest|stock|cash|debt|loan/,
@@ -371,7 +386,7 @@ function npceAdvice(p, q) {
               : 'You have used this year up. Age up, then come and tell me what happened.',
     ],
   ];
-  const hit = T.find(t => t[1].test(q) && (asks || t[0] === 'sad'));
+  const hit = T.find(t => t[1].test(q) && (asks || t[0] !== 'next'));
   if (!hit) return '';
   const role = p.role.toLowerCase(),
     expert = {
@@ -491,7 +506,13 @@ function npceAnswerTo(p, said) {
       () =>
         cold
           ? ['That is new. I do not believe you.']
-          : ['That is nice to hear. I care about you too.', 'You are going to make me soft.'],
+          : p.tier === 'Partner'
+            ? [
+                'I love you too. Come here.',
+                'Say that again, slower. I love you too.',
+                'Good, because you are stuck with me. I love you.',
+              ]
+            : ['That is nice to hear. I care about you too.', 'You are going to make me soft.'],
     ],
     [
       /\b(great|cool|awesome|smart|nice|good job|the best|kind)\b.*\byou\b|\byou\b.*\b(great|cool|awesome|smart|nice|the best|kind|pretty)\b/,
@@ -501,7 +522,14 @@ function npceAnswerTo(p, said) {
   if (!NPCE_INSULT.test(said)) {
     if (/tell me about (yourself|you)|your (life|story|dream|goal)|what do you (want|like)/.test(q))
       return `Me? I ${cs.backstory}. These days it is ${life}, and what I want most is ${String(cs.motive).replace(/^wants? (to )?/, 'to ')}.`;
-    const tip = npceAdvice(p, q);
+    const before = [...cs.chat].reverse().find(m => m.who === 'you' && npceClean(m.text) !== q),
+      /* "it" and "that" mean whatever you were just talking about */
+      about = /\b(it|that|this one)\b/.test(q) && before ? q + ' ' + npceClean(before.text) : q;
+    const work = p.kind === 'staff' && staffAnswer(p, q);
+    if (work) return work;
+    const tip = /\bi (really )?(love|like|miss) you\b/.test(q)
+      ? ''
+      : npceAdvice(p, /\btax|evade/.test(about) && !/\btax|evade/.test(q) ? about : q);
     if (tip) return tip;
   }
   if (kin) return one([`${kin.name}? Of course I know them. ${rnd() < 0.5 ? 'We talked not long ago.' : 'What about them?'}`]);
@@ -523,11 +551,14 @@ function npceAnswerTo(p, said) {
         ? 'No? Fine. Then what do you want to talk about?'
         : `Right. Anyway, about ${life}: what would you do?`,
     ]);
-  const back = npceFlip(q.replace(/[.!?]+$/, '')).slice(0, 80);
+  /* nothing matched: say something of their own, never your words back */
   return one([
-    `So ${back}. When did that start?`,
-    `Wait, ${back}? Tell me what happened.`,
-    `If ${back}, how do you feel about it?`,
+    `I am not sure what to say to that. My head is half on ${life}.`,
+    'You have my attention. Do you want advice, or just someone to hear it?',
+    'Go on, give me the whole story.',
+    `That is a new one. Meanwhile I am still stuck with ${life}.`,
+    'I would need more than that to have an opinion.',
+    'Fine by me. What happens next?',
   ]);
 }
 function npceLocal(p, said) {
@@ -541,11 +572,6 @@ function npceLocal(p, said) {
     ),
     news = npceAware(p).find(x => /^You /.test(x));
   let reply = npceAnswerTo(p, said);
-  /* they bring up the latest thing you did, once */
-  if (news && cs.told !== news && said && !NPCE_INSULT.test(said) && rnd() < 0.5) {
-    cs.told = news;
-    reply += ` Also, I heard y${news.slice(1)}`;
-  }
   return {
     reply: `${act} ${reply}`,
     delta: NPCE_INSULT.test(said) ? -5 : /thank|sorry|please|like you|great/i.test(said) ? 3 : 1,

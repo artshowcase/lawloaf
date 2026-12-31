@@ -322,5 +322,13 @@ await t('yearly message: popup with Reply or Ignore, kept in history, ignoring c
     while(_sheetOpen)ACT.closeSheet();SCQ.length=0;S.t=360;S.pres=null;S.ended=0;S.flags.inside=0;NPCE.ai=null;
     const n=mkNpc({age:30,cat:'friend',bond:60});await npceReachOut('npc:'+n.id,'hi');const sc=n.cs.score,sent=n.cs.chat.at(-1).who==='them'&&n.cs.chat.at(-1).alts[0].r.includes(n.cs.now.x);
     ACT.sc('0|1');return sent&&n.cs.score===sc-3&&!$('#npcChat')}finally{S=JSON.parse(keep);SCQ.length=0;closeSheet();render()}});
+await t('without Claude, replies fit what was said; what you do makes someone write about it; new industries',async()=>{const keep=JSON.stringify(S),auto=NPCE.auto;try{
+    while(_sheetOpen)ACT.closeSheet();SCQ.length=0;S.t=360;S.pres=null;S.ended=0;S.flags.inside=0;NPCE.ai=null;
+    const n=mkNpc({age:30,cat:'friend',bond:60}),p=npcePersona('npc:'+n.id);
+    if(!npceAnswerTo(p,'huh').includes(p.cs.now.x)||!npceAnswerTo(p,'WTF R U SAYING').includes(p.cs.now.x)||!npceAnswerTo(p,'how r u').includes(p.cs.now.x))return false;
+    if(!/speak tagalog/i.test(npceAnswerTo(p,'do u know how to speak tagalog')))return false;
+    NPCE.auto=true;X().stirAt=-99;for(let i=0;i<40&&X().stirAt===-99;i++)logAdd('You bought a yacht.','g');await new Promise(r=>setTimeout(r,900));
+    const hit=Object.values(S.ppl).some(o=>o.cs?.chat.some(m=>m.who==='them'&&/yacht/.test(m.alts[m.i].r)));
+    return hit&&['hotel','airline','water'].every(i=>indOf(i))}finally{NPCE.auto=auto;S=JSON.parse(keep);SCQ.length=0;closeSheet();render()}});
 await t('broken save is backed up and reported',()=>{lsSet(KEY(),'{broken');return loadSave()===null&&lsGet(KEY()+'_bak')==='{broken'&&!!SAVEERR});
 console.log(fails.length?'FAIL\n- '+fails.join('\n- '):'PASS',errs.length?errs:'');await b.close();process.exit(fails.length||errs.length?1:0)})();

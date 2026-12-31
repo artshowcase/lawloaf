@@ -12,9 +12,13 @@ let HALLI = -1;
 function hallRoom() {
   const all = X().hall || (X().hall = {});
   if (!all[S.loc]) {
-    const names = NAMES[C(S.loc).nm] || NAMES.en;
+    const fresh = g => {
+      const n = makeName(C(S.loc).nm, g);
+      NameDeck.claim({ first: n.first, name: n.full });
+      return n.full;
+    };
     all[S.loc] = HALL.map(([elo, a, g]) => ({
-      name: pick(names[g]) + ' ' + pick(names.l),
+      name: fresh(g),
       elo: elo + between(-60, 60),
       lk: lookRandom(g),
       w: 0,

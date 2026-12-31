@@ -1801,8 +1801,10 @@ function makeName(nm, g) {
   const p = NAMES[nm] || NAMES.en,
     first = NameDeck.first(p, g),
     taken = usedNames('usedFullNames');
+  /* surnames are not reused either; family is given theirs by hand */
+  const lasts = new Set([...taken].map(f => f.slice(f.indexOf(' ') + 1)));
   let last = pick(p.l);
-  for (let i = 0; i < 40 && taken.has(first + ' ' + last); i++) last = pick(i < 20 ? p.l : NameDeck.every('l'));
+  for (let i = 0; i < 80 && lasts.has(last); i++) last = pick(i < 30 ? p.l : NameDeck.every('l'));
   return { first, last, full: first + ' ' + last };
 }
 const LNAME = c => (LANGS[c] || {}).name || c.toUpperCase();
@@ -16666,9 +16668,13 @@ let HALLI = -1;
 function hallRoom() {
   const all = X().hall || (X().hall = {});
   if (!all[S.loc]) {
-    const names = NAMES[C(S.loc).nm] || NAMES.en;
+    const fresh = g => {
+      const n = makeName(C(S.loc).nm, g);
+      NameDeck.claim({ first: n.first, name: n.full });
+      return n.full;
+    };
     all[S.loc] = HALL.map(([elo, a, g]) => ({
-      name: pick(names[g]) + ' ' + pick(names.l),
+      name: fresh(g),
       elo: elo + between(-60, 60),
       lk: lookRandom(g),
       w: 0,
@@ -19252,6 +19258,14 @@ PEOPLE YOU BOTH KNOW: ${
   }
 GOING ON IN YOUR LIFE RIGHT NOW: ${cs.now.x}
 RULES:
+- Never repeat a sentence anyone has already used. Others recently said: ${
+    Object.values(S.ppl)
+      .filter(o => o !== p.who)
+      .flatMap(o => (o.cs?.chat || []).filter(m => m.who === 'them').slice(-1))
+      .slice(-8)
+      .map(m => npceText(m).slice(0, 80))
+      .join(' / ') || 'nothing yet'
+  }
 - Answer exactly what they just said first. Never reply with filler such as "tell me more".
 - Be one particular person, not a helper: you have your own wants, moods and opinions, you disagree, change the subject, remember what they told you and bring up your own life. Concrete details, never generic lines.
 - Always answer in English, even if they write in another language.
@@ -19447,7 +19461,7 @@ async function npceReply(p, said, extra) {
       const out = await ai.json(turns, { cache: false });
       if (out?.reply)
         return {
-          reply: String(out.reply).slice(0, 900),
+          reply: npceUnique(String(out.reply).slice(0, 900), true),
           delta: clamp(+out.delta || 0, -6, 6),
           mood: String(out.mood || p.cs.mood).slice(0, 20),
           memory: String(out.memory || ''),
@@ -19615,11 +19629,12 @@ document.addEventListener('keydown', e => {
 /* ---------- encounters ---------- */
 function npceStranger(o) {
   const list = X().strangers || (X().strangers = []),
-    g = o.g || pick(['m', 'f']),
-    names = NAMES[C(S.at || S.loc).nm] || NAMES.en;
+    g = o.g || pick(['m', 'f']);
+  const nmz = makeName(C(S.at || S.loc).nm, g);
+  NameDeck.claim({ first: nmz.first, name: nmz.full });
   const s = {
     id: 's' + S.uid++,
-    name: pick(names[g]) + ' ' + pick(names.l),
+    name: nmz.full,
     g,
     age: o.age,
     lk: lookRandom(g),
@@ -20114,6 +20129,92 @@ ACT.npcDeed = id => {
     },
     'you want nothing from them',
   );
+};
+
+/* ---------- nothing anyone says is ever said twice: one book for every person and every life ---------- */
+let NPCE_BOOK = null;
+function npceBook() {
+  if (!NPCE_BOOK) {
+    let kept = [];
+    try {
+      kept = JSON.parse(localStorage.getItem('ll2_said')) || [];
+    } catch (e) {}
+    NPCE_BOOK = new Set(kept);
+  }
+  return NPCE_BOOK;
+}
+const npceKey = s =>
+  npceHash(
+    s
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim(),
+  );
+const npceUsed = s => npceBook().has(npceKey(s));
+const npceMark = s => npceBook().add(npceKey(s));
+function npceSaveBook() {
+  try {
+    localStorage.setItem('ll2_said', JSON.stringify([...npceBook()]));
+  } catch (e) {} /* shortcut: a full store forgets only after a reload; prune oldest if it ever fills */
+}
+const NPCE_LEAD =
+    'Honestly|Look|Well|Listen|Okay|Anyway|So|Seriously|Hmm|Right|Alright|Truly|For real|I mean|Come on|Mind you|To be fair|Between us|Frankly|Now|Oh|Hey|Still|Again'.split(
+      '|',
+    ),
+  NPCE_TAIL =
+    'you know|I guess|if you ask me|for what it is worth|believe me|no joke|that is all|I swear|just saying|more or less|these days|at least|trust me|mind you|really|apparently|somehow|as always|for now|between us|I think|you hear|is what I say|and that is that'.split(
+      '|',
+    );
+/* the same sentence, said a way nobody has said it */
+function npceVary(s) {
+  const end = s.match(/[.!?]+$/)?.[0] || '.',
+    body = s.slice(0, s.length - (s.match(/[.!?]+$/)?.[0] || '').length),
+    low = /^(I\b|I’|I')/.test(body) ? body : body[0].toLowerCase() + body.slice(1),
+    lead = npceHash(body) % NPCE_LEAD.length;
+  for (let j = 0; j <= NPCE_TAIL.length; j++)
+    for (let i = 0; i < NPCE_LEAD.length; i++) {
+      const out = `${NPCE_LEAD[(lead + i) % NPCE_LEAD.length]}, ${low}${j ? ', ' + NPCE_TAIL[j - 1] : ''}${end}`;
+      if (!npceUsed(out)) return out;
+    }
+  return s;
+}
+/* drop: sentences already said are left out, as long as something new remains */
+function npceUnique(text, drop) {
+  const clean = String(text).replace(/\b([a-z’']{2,})( \1\b)+/gi, '$1'),
+    parts = clean.match(/\*[^*]*\*|[^.!?*]+[.!?]*|[.!?]+/g) || [clean],
+    seen = new Set(),
+    out = [];
+  let acts = '';
+  for (const raw of parts) {
+    const s = raw.trim();
+    if (!s || seen.has(npceKey(s))) continue;
+    seen.add(npceKey(s));
+    if (!/[a-z0-9]/i.test(s)) out.push(s);
+    else if (!npceUsed(s)) out.push(s);
+    else if (s.startsWith('*')) continue;
+    else if (!drop) out.push(npceVary(s));
+    else acts = acts || s;
+  }
+  if (acts && !out.some(s => !s.startsWith('*') && /[a-z]/i.test(s))) out.push(npceVary(acts));
+  out.forEach(npceMark);
+  npceSaveBook();
+  return out.join(' ');
+}
+const npceLocalBase = npceLocal;
+npceLocal = function (p, said) {
+  const r = npceLocalBase(p, said);
+  r.reply = npceUnique(r.reply, true);
+  return r;
+};
+const npceOpenerBase = npceOpener;
+npceOpener = (p, deed) => npceUnique(npceOpenerBase(p, deed), true);
+const npceSayBase = say;
+say = function (n, o, extra) {
+  if (!n) return npceSayBase(n, o, extra);
+  let line = npceSayBase(n, o, extra);
+  for (let i = 0; i < 6 && (line.match(/[^.!?]+[.!?]*/g) || []).some(s => npceUsed(s.trim())); i++)
+    line = npceSayBase(n, o, extra);
+  return npceUnique(line);
 };
 
 

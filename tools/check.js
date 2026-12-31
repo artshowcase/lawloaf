@@ -330,5 +330,13 @@ await t('without Claude, replies fit what was said; what you do makes someone wr
     NPCE.auto=true;X().stirAt=-99;for(let i=0;i<40&&X().stirAt===-99;i++)logAdd('You bought a yacht.','g');await new Promise(r=>setTimeout(r,900));
     const hit=Object.values(S.ppl).some(o=>o.cs?.chat.some(m=>m.who==='them'&&/yacht/.test(m.alts[m.i].r)));
     return hit&&['hotel','airline','water'].every(i=>indOf(i))}finally{NPCE.auto=auto;S=JSON.parse(keep);SCQ.length=0;closeSheet();render()}});
+await t('nobody repeats a sentence or a name',()=>{const keep=JSON.stringify(S);try{
+    const a=npceUnique('I am the the best. Come here.',true),b=npceUnique('I am the best. Come here.',true),c=npceUnique('I am the best. Come here.',true);
+    if(/the the/.test(a)||new Set([a,b,c]).size!==3)return false;
+    const lines=[];for(let i=0;i<40;i++){const n=mkNpc({age:30,cat:'friend'});lines.push(say(n,'GREET'),npceLocal(npcePersona('npc:'+n.id),'hi').reply)}
+    const sents=lines.flatMap(l=>(l.match(/[^.!?*]+[.!?]+/g)||[]).map(x=>x.trim().toLowerCase()));
+    const folk=Object.values(S.ppl).slice(-40),firsts=folk.map(n=>n.first),lasts=folk.map(n=>n.name.slice(n.name.indexOf(' ')+1));
+    const dup=sents.filter((x,i)=>sents.indexOf(x)!==i);if(dup.length)console.log('dup',dup.slice(0,5));
+    return !dup.length&&new Set(firsts).size===40&&new Set(lasts).size===40}finally{S=JSON.parse(keep);render()}});
 await t('broken save is backed up and reported',()=>{lsSet(KEY(),'{broken');return loadSave()===null&&lsGet(KEY()+'_bak')==='{broken'&&!!SAVEERR});
 console.log(fails.length?'FAIL\n- '+fails.join('\n- '):'PASS',errs.length?errs:'');await b.close();process.exit(fails.length||errs.length?1:0)})();

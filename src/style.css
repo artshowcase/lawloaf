@@ -450,3 +450,4 @@ img.whitecoach{object-fit:cover;border-radius:14px}
 @keyframes idin{from{opacity:0;transform:translateY(30px) rotateX(35deg)}}@keyframes scan{from{top:0;opacity:1}to{top:calc(100% - 3px);opacity:1}}@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}@keyframes stampin{from{opacity:0;transform:scale(2.4) rotate(-12deg)}}@keyframes step{0%,100%{opacity:0}15%,85%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.idcard,.idcard dl div,.stamp,.steps span{animation-duration:.01s;animation-delay:0s!important}.scan{display:none}}
 .paper{background:#fffdf7;color:#26221c;border:1px solid #e3dac5;border-radius:10px;padding:14px}.paper h2{color:#26221c}#sigpad{display:block;width:100%;height:auto;margin:6px 0;border-bottom:2px solid #26221c;background:#fff;touch-action:none}
+.mindo{margin:6px 0}.msg.typing span{display:inline;white-space:normal}

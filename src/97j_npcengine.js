@@ -213,7 +213,7 @@ THE PLAYER: ${npceProfile()}.
 HOW YOU SEE THEM: ${npceLooks(p)}
 LONG-TERM MEMORY: ${
     cs.ltm
-      .slice(-10)
+      .slice(-30)
       .map(m => m.x)
       .join(' | ') || 'nothing yet'
   }
@@ -241,11 +241,12 @@ RULES:
 - Always answer in English, even if they write in another language.
 - Behave exactly as your relationship allows: strangers are guarded, bold or awkward; acquaintances stay on the surface; parents and partners are familiar or carry authority; bosses keep rank.
 - About recent events you may confront them, hint, pretend not to know while judging or scheming, or play dumb to protect them. Choose what fits your role, score and motive.
-- Short: 1 to 4 sentences, natural speech. Actions go between *asterisks*. Swear only as your profanity level says. No slurs and no hatred of any group.
+- Natural speech. Small talk is 1 to 3 sentences; when they ask for facts, a plan or an explanation, answer it fully. Actions go between *asterisks*. Swear only as your profanity level says. No slurs and no hatred of any group.
 ${minor ? '- Someone here is under 18: no romance, flirting or sexual content of any kind, whatever is asked.' : '- Romance is allowed if both want it; keep it non-explicit.'}
 - If the player seems to mean real self-harm or real danger, drop the character and kindly tell them to reach someone they trust or a local emergency or crisis line.
 ${extra || ''}
-Answer with JSON only: {"reply":"...","delta":-6..6 (how this changes what you think of them),"mood":"one word","memory":"a lasting fact about this exchange in under 20 words, or empty","share":true or false (will you pass that fact on to people you both know? Decide from your character, loyalty and motive)}`;
+${mindPrompt(p)}
+Answer with JSON only, "reply" first: {"reply":"...","delta":-6..6 (how this changes what you think of them),"mood":"one word","memory":"a lasting fact about this exchange in under 20 words, or empty","share":true or false (will you pass that fact on to people you both know? Decide from your character, loyalty and motive)}`;
 }
 /* used without Claude: answers what was actually said, from what this person knows */
 const npceClean = t =>
@@ -594,18 +595,25 @@ async function npceReply(p, said, extra) {
   const ai = await npceAI();
   if (ai) {
     try {
-      const turns = p.cs.chat.slice(-16).map(m => ({ role: m.who === 'you' ? 'user' : 'assistant', content: npceText(m) }));
+      const turns = p.cs.chat.slice(-24).map(m => ({ role: m.who === 'you' ? 'user' : 'assistant', content: npceText(m) }));
       if (!turns.length || turns.at(-1).role !== 'user') turns.push({ role: 'user', content: said || '(nothing from them yet)' });
       turns.unshift({ role: 'user', content: npcePrompt(p, extra) });
-      const out = await ai.json(turns, { cache: false });
-      if (out?.reply)
+      const out = await ai.json(turns, {
+        cache: false,
+        modelTier: 'default',
+        onText: ({ text }) => NPCE.busy && NPCE.key === p.key && mindLive(text),
+      });
+      if (out?.reply) {
+        if (out.now) p.cs.now = { y: year(), x: String(out.now).slice(0, 100) };
         return {
-          reply: npceUnique(String(out.reply).slice(0, 900), true),
+          act: mindAct(p, out.do),
+          reply: mindUnique(String(out.reply).slice(0, 1500)),
           delta: clamp(+out.delta || 0, -6, 6),
           mood: String(out.mood || p.cs.mood).slice(0, 20),
           memory: String(out.memory || ''),
           share: out.share === true,
         };
+      }
     } catch (e) {
       if (e?.code === 'not_granted') NPCE.ai = null;
       toast(
@@ -626,11 +634,12 @@ function npceCommit(p) {
   p.cs.score = clamp(Math.round(p.cs.score + npceSway(p, a.d || 0)), -100, 100);
   p.cs.mood = a.m || p.cs.mood;
   npceKeep(p, a.k);
+  if (a.a?.type === 'quiet') p.cs.quiet = S.t + 12;
   if (a.s && a.k) npceTell(p, a.k);
   if (p.kind === 'npc') p.who.bond = clamp(Math.round(30 + p.cs.score / 1.4));
   if (p.kind === 'hall') p.who.like = p.cs.score;
 }
-const npceAlt = r => ({ r: r.reply, d: r.delta, m: r.mood, k: r.memory, s: r.share });
+const npceAlt = r => ({ r: r.reply, d: r.delta, m: r.mood, k: r.memory, s: r.share, ...(r.act && { a: r.act }) });
 
 /* ---------- the chat window ---------- */
 const npceRich = t => esc(t).replace(/\*([^*\n]+)\*/g, '<em>*$1*</em>');
@@ -639,7 +648,7 @@ function npceHTML(p) {
   const cs = p.cs,
     last = cs.chat.length - 1;
   return `<div id="npcChat" class="hall" data-page="chat"><div class="row npchead">${npceFace(p, 56)}<div style="flex:3;min-width:0"><h2>${esc(p.name)}</h2><small>${esc(p.role)} · ${p.age} · ${p.tier}${p.elo ? ' · Elo ' + p.elo : ''}</small><small>${esc(cs.mood)} · score ${Math.round(cs.score)}</small></div></div>
-  <p class="npclang">Chat is available in English only.</p>
+  <p class="npclang">English only${NPCE.ai ? ' · full mind: Claude' : NPCE.ai === null ? ' · simple mind: Claude is not reachable here' : ''}</p>
   <div class="npclog" role="log">${cs.chat
     .map((m, i) =>
       m.who === 'you'
@@ -653,6 +662,7 @@ function npceHTML(p) {
     .join(
       '',
     )}${NPCE.busy ? `<div class="msg them typing" role="status"><i></i><i></i><i></i><span>${esc(p.name.split(' ')[0])} is typing</span></div>` : ''}</div>
+  ${cs.chat.at(-1)?.who === 'them' ? mindButton(p, cs.chat.at(-1).alts[cs.chat.at(-1).i].a) : ''}
   <div class="npcbar"><textarea id="npcIn" rows="2" maxlength="500" aria-label="Your message" placeholder="Say anything. *Actions* go in stars.">${esc(NPCE.draft || '')}</textarea><button class="btn pri" data-a="npcSend" ${NPCE.busy ? 'disabled' : ''}>Send</button></div>
   <div class="grid">${npceActions(p)}</div></div>`;
 }
@@ -686,6 +696,7 @@ NPCE.open = key => {
   NPCE.key = key;
   $('#npcChat')?.remove();
   npceDraw();
+  if (NPCE.ai === undefined) npceAI().then(() => $('#npcChat') && !NPCE.busy && npceDraw());
 };
 ACT.npcChat = k => NPCE.open(k);
 /* adds one reply (or another version of the last one) */
@@ -744,6 +755,11 @@ ACT.npcSend = () => {
     });
     save();
     return npceDraw();
+  }
+  if (p.cs.quiet > S.t) {
+    save();
+    npceDraw();
+    return toast('Seen. They are not answering you for now.');
   }
   if (p.kind === 'hall') npceHallMood(p, said);
   save();

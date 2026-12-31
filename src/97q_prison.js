@@ -122,13 +122,23 @@ CQ.charged = () => (inside() ? null : (bump('arrests'), hearingScene({ mo: betwe
 
 /* ---------- leave the money in: you say how many years, and investment alerts stay quiet ---------- */
 const marBox = () =>
-  '<label class="sm">Years to let it marinate <input id="marY" type="number" inputmode="numeric" min="1" max="60" value="10" style="width:5em"></label>';
-const marYears = () => clamp(Math.floor(+$('#marY')?.value) || 10, 1, 60);
+  '<label class="sm">Years to let it marinate <input class="marY" type="number" inputmode="numeric" min="1" max="60" value="10" style="width:5em"></label>';
+/* several pop-ups can share one sheet, so read the box on the card that was tapped */
+let marTyped = 0;
+const marSc = ACT.sc;
+ACT.sc = p => {
+  const b = document.querySelector(`#sheetRoot [data-a="sc"][data-p="${p}"]`);
+  marTyped = +(b?.closest('.card') || $('#sheetRoot'))?.querySelector('.marY')?.value || 0;
+  marSc(p);
+};
+const marYears = () => clamp(Math.floor(marTyped || +$('.marY')?.value) || 10, 1, 60);
 const marGrow = (amt, yrs) => Math.round(amt * Math.min(5, 1.07 ** yrs));
 const quiet = () => (X().quiet || 0) - age();
 function marinate(yrs) {
   X().quiet = age() + yrs;
   if (X().hired) X().hired.lock = X().quiet;
+  /* market alerts already waiting are answered by this too */
+  SCQ = SCQ.filter(sc => !sc.inv);
   save();
 }
 const jailReturn = CQ.investorReturn;
@@ -167,6 +177,7 @@ CQ.scam = it => {
 ACT.invLock = () => {
   const h = X().hired;
   if (!h) return;
+  marTyped = 0;
   marinate(marYears());
   hr();
 };

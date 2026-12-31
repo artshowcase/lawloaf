@@ -196,7 +196,7 @@ function bizYear(b, i, profit) {
 
 /* ---- market: big moves are reported, and you decide ---- */
 function marketWatch() {
-  if (!S || S.ended || age() < 16 || !S.flags.mk) return;
+  if (!S || S.ended || age() < 16 || !S.flags.mk || quiet() > 0) return;
   const m = MK(),
     base = (S.flags.tb = S.flags.tb || {});
   for (const k in base) if (!m.hold[k]) delete base[k];
@@ -224,19 +224,21 @@ function marketWatch() {
         return `Sold. ${result >= 0 ? 'Profit' : 'Loss'} ${money(Math.abs(result))}, in your investment account.`;
       };
     logAdd(`${k} ${up ? 'surged: you are winning' : 'crashed: you are losing'} (${money(gain)}).`, up ? 'g' : 'b');
+    const hold_ = {
+      t: 'Marinate it for those years',
+      sub: 'no investment alerts until then',
+      do: () => {
+        const y = marYears();
+        marinate(y);
+        return `It stays in your portfolio. No alerts for ${y} years.`;
+      },
+    };
     queueScene({
+      inv: 1,
       icon: up ? '📈' : '📉',
       title: up ? 'You won big on ' + k : 'Crisis in ' + k,
-      body: `<p><b>${who}:</b> ${esc(say(null, up ? 'WIN' : 'CRASH'))}</p><p class="${gain >= 0 ? 'good' : 'bad'}">${gain >= 0 ? 'Profit' : 'Loss'} so far: ${money(Math.abs(gain))}</p>`,
-      choices: up
-        ? [
-            { t: 'Take the profit', do: close },
-            { t: 'Let it ride', do: () => 'You keep it. Bold.' },
-          ]
-        : [
-            { t: 'Sell now', do: close },
-            { t: 'Marinate it (hold)', do: () => 'You sit on it and stare. It stays in your portfolio.' },
-          ],
+      body: `<p><b>${who}:</b> ${esc(say(null, up ? 'WIN' : 'CRASH'))}</p><p class="${gain >= 0 ? 'good' : 'bad'}">${gain >= 0 ? 'Profit' : 'Loss'} so far: ${money(Math.abs(gain))}</p>${marBox()}`,
+      choices: up ? [{ t: 'Take the profit', do: close }, hold_] : [{ t: 'Sell now', do: close }, hold_],
     });
     break; /* one call a month is enough */
   }

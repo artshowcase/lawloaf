@@ -406,7 +406,7 @@ await t('prison locks the free world, the court can be stalled, guards take mone
     if(PRISON.some(x=>x[0]==='escape'))return false;ACT.cell('phone');if(S.flags.inside>S.t+24&&!hasPhone()){}else if(jailBlocks('bkSave'))return false;
     ACT.cell('buyout');if(inside()||S.cash>=1e7)return false;
     const h=hearingScene({mo:12,d:0});if(h.choices.length<6)return false;h.choices[0].do();if(inside()||hearingScene({mo:12,d:4}).choices[0].off!==true)return false;
-    const n=mkNpc({age:40,cat:'friend'}),r=CQ.investorReturn({pl:{who:n.id,amt:1000}});if(!r.choices.some(c=>/marinate 10/.test(c.t)))return false;
-    X().hired={name:'H',cred:80,fee:8,pot:1000,in:1000,deal:'share'};ACT.invLock(5);return X().hired.lock===age()+5}finally{S=JSON.parse(keep);SCQ=[];while(_sheetOpen)ACT.closeSheet();render()}});
+    const n=mkNpc({age:40,cat:'friend'}),r=CQ.investorReturn({pl:{who:n.id,amt:1000}});const c=r.choices.find(c=>/marinate/.test(c.t));if(!c||!/marY/.test(r.body))return false;const d=document.createElement('input');d.id='marY';d.value=23;document.body.prepend(d);c.do();d.remove();if(X().quiet!==age()+23||CQ.investorReturn({pl:{who:n.id,amt:1000}})!==null||CQ.scam()!==null)return false;
+    X().hired={name:'H',cred:80,fee:8,pot:1000,in:1000,deal:'share'};const d2=document.createElement('input');d2.id='marY';d2.value=7;document.body.prepend(d2);ACT.invLock();d2.remove();const L=S.log.length;YEAR_HOOKS.forEach(f=>{if(String(f).includes('locked_'))f(age())});return X().hired.lock===age()+7&&S.log.length===L}finally{S=JSON.parse(keep);SCQ=[];while(_sheetOpen)ACT.closeSheet();render()}});
 await t('broken save is backed up and reported',()=>{lsSet(KEY(),'{broken');return loadSave()===null&&lsGet(KEY()+'_bak')==='{broken'&&!!SAVEERR});
 console.log(fails.length?'FAIL\n- '+fails.join('\n- '):'PASS',errs.length?errs:'');await b.close();process.exit(fails.length||errs.length?1:0)})();

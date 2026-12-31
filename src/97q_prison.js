@@ -120,40 +120,53 @@ function hearingScene(pl) {
 CQ.hearing = it => hearingScene(it.pl);
 CQ.charged = () => (inside() ? null : (bump('arrests'), hearingScene({ mo: between(6, 30), d: 0 })));
 
-/* ---------- leave the money in: fewer pop-ups, a bigger return ---------- */
+/* ---------- leave the money in: you say how many years, and investment alerts stay quiet ---------- */
+const marBox = () =>
+  '<label class="sm">Years to let it marinate <input id="marY" type="number" inputmode="numeric" min="1" max="60" value="10" style="width:5em"></label>';
+const marYears = () => clamp(Math.floor(+$('#marY')?.value) || 10, 1, 60);
+const marGrow = (amt, yrs) => Math.round(amt * Math.min(5, 1.07 ** yrs));
+const quiet = () => (X().quiet || 0) - age();
+function marinate(yrs) {
+  X().quiet = age() + yrs;
+  if (X().hired) X().hired.lock = X().quiet;
+  save();
+}
 const jailReturn = CQ.investorReturn;
 CQ.investorReturn = it => {
-  const sc = jailReturn(it),
-    n = S.ppl[it.pl.who];
-  if (sc)
-    for (const [yrs, grow] of [
-      [5, 1.35],
-      [10, 1.9],
-    ])
-      sc.choices.push({
-        t: `Let it marinate ${yrs} years`,
-        sub: 'No pop-ups. You owe more later.',
-        do: () => (
-          later('investorReturn', yrs * 12, { who: n.id, amt: Math.round(it.pl.amt * grow) }),
-          `${esc(n.first)} agrees to wait ${yrs} years.`
-        ),
-      });
+  const n = S.ppl[it.pl.who],
+    wait = quiet(),
+    again = (yrs, amt) => later('investorReturn', yrs * 12, { who: n.id, amt });
+  const sc = jailReturn(it);
+  if (!sc) return sc;
+  if (wait > 0) return (again(wait, marGrow(it.pl.amt, wait)), null);
+  sc.body += marBox();
+  sc.choices.push({
+    t: 'Let it marinate',
+    sub: 'No investment pop-ups until then. You owe more later.',
+    do: () => {
+      const y = marYears();
+      marinate(y);
+      again(y, marGrow(it.pl.amt, y));
+      return `${esc(n.first)} agrees to wait ${y} years.`;
+    },
+  });
   return sc;
 };
 const jailScam = CQ.scam;
 CQ.scam = it => {
-  if (age() < (X().noScam || 0)) return null;
+  if (quiet() > 0) return null;
   const sc = jailScam(it);
-  sc?.choices.push({
-    t: 'Refuse all such offers for 10 years',
-    do: () => ((X().noScam = age() + 10), 'Word gets round. Nobody will try you for a while.'),
+  if (!sc) return sc;
+  sc.body += marBox();
+  sc.choices.push({
+    t: 'Refuse, and no more offers for that long',
+    do: () => (marinate(marYears()), 'Word gets round. Nobody will try you for a while.'),
   });
   return sc;
 };
-ACT.invLock = y => {
+ACT.invLock = () => {
   const h = X().hired;
-  if (!h || (h.lock || 0) > age()) return toast('Already marinating');
-  h.lock = age() + (+y === 10 ? 10 : 5);
-  save();
+  if (!h) return;
+  marinate(marYears());
   hr();
 };

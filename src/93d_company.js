@@ -277,20 +277,27 @@ function coInvSheet(note = '') {
     .filter(n => !c.inv.some(v => v.id === n.id))
     .sort((a, b) => b.bond - a.bond)
     .slice(0, 12);
-  sheet(`<h2>Investors</h2>${note}<p class="sm mut">A friend with bond 50+ can put money in every year. Each one takes 8% of profits. Up to five. To get there: meet someone below, then spend time with them until the bond is 50.</p>
+  sheet(`<h2>Investors</h2>${note}<p class="sm mut">A friend with bond 50+ can put money in every year. Choose the deal: more money for 8% of profits, or half as much and every profit stays yours. Up to five. To get there: meet someone below, then spend time with them until the bond is 50.</p>
   ${c.inv.map(v => `<button class="btn" data-a="coDrop" data-p="${v.id}">${esc(v.name)}<small>${money(v.year)} a year for ${v.share}% · tap to pay back ${money(v.paid || v.year)} and buy them out</small></button>`).join('')}
-  <h3 class="grp">Who could invest</h3>${list.map(n => bar(c.inv.length < 5 && n.bond >= 50, 'coAsk', n.id, esc(n.name), `${'★'.repeat(wealthOf(n))}${'☆'.repeat(5 - wealthOf(n))} potential · bond ${Math.round(n.bond)} · ${n.bond >= 50 ? money(coPledge(n)) + ' a year' : 'not close enough yet'}`)).join('') || '<p class="sm">You have no grown-up friends yet.</p>'}
+  <h3 class="grp">Who could invest</h3>${list
+    .map(n => {
+      const ok = c.inv.length < 5 && n.bond >= 50;
+      return `<div class="card"><b>${esc(n.name)}</b><div class="sm mut">${'★'.repeat(wealthOf(n))}${'☆'.repeat(5 - wealthOf(n))} potential · bond ${Math.round(n.bond)}${n.bond >= 50 ? '' : ' · not close enough yet'}</div>${ok ? btn('coAsk', n.id + '|cut', 'They take 8% of profit', money(coPledge(n)) + ' a year') + btn('coAsk', n.id + '|keep', 'You keep all profit', money(Math.round(coPledge(n) / 2)) + ' a year') : ''}</div>`;
+    })
+    .join('')}
   ${btn('coFind', '', 'Meet someone with money', '1 AP')}${btn('company', '', 'Back')}`);
 }
 ACT.coInv = () => coInvSheet();
-ACT.coAsk = id => {
-  const c = co(),
+ACT.coAsk = v_ => {
+  const [id, deal] = String(v_).split('|'),
+    c = co(),
     n = S.ppl[id],
     grudge = n && locked(n, 'block_invest');
   if (grudge) return refuseLocked(n, 'invest', grudge);
   if (!c || !coOpen() || !n || !n.alive || n.bond < 50 || c.inv.length >= 5 || c.inv.some(v => v.id === n.id)) return;
-  const year_ = coPledge(n);
-  c.inv.push({ id: n.id, name: n.name, year: year_, share: 8, paid: year_ });
+  const keep = deal === 'keep',
+    year_ = Math.round(coPledge(n) * (keep ? 0.5 : 1));
+  c.inv.push({ id: n.id, name: n.name, year: year_, share: keep ? 0 : 8, paid: year_ });
   c.funds += year_;
   c.put = (c.put || 0) + year_;
   logAdd(n.name + ' invested ' + money(year_) + ' in ' + c.name + '.', 'g');

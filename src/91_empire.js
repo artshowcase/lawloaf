@@ -283,23 +283,35 @@ function investorCard() {
   const x = X(),
     h = x.hired;
   if (h)
-    return `<div class="card"><h3>Your investor: ${esc(h.name)}</h3><div class="sm mut">${CRED(h.cred)} · fee ${h.fee}% of gains · last year ${h.last == null ? 'not yet' : h.last + '%'}</div><div class="rowx"><span>Managing</span><b>${money(h.pot)}</b></div>${btn('invAdd', '10000', 'Add ' + money(10000))}${btn('invAdd', '1000000', 'Add ' + money(1e6))}${btn('invOut', '', 'Take it all back and part ways', money(h.pot))}</div>`;
+    return `<div class="card"><h3>Your investor: ${esc(h.name)}</h3><div class="sm mut">${CRED(h.cred)} · ${DEALS[h.deal || 'share'](h)}</div><div class="rowx"><span>Managing</span><b>${money(h.pot)}</b></div><div class="rowx"><span>Profit paid to you</span><b class="good">${money(h.paid || 0)}</b></div>${h.note ? `<p class="sm">${esc(h.note)}</p>` : ''}${btn('invDeal', '', 'Switch the deal', h.deal === 'salary' ? 'to profit share' : 'to salary, you keep all profit')}${btn('invAdd', '10000', 'Add ' + money(10000))}${btn('invAdd', '1000000', 'Add ' + money(1e6))}${btn('invOut', '', 'Take it all back and part ways', money(h.pot))}</div>`;
   return `<div class="card"><h3>Hire an investor</h3><p class="sm mut">Judge the credibility before you hand over money. Some vanish with it.</p>${invFirm()
     .map(
       (c, i) =>
-        `<div class="card"><b>${esc(c.name)}</b><div class="sm">${CRED(c.cred)} · credibility ${c.cred}/100 · ${c.yrs} years · fee ${c.fee}%</div>${btn('invHire', i + '', 'Hire with ' + money(10000))}</div>`,
+        `<div class="card"><b>${esc(c.name)}</b><div class="sm">${CRED(c.cred)} · credibility ${c.cred}/100 · ${c.yrs} years · fee ${c.fee}%</div>${btn('invHire', i + '|salary', 'Hire: you keep all profit', money(10000) + ' · salary 3% a year')}${btn('invHire', i + '|share', 'Hire: share the profit', money(10000) + ' · they take ' + (20 + c.fee) + '% of gains')}</div>`,
     )
     .join('')}</div>`;
 }
-ACT.invHire = i => {
-  const c = invFirm()[+i];
+const DEALS = {
+  salary: () => 'you keep all profit, salary 3% a year',
+  share: h => `they take ${20 + h.fee}% of each profit`,
+};
+ACT.invDeal = () => {
+  const h = X().hired;
+  if (!h) return;
+  h.deal = h.deal === 'salary' ? 'share' : 'salary';
+  hr();
+};
+ACT.invHire = v => {
+  const [i, deal = 'share'] = String(v).split('|'),
+    c = invFirm()[+i];
   if (!c || X().hired || age() < 18 || !pay(10000)) return;
-  X().hired = Object.assign({ pot: 10000 }, c);
+  X().hired = Object.assign({ pot: 10000, in: 10000, deal, paid: 0 }, c);
   hr();
 };
 ACT.invAdd = v => {
   const h = X().hired;
   if (!h || !pay(+v)) return;
+  h.in = (h.in ?? h.pot) + +v;
   h.pot += +v;
   hr();
 };
@@ -321,10 +333,22 @@ YEAR_HOOKS.push(() => {
     delete X().hired;
     return;
   }
-  const r = clamp((h.cred - 45) / 400 + gauss() * (0.28 - h.cred / 500), -0.6, 0.9),
-    gain = h.pot * r;
-  h.pot = Math.round(h.pot + gain - Math.max(0, gain) * (h.fee / 100));
+  const r = clamp((h.cred - 35) / 300 + gauss() * (0.22 - h.cred / 600), -0.6, 0.9),
+    gain = Math.round(h.pot * r),
+    firm = pick(['Orion', 'Kita', 'Luma', 'Atlas', 'Zenith', 'Harbor']) + ' ' + pick(['Foods', 'Tech', 'Shipping', 'Energy']);
+  h.in = h.in ?? h.pot;
+  h.pot += gain;
+  /* the salary is owed in good years and bad; a share only comes out of profit */
+  const fee = Math.round(h.deal === 'salary' ? h.pot * 0.03 : (Math.max(0, h.pot - h.in) * (20 + h.fee)) / 100);
+  h.pot -= fee;
+  /* everything above what you put in is profit, and it lands in your cash */
+  const out = Math.max(0, h.pot - h.in);
+  h.pot -= out;
+  h.paid = (h.paid || 0) + out;
+  S.cash += out;
   h.last = Math.round(r * 100);
+  h.note = `${year()}: bought into ${firm}, ${gain >= 0 ? 'made ' + money(gain) : 'lost ' + money(-gain)}. Their cut ${money(fee)}, yours ${money(out)}.`;
+  logAdd(h.name + ' ' + h.note.slice(h.note.indexOf(':') + 2), gain >= 0 ? 'g' : 'b');
 });
 
 /* ---- warheads: a very bad idea, with three warnings ---- */

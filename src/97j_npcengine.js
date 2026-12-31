@@ -1296,6 +1296,10 @@ function npceVary(s) {
     }
   return s;
 }
+const NPCE_HOW =
+  'slowly|quickly|a little|for a moment|without thinking|and waits|and blinks|with a frown|with half a smile|again, differently|and looks up|and looks down|under one brow|like it is nothing|after a pause|and exhales|and shifts weight|with a small nod|and rubs an eye|and glances at the door|and checks the time|and leans back|and scratches an ear|and taps a finger|and clears throat|and hesitates|and bites a lip|with narrowed eyes|and fidgets|and sits up'.split(
+    '|',
+  );
 /* drop: sentences already said are left out, as long as something new remains */
 function npceUnique(text, drop) {
   const clean = String(text).replace(/\b([a-z’']{2,})( \1\b)+/gi, '$1'),
@@ -1309,8 +1313,13 @@ function npceUnique(text, drop) {
     seen.add(npceKey(s));
     if (!/[a-z0-9]/i.test(s)) out.push(s);
     else if (!npceUsed(s)) out.push(s);
-    else if (s.startsWith('*')) continue;
-    else if (!drop) out.push(npceVary(s));
+    else if (s.startsWith('*')) {
+      /* a gesture already made gets done a different way */
+      const v = shuffle(NPCE_HOW.slice())
+        .map(h => `${s.slice(0, -1)} ${h}*`)
+        .find(x => !npceUsed(x));
+      if (v) out.push(v);
+    } else if (!drop) out.push(npceVary(s));
     else acts = acts || s;
   }
   if (acts && !out.some(s => !s.startsWith('*') && /[a-z]/i.test(s))) out.push(npceVary(acts));

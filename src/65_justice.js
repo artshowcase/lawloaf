@@ -9,7 +9,11 @@ const CRIMES = [
   ['drug dealing', 4],
   ['smuggling', 4],
 ];
+/* one open case per person, and five quiet years after it */
+const crimeBusy = id => Object.values(S.court || {}).some(c => c.who === id && (c.st < 3 || S.t - c.t < 60));
 function npcCrimes() {
+  /* what nobody uncovers within two years goes cold */
+  for (const c of Object.values(S.court || {})) if (c.st === 0 && S.t - c.t > 24) c.st = 3;
   if (!chance(0.07)) return;
   const pool = Object.values(S.ppl).filter(
     n =>
@@ -18,80 +22,83 @@ function npcCrimes() {
       n.age >= 16 &&
       n.cat !== 'memorial' &&
       n.cat !== 'parent' &&
+      !crimeBusy(n.id) &&
       ['cruel', 'greedy', 'ambitious', 'lazy'].includes(n.trait),
   );
   if (!pool.length) return;
   const n = pick(pool),
-    cr = pick(CRIMES);
-  const id = S.uid++;
+    cr = pick(CRIMES),
+    id = S.uid++;
   (S.court = S.court || {})[id] = { id, who: n.id, crime: cr[0], sev: cr[1], ev: between(20, 70), st: 0, t: S.t };
-  later('crimeSeen', between(0, 2), { cid: id }, 1);
+  /* no pop-up: you find out by spying. The police sometimes get there first */
+  if (chance(0.25)) later('arrest', between(6, 20), { cid: id });
 }
-CQ.crimeSeen = it => {
-  const c = S.court && S.court[it.pl.cid],
+CQ.crimeSeen = () => null;
+/* ---- watching people, and reporting what you catch ---- */
+const reward = c => cost(2000 * c.sev);
+const caseOf = id => Object.values(S.court || {}).find(c => c.who === id && c.st === 0 && !c.mine);
+ACT.spyOn = id => {
+  const n = S.ppl[id];
+  if (!n || !n.alive || n.jail || inside() || age() < 10) return;
+  if (n.spied !== S.t) {
+    if (S.ap < 1) return toast('No AP left this year');
+    S.ap--;
+    n.spied = S.t;
+    save();
+    render();
+  }
+  const c = caseOf(n.id);
+  sheet(
+    c
+      ? `<h2>🔭 Caught in the act</h2><p>You follow ${esc(n.first)} and see it: <b>${esc(c.crime)}</b>.</p>${btn('spyReport', c.id + '', age() < 18 ? 'Tell a grown-up' : 'File a police report', 'reward ' + money(reward(c)) + ' if convicted', 'pri')}${age() >= 18 ? btn('spyBlack', c.id + '', 'Blackmail them', 'risky') : ''}${btn('closeSheet', '', 'Keep quiet')}`
+      : `<h2>🔭 Nothing suspicious</h2><p>You watch ${esc(n.first)} for a while. Shopping, work, a long phone call. Try again another year.</p>${btn('closeSheet', '', 'Go home')}`,
+  );
+};
+ACT.spyReport = cid => {
+  const c = (S.court || {})[cid],
     n = c && S.ppl[c.who];
-  if (!c || !n || !n.alive || age() < 10) return;
-  const close = n.cat === 'friend' || n.cat === 'family' || n.cat === 'work';
-  return {
-    icon: '👀',
-    title: 'You learn something',
-    body: `<p>${esc(n.name)} (${esc(n.role)}) has committed <b>${esc(c.crime)}</b>. You are one of the few who know.</p>${close ? '<p class="mut sm">They are someone you know.</p>' : ''}`,
-    choices: [
-      {
-        t: age() < 18 ? 'Tell a grown-up' : 'Report to the police',
-        do: () => {
-          n.bond -= 25;
-          remember(n, 'reported you', -25);
-          fx({ m: 4, pub: 2 });
-          later('arrest', between(1, 3), { cid: c.id });
-          return age() < 18 ? 'They take it to the police.' : 'The police open a file.';
-        },
-      },
-      {
-        t: 'Stay silent',
-        do: () => {
-          fx({ m: -2 });
-          if (chance(0.3)) later('complicit', between(4, 18), { cid: c.id });
-          return 'You say nothing. It may not stay quiet.';
-        },
-      },
-      {
-        t: 'Help cover it up',
-        sub: money(2000),
-        off: S.cash < 2000,
-        big: 1,
-        do: () => {
-          S.cash -= 2000;
-          c.ev = Math.max(0, c.ev - 30);
-          n.bond += 18;
-          n.fear -= 5;
-          remember(n, 'covered for you', 20);
-          fx({ m: -6, und: 3 });
-          later('complicit', between(3, 14), { cid: c.id }, 0.5);
-          return 'The evidence goes missing.';
-        },
-      },
-      {
-        t: 'Blackmail them',
-        big: 1,
-        do: () => {
-          if (chance(0.6)) {
-            const g = between(2000, 9000);
-            S.cash += g;
-            fx({ m: -8, und: 4 });
-            n.bond -= 30;
-            n.fear += 25;
-            remember(n, 'blackmailed you', -30);
-            return 'They pay ' + money(g) + '. They will remember it.';
-          }
-          fx({ m: -6, pub: -3 });
-          n.bond -= 40;
-          later('reported', 2, { who: n.id }, 0.8);
-          return 'They refuse, and threaten to report you.';
-        },
-      },
-    ].filter((c, i) => age() >= 18 || i < 2),
-  };
+  if (!n || c.mine || c.st !== 0) return;
+  c.mine = 1;
+  c.ev = Math.min(90, c.ev + 20);
+  n.bond -= 25;
+  remember(n, 'reported you', -25);
+  fx({ pub: 2 });
+  later('arrest', between(1, 3), { cid: c.id });
+  logAdd(`You reported ${n.name} for ${c.crime}.`, 'n');
+  save();
+  closeSheet();
+  toast('Report filed. The police open a file.');
+};
+ACT.spyBlack = cid => {
+  const c = (S.court || {})[cid],
+    n = c && S.ppl[c.who];
+  if (!n || age() < 18 || c.mine || c.st !== 0) return;
+  c.st = 3;
+  if (chance(0.6)) {
+    const g = between(2000, 9000);
+    S.cash += g;
+    fx({ m: -8, und: 4 });
+    n.bond -= 30;
+    remember(n, 'blackmailed you', -30);
+    logAdd(`${n.name} paid you ${money(g)} to stay quiet.`, 'n');
+  } else {
+    fx({ m: -6, pub: -3 });
+    n.bond -= 40;
+    later('reported', 2, { who: n.id }, 0.8);
+    logAdd(`${n.name} refused to pay and threatened to report you.`, 'b');
+  }
+  save();
+  render();
+  closeSheet();
+};
+const spyChatSheet = chatSheet;
+chatSheet = function (n, lines, res) {
+  spyChatSheet(n, lines, res);
+  if (age() >= 10 && n.age >= 10 && n.alive && !n.jail && !inside())
+    $('#sheetRoot .grid')?.insertAdjacentHTML(
+      'beforebegin',
+      btn('spyOn', n.id, '🔭 Spy on them', n.spied === S.t ? 'already watched' : '1 AP'),
+    );
 };
 CQ.complicit = it => {
   const c = (S.court || {})[it.pl.cid];
@@ -142,6 +149,11 @@ CQ.trial = it => {
   const c = (S.court || {})[it.pl.cid],
     n = c && S.ppl[c.who];
   if (!c || !n) return;
+  /* older saves queued several cases for one person: only the first one stands */
+  if (Object.values(S.court).some(o => o !== c && o.who === c.who && o.id < c.id && (o.st < 3 || Math.abs(c.t - o.t) < 60))) {
+    delete S.court[c.id];
+    return null;
+  }
   c.st = 2;
   const lawyer = S.flags.barPassed && !S.pres;
   const verdict = def => {
@@ -157,6 +169,10 @@ CQ.trial = it => {
     if (guilty) {
       const mo = c.sev * 6 + R(6);
       n.jail = S.t + mo;
+      if (c.mine) {
+        S.cash += reward(c);
+        logAdd(`The court paid you ${money(reward(c))} for reporting ${n.name}.`, 'g');
+      }
       S.news.unshift({ t: S.t, h: n.name + ' sentenced to ' + mo + ' months for ' + c.crime, k: 'neutral' });
       logAdd(n.name + ' was convicted of ' + c.crime + '.', 'g');
       if (def) return `You lose. ${n.name} gets ${mo} months.`;
@@ -171,7 +187,8 @@ CQ.trial = it => {
     fx({ pub: -2 });
     return 'Not guilty. The case collapses.';
   };
-  if (age() < 10) {
+  /* other people's trials are news, not your problem */
+  if (age() < 10 || (!c.mine && !['family', 'parent'].includes(n.cat) && S.spouse !== n.id)) {
     verdict(false);
     return null;
   }

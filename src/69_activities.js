@@ -258,7 +258,7 @@ function heistEnd(win) {
     fx({ H: -h, m: -10 });
     return `<div>You are hurt fleeing and get nothing. Health -${h}.</div>`;
   }
-  return jail(between(24, 72));
+  return charge(between(24, 72));
 }
 function jail(mo) {
   S.flags.served = 1;
@@ -289,7 +289,7 @@ CQ.arrest_you = it =>
               return 'The file disappears.';
             },
           },
-          { t: 'Deny everything', big: 1, do: () => (chance(0.4) ? 'The evidence is thin. You walk.' : jail(48)) },
+          { t: 'Deny everything', big: 1, do: () => (chance(0.4) ? 'The evidence is thin. You walk.' : charge(48)) },
         ],
       };
 /* each entry: [id, label, note, min age, max age] */

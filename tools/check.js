@@ -205,7 +205,7 @@ await t('own icons replace emoji and warning buttons stay normal buttons',async(
   await t('there are enough Mythic pieces to own three',()=>[...Array(50).keys()].filter(i=>artRar(i)===4).length>=3&&[0,1,2,3].every(r=>[...Array(50).keys()].some(i=>artRar(i)===r)));
   await t('people remember, answer later, and go to the museum',()=>{const keep=JSON.stringify(S);try{
     S.t=360;S.pres=null;S.ended=0;S.flags.inside=0;S.loc='Italy';S.cash=1e9;S.looks=50;S.stats.C=0;const n=mkNpc({g:S.gender==='f'?'m':'f',age:30,bond:20,cat:'friend'});n.mem=[];
-    const rnd0=Math.random;Math.random=()=>.99;ACT.rom(n.id+'|ask');Math.random=rnd0;if(n.pend==null||n.official)return false;
+    /* an instant yes is a 5% roll on the life's own seed: ask again until they want time */for(let i=0;i<20&&(!i||n.official);i++){n.official=0;delete n.rel;delete n.pend;n.mem=[];n.bond=20;ACT.rom(n.id+'|ask')}if(n.pend==null||n.official)return false;
     closeSheet();ACT.chat(n.id);if(!/still thinking/.test($('#sheetRoot').textContent)||!/asked them out/.test($('#sheetRoot').textContent))return false;
     ACT.rom(n.id+'|museum');if(!$('#sheetRoot .frame')||n.dates!==1)return false;ACT.museumSay(n.id+'|0|0');if(!n.mem.some(e=>e.k==='museum'&&e.x===ART[0]))return false;
     S.t+=12;ACT.rom(n.id+'|date');return n.official===1&&n.pend==null&&n.mem.some(e=>e.k==='said yes')}finally{S=JSON.parse(keep);SCQ.length=0;closeSheet();render()}});
@@ -332,11 +332,16 @@ await t('without Claude, replies fit what was said; what you do makes someone wr
     return hit&&['hotel','airline','water'].every(i=>indOf(i))}finally{NPCE.auto=auto;S=JSON.parse(keep);SCQ.length=0;closeSheet();render()}});
 await t('nobody repeats a sentence or a name',()=>{const keep=JSON.stringify(S);try{
     const a=npceUnique('I am the the best. Come here.',true),b=npceUnique('I am the best. Come here.',true),c=npceUnique('I am the best. Come here.',true);
-    if(/the the/.test(a)||new Set([a,b,c]).size!==3)return false;
+    if(/the the/.test(a)||new Set([a,b,c]).size!==3||!npceUnique('That is $1.5K, friend.').includes('$1.5K'))return false;
     const lines=[];for(let i=0;i<40;i++){const n=mkNpc({age:30,cat:'friend'});lines.push(say(n,'GREET'),npceLocal(npcePersona('npc:'+n.id),'hi').reply)}
     const sents=lines.flatMap(l=>(l.match(/[^.!?*]+[.!?]+/g)||[]).map(x=>x.trim().toLowerCase()));
     const folk=Object.values(S.ppl).slice(-40),firsts=folk.map(n=>n.first),lasts=folk.map(n=>n.name.slice(n.name.indexOf(' ')+1));
     const dup=sents.filter((x,i)=>sents.indexOf(x)!==i);if(dup.length)console.log('dup',dup.slice(0,5));
     return !dup.length&&new Set(firsts).size===40&&new Set(lasts).size===40}finally{S=JSON.parse(keep);render()}});
+await t('asking for advice gets advice about your own situation, and a typing sign shows while they write',async()=>{const keep=JSON.stringify(S),auto=NPCE.auto;try{
+    while(_sheetOpen)ACT.closeSheet();SCQ.length=0;S.t=360;S.pres=null;S.ended=0;S.flags.inside=0;S.debt=0;S.cash=200;NPCE.ai=null;NPCE.busy=0;
+    const n=mkNpc({age:59,cat:'contact',role:'Club member'}),p=npcePersona('npc:'+n.id);
+    if(!/\$200/.test(npceAnswerTo(p,'i need money advice')))return false;S.debt=900;if(!/owe \$900/.test(npceAnswerTo(p,'how do i get rich?')))return false;
+    NPCE.auto=true;NPCE.open('npc:'+n.id);$('#npcIn').value='hi';const wait=ACT.npcSend();await new Promise(r=>setTimeout(r,200));const dots=!!$('#npcChat .typing');await wait;return dots&&!$('#npcChat .typing')}finally{NPCE.auto=auto;NPCE.busy=0;S=JSON.parse(keep);closeSheet();render()}});
 await t('broken save is backed up and reported',()=>{lsSet(KEY(),'{broken');return loadSave()===null&&lsGet(KEY()+'_bak')==='{broken'&&!!SAVEERR});
 console.log(fails.length?'FAIL\n- '+fails.join('\n- '):'PASS',errs.length?errs:'');await b.close();process.exit(fails.length||errs.length?1:0)})();

@@ -283,7 +283,7 @@ function investorCard() {
   const x = X(),
     h = x.hired;
   if (h)
-    return `<div class="card"><h3>Your investor: ${esc(h.name)}</h3><div class="sm mut">${CRED(h.cred)} · ${DEALS[h.deal || 'share'](h)}</div>${(h.lock || 0) > age() ? `<p class="sm good">Marinating until you are ${h.lock}.</p>` : `<div class="grid">${btn('invLock', 5, 'Marinate 5 years')}${btn('invLock', 10, 'Marinate 10 years')}</div>`}<div class="rowx"><span>Managing</span><b>${money(h.pot)}</b></div><div class="rowx"><span>Profit paid to you</span><b class="good">${money(h.paid || 0)}</b></div>${h.note ? `<p class="sm">${esc(h.note)}</p>` : ''}${btn('invDeal', '', 'Switch the deal', h.deal === 'salary' ? 'to profit share' : 'to salary, you keep all profit')}${btn('invAdd', '10000', 'Add ' + money(10000))}${btn('invAdd', '1000000', 'Add ' + money(1e6))}${btn('invOut', '', 'Take it all back and part ways', money(h.pot))}</div>`;
+    return `<div class="card"><h3>Your investor: ${esc(h.name)}</h3><div class="sm mut">${CRED(h.cred)} · ${DEALS[h.deal || 'share'](h)}</div>${(h.lock || 0) > age() ? `<p class="sm good">Marinating until you are ${h.lock}. No yearly reports.</p>` : ''}${marBox()}${btn('invLock', '', 'Marinate it', 'no payouts or reports until then')}<div class="rowx"><span>Managing</span><b>${money(h.pot)}</b></div><div class="rowx"><span>Profit paid to you</span><b class="good">${money(h.paid || 0)}</b></div>${h.note ? `<p class="sm">${esc(h.note)}</p>` : ''}${btn('invDeal', '', 'Switch the deal', h.deal === 'salary' ? 'to profit share' : 'to salary, you keep all profit')}${btn('invAdd', '10000', 'Add ' + money(10000))}${btn('invAdd', '1000000', 'Add ' + money(1e6))}${btn('invOut', '', 'Take it all back and part ways', money(h.pot))}</div>`;
   return `<div class="card"><h3>Hire an investor</h3><p class="sm mut">Judge the credibility before you hand over money. Some vanish with it.</p>${invFirm()
     .map(
       (c, i) =>
@@ -351,7 +351,7 @@ YEAR_HOOKS.push(() => {
   S.cash += out;
   h.last = Math.round(r * 100);
   h.note = `${year()}: bought into ${firm}, ${gain >= 0 ? 'made ' + money(gain) : 'lost ' + money(-gain)}. Their cut ${money(fee)}, yours ${money(out)}.`;
-  logAdd(h.name + ' ' + h.note.slice(h.note.indexOf(':') + 2), gain >= 0 ? 'g' : 'b');
+  if (!locked_) logAdd(h.name + ' ' + h.note.slice(h.note.indexOf(':') + 2), gain >= 0 ? 'g' : 'b');
 });
 
 /* ---- warheads: a very bad idea, with three warnings ---- */

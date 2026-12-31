@@ -57,8 +57,10 @@ function makeName(nm, g) {
   const p = NAMES[nm] || NAMES.en,
     first = NameDeck.first(p, g),
     taken = usedNames('usedFullNames');
+  /* surnames are not reused either; family is given theirs by hand */
+  const lasts = new Set([...taken].map(f => f.slice(f.indexOf(' ') + 1)));
   let last = pick(p.l);
-  for (let i = 0; i < 40 && taken.has(first + ' ' + last); i++) last = pick(i < 20 ? p.l : NameDeck.every('l'));
+  for (let i = 0; i < 80 && lasts.has(last); i++) last = pick(i < 30 ? p.l : NameDeck.every('l'));
   return { first, last, full: first + ' ' + last };
 }
 const LNAME = c => (LANGS[c] || {}).name || c.toUpperCase();

@@ -343,5 +343,15 @@ await t('asking for advice gets advice about your own situation, and a typing si
     const n=mkNpc({age:59,cat:'contact',role:'Club member'}),p=npcePersona('npc:'+n.id);
     if(!/\$200/.test(npceAnswerTo(p,'i need money advice')))return false;S.debt=900;if(!/owe \$900/.test(npceAnswerTo(p,'how do i get rich?')))return false;
     NPCE.auto=true;NPCE.open('npc:'+n.id);$('#npcIn').value='hi';const wait=ACT.npcSend();await new Promise(r=>setTimeout(r,200));const dots=!!$('#npcChat .typing');await wait;return dots&&!$('#npcChat .typing')}finally{NPCE.auto=auto;NPCE.busy=0;S=JSON.parse(keep);closeSheet();render()}});
+await t('one case per person, no stranger pop-ups, spying pays on conviction, investors pay out',()=>{const keep=JSON.stringify(S);try{
+    while(_sheetOpen)ACT.closeSheet();SCQ.length=0;S.t=360;S.pres=null;S.ended=0;S.flags.inside=0;S.flags.barPassed=0;S.court={};S.q=[];S.ap=3;S.cash=1e5;
+    const n=mkNpc({age:30,cat:'contact',trait:'greedy'});
+    S.court={1:{id:1,who:n.id,crime:'fraud',sev:3,ev:90,st:0,t:S.t},2:{id:2,who:n.id,crime:'arson',sev:5,ev:90,st:0,t:S.t}};
+    if(!crimeBusy(n.id)||CQ.trial({pl:{cid:2}})||S.court[2]||CQ.trial({pl:{cid:1}}))return false;
+    n.jail=0;S.court={3:{id:3,who:n.id,crime:'fraud',sev:3,ev:90,st:0,t:S.t}};ACT.chat(n.id);if(!$('#sheetRoot [data-a=spyOn]'))return false;
+    ACT.spyOn(n.id);if(!$('#sheetRoot [data-a=spyReport]'))return false;ACT.spyReport('3');if(!S.court[3].mine)return false;
+    let paid=false;for(let i=0;i<40&&!paid;i++){S.court[3].st=1;n.jail=0;const c=S.cash,sc=CQ.trial({pl:{cid:3}});sc.choices[0].do();paid=n.jail>S.t&&S.cash>c}if(!paid)return false;
+    delete X().hired;X().firmY=-1;ACT.invHire('0|salary');const h=X().hired;h.crook=0;h.cred=95;let got=0;for(let i=0;i<20&&!got;i++){YEAR_HOOKS.forEach(f=>{if(String(f).includes('X().hired'))f()});got=h.paid}
+    return got>0&&!!h.note}finally{S=JSON.parse(keep);SCQ.length=0;closeSheet();render()}});
 await t('broken save is backed up and reported',()=>{lsSet(KEY(),'{broken');return loadSave()===null&&lsGet(KEY()+'_bak')==='{broken'&&!!SAVEERR});
 console.log(fails.length?'FAIL\n- '+fails.join('\n- '):'PASS',errs.length?errs:'');await b.close();process.exit(fails.length||errs.length?1:0)})();

@@ -265,7 +265,7 @@ HOW THINGS WORK HERE (give these directions correctly when asked how to do somet
 ${MIND_GUIDE.map(g => '- ' + g[1]).join('\n')}
 THINK BEFORE YOU ANSWER: what do they really mean, what happened earlier in this conversation, what do you feel about it, and what would you want next. You are a person with a life that moves forward, not an assistant.
 YOU CAN ALSO ACT. Add "do" to the JSON only when it truly fits what was said; the player then gets a button:
-{"type":"give","amount":n} you offer them money. {"type":"ask","amount":n} you ask them for money, or they offered to send some. {"type":"meet"} you want to meet up now. {"type":"go","place":"one of ${[...Object.keys(MIND_PLACE), ...MIND_HUBS, ...MIND_TABS].join('|')}"} take them to that screen. {"type":"intro","job":"lawyer"} you introduce them to someone you know. {"type":"quiet"} you are too angry and stop answering for a year.
+{"type":"give","amount":n} you offer them money. {"type":"ask","amount":n} you ask them for money, or they offered to send some. {"type":"meet"} you want to meet up now. {"type":"manage","amount":n} they want you to invest their money. {"type":"backco"} you invest in their company. {"type":"live"} you accept moving into their home. {"type":"ride"} you accept a ride. {"type":"evict"} they want you out and you agree. {"type":"go","place":"one of ${[...Object.keys(MIND_PLACE), ...MIND_HUBS, ...MIND_TABS].join('|')}"} take them to that screen. {"type":"intro","job":"lawyer"} you introduce them to someone you know. {"type":"quiet"} you are too angry and stop answering for a year.
 Add "now":"..." (under 15 words) only if your own life has moved on since "GOING ON IN YOUR LIFE".`;
 }
 

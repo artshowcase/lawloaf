@@ -383,5 +383,14 @@ await t('simple mind: looks, shared home, short replies and actions answered; ge
     const acts=seen.map(r=>r.split('*')[1]);if(acts.some((a,i)=>a===acts[i-1])){throw new Error('acts '+acts)}if(!/flats|walk-up|place|here|share|walls|roof|floor|sofa/i.test(seen[1])||!/handsome|face|To me|decent|haircut|praise|You are|Yes|Very/i.test(seen[2]))throw new Error(seen[1]+' | '+seen[2]);
     if(!/flats|walk-up|place|here|share|walls|roof|floor|sofa/i.test(seen[1])||!/handsome|face|To me|decent|haircut|praise|You are|Yes|Very/i.test(seen[2]))return false;
     const kid=npcePersona('npc:'+mkNpc({age:12,cat:'family',role:'Sibling'}).id);return /No\./.test(npceAnswerTo(kid,'*kisses you*'))}finally{NPCE.ai=ai;S=JSON.parse(keep);SCQ=[];render()}});
+await t('chat commands: money, investing and favours by typing, and elaborate explains',()=>{const keep=JSON.stringify(S),ai=NPCE.ai;try{
+    while(_sheetOpen)ACT.closeSheet();SCQ=[];S.t=360;S.pres=null;S.ended=0;S.flags.inside=0;S.cash=50000;NPCE.ai=null;NPCE.busy=0;delete X().hired;
+    const n=mkNpc({age:60,cat:'friend',role:'Friend',bond:80}),k='npc:'+n.id;let p=npcePersona(k);p.cs.score=60;p.cs.now={y:year(),x:'a recipe I can no longer get right'};
+    const e1=npceAnswerTo(p,'wdym'),e2=npceAnswerTo(p,'elaborate');if(!/stew/.test(e1)||e1===e2||!/taste/.test(e2))return false;
+    const say_=q=>{p.cs.chat.push({who:'you',text:q});const r=npceLocal(p,q);p.cs.chat.push({who:'them',i:0,alts:[npceAlt(r)]});return r};
+    if(say_('can you lend me $100').act?.type!=='give')return false;NPCE.open(k);let c=S.cash;ACT.mindDo();if(S.cash!==c+100)return false;
+    p=npcePersona(k);if(say_('invest 2000 of my money for me').act?.amount!==2000)return false;NPCE.open(k);c=S.cash;ACT.mindDo();if(S.cash!==c-2000||X().hired?.name!==n.name)return false;
+    p=npcePersona(k);if(say_('here is $50').act?.type!=='ask'||say_('lets hang out').act?.type!=='meet')return false;
+    return /dance/.test(say_('can you dance').reply)&&!say_('can you move in with me').act}finally{NPCE.ai=ai;while(_sheetOpen)ACT.closeSheet();S=JSON.parse(keep);SCQ=[];render()}});
 await t('broken save is backed up and reported',()=>{lsSet(KEY(),'{broken');return loadSave()===null&&lsGet(KEY()+'_bak')==='{broken'&&!!SAVEERR});
 console.log(fails.length?'FAIL\n- '+fails.join('\n- '):'PASS',errs.length?errs:'');await b.close();process.exit(fails.length||errs.length?1:0)})();

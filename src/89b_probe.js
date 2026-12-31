@@ -33,6 +33,8 @@ YEAR_HOOKS.push(a => {
   if (inside()) return;
   const p = probe(),
     h = dirtySigns();
+  /* investigators only follow a corrupt president */
+  if (!S.pres) return void (p.heat = p.seen = p.hand = 0);
   addHeat(h > 0 ? h : -6);
   if (p.heat < p.seen) p.seen = p.heat;
   if (p.heat >= 100) later('indict', 1, {});
@@ -47,7 +49,7 @@ const nextAt = (list, from, to) => {
 };
 CQ.probeBeat = () => {
   const p = caseNames();
-  if (inside() || p.heat < 10) return;
+  if (!S.pres || inside() || p.heat < 10) return;
   const th = say(null, 'X_WATCH'),
     hd = nextAt(HAND_AT, p.hand, p.heat),
     det = chance(0.5),
@@ -95,7 +97,7 @@ CQ.probeBeat = () => {
 };
 CQ.indict = () => {
   const p = caseNames();
-  if (inside() || p.heat < 100 || S.pres) return;
+  if (!S.pres || inside() || p.heat < 100) return;
   const pro = say(null, 'X_PRO'),
     court = say(null, 'X_COURT');
   const finish = defence => {
@@ -111,6 +113,7 @@ CQ.indict = () => {
     addFoe(p.pro, 'put you in prison');
     addFoe(p.det, 'built the case against you');
     publish(S.name + ' convicted and led away', 'home', 'bad');
+    if (S.pres) endTerm('A court removed you from office for corruption.');
     return (
       `<p><i>(${esc(say(null, 'X_COURT'))})</i></p>` +
       bub(say(null, 'X_PRO')) +

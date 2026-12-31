@@ -283,7 +283,7 @@ function investorCard() {
   const x = X(),
     h = x.hired;
   if (h)
-    return `<div class="card"><h3>Your investor: ${esc(h.name)}</h3><div class="sm mut">${CRED(h.cred)} · ${DEALS[h.deal || 'share'](h)}</div><div class="rowx"><span>Managing</span><b>${money(h.pot)}</b></div><div class="rowx"><span>Profit paid to you</span><b class="good">${money(h.paid || 0)}</b></div>${h.note ? `<p class="sm">${esc(h.note)}</p>` : ''}${btn('invDeal', '', 'Switch the deal', h.deal === 'salary' ? 'to profit share' : 'to salary, you keep all profit')}${btn('invAdd', '10000', 'Add ' + money(10000))}${btn('invAdd', '1000000', 'Add ' + money(1e6))}${btn('invOut', '', 'Take it all back and part ways', money(h.pot))}</div>`;
+    return `<div class="card"><h3>Your investor: ${esc(h.name)}</h3><div class="sm mut">${CRED(h.cred)} · ${DEALS[h.deal || 'share'](h)}</div>${(h.lock || 0) > age() ? `<p class="sm good">Marinating until you are ${h.lock}.</p>` : `<div class="grid">${btn('invLock', 5, 'Marinate 5 years')}${btn('invLock', 10, 'Marinate 10 years')}</div>`}<div class="rowx"><span>Managing</span><b>${money(h.pot)}</b></div><div class="rowx"><span>Profit paid to you</span><b class="good">${money(h.paid || 0)}</b></div>${h.note ? `<p class="sm">${esc(h.note)}</p>` : ''}${btn('invDeal', '', 'Switch the deal', h.deal === 'salary' ? 'to profit share' : 'to salary, you keep all profit')}${btn('invAdd', '10000', 'Add ' + money(10000))}${btn('invAdd', '1000000', 'Add ' + money(1e6))}${btn('invOut', '', 'Take it all back and part ways', money(h.pot))}</div>`;
   return `<div class="card"><h3>Hire an investor</h3><p class="sm mut">Judge the credibility before you hand over money. Some vanish with it.</p>${invFirm()
     .map(
       (c, i) =>
@@ -342,7 +342,10 @@ YEAR_HOOKS.push(() => {
   const fee = Math.round(h.deal === 'salary' ? h.pot * 0.03 : (Math.max(0, h.pot - h.in) * (20 + h.fee)) / 100);
   h.pot -= fee;
   /* everything above what you put in is profit, and it lands in your cash */
-  const out = Math.max(0, h.pot - h.in);
+  /* marinating money is left in and earns a little extra */
+  const locked_ = (h.lock || 0) > age();
+  if (locked_) h.pot += Math.round(h.pot * 0.03);
+  const out = locked_ ? 0 : Math.max(0, h.pot - h.in);
   h.pot -= out;
   h.paid = (h.paid || 0) + out;
   S.cash += out;

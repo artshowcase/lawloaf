@@ -307,7 +307,7 @@ function purEnd(id, win) {
     if (!win && chance(0.2)) {
       const h = between(5, 15);
       fx({ H: -h });
-      if (chance(0.4)) return jail(between(3, 10));
+      if (chance(0.4)) return charge(between(3, 10));
       return `<div>You crash. Health -${h}.</div>`;
     }
   }
@@ -315,7 +315,7 @@ function purEnd(id, win) {
   if (id === 'gang') {
     crime();
     fx({ und: win ? 6 : 2, m: -4 });
-    if (chance(win ? 0.04 : 0.18)) return jail(between(12, 48));
+    if (chance(win ? 0.04 : 0.18)) return charge(between(12, 48));
   }
   if (id === 'judge') fx({ m: win ? 3 : -3 });
   if (id === 'fire' && !win && chance(0.25)) {
@@ -421,7 +421,7 @@ Object.assign(SK, {
       'Getting out.|Laundry van:I|Across the roof:S|Through the front:C',
     ]),
     end: w => {
-      if (!w) return chance(0.3) ? '<div>You slip away with nothing.</div>' : jail(between(24, 60));
+      if (!w) return chance(0.3) ? '<div>You slip away with nothing.</div>' : charge(between(24, 60));
       const i = R(50),
         r = artRar(i);
       addInv({ k: 'a', i, r, paid: 0, v: RARS[r][2], yr: year(), ap: RARS[r][4][0] });
@@ -599,7 +599,7 @@ const PRISON = [
   ['appeal', 'File an appeal', 'once a year'],
   ['escape', 'Attempt escape', 'very risky'],
 ];
-const prisonCard = () =>
+let prisonCard = () =>
   `<div class="card"><h3>Prison</h3><div class="sm">${S.flags.inside - S.t} months left. Age up to serve your time.</div>${PRISON.map(x => btn('cell', x[0], x[1], x[2])).join('')}</div>`;
 ACT.cell = k => {
   if (!inside() || !PRISON.some(x => x[0] === k)) return;

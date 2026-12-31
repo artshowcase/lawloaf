@@ -70,7 +70,11 @@ const smFresh = (p, list) => {
   const seen = smRecent(p),
     free = list.filter(x => !seen.includes(x));
   const never = free.filter(x => !npceUsed(x));
-  return pick(never.length ? never : free.length ? free : list);
+  /* once every line is spent, still never the one just said */
+  const said_ = p.cs.chat.filter(m => m.who === 'them').pop(),
+    last = (said_ && npceText(said_)) || '',
+    other = list.filter(x => !last.includes(x));
+  return pick(never.length ? never : free.length ? free : other.length ? other : list);
 };
 function smAct(p) {
   let extra = SM_FLAVOUR[smTone(p)] || [];

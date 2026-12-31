@@ -197,7 +197,8 @@ function smFallback(p) {
       .find(m => m.who === 'you' && /house|place|work|job|money|school|family|love|company/i.test(m.text)),
     topic = earlier && earlier.text.match(/house|place|work|job|money|school|family|love|company/i)[0].toLowerCase(),
     life = p.cs.now.x;
-  const lines = [...smRemark(p), smAsk(p), `My own news: ${life}. Your turn.`];
+  const lines = [...smRemark(p), smAsk(p)];
+  if (!smRecent(p).includes(life)) lines.push(`My own news: ${life}. Your turn.`);
   if (topic) lines.push(`You mentioned ${topic === 'love' ? 'love' : 'the ' + topic} a moment ago. Finish that thought.`);
   return smFresh(p, lines);
 }

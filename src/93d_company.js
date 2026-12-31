@@ -79,7 +79,10 @@ games|Game studio|game|1200000|story,os,brand
 films|Film studio|film|8000000|story,optic,brand
 solar|Solar panels|solar|4000000|formula,plant,chip
 batt|Battery maker|battery|6000000|cell,formula,plant
-build|Construction|build|5000000|plant,safety,look`
+build|Construction|build|5000000|plant,safety,look
+hotel|Hotels|hotel|8000000|expert,look,brand
+airline|Airlines|plane|30000000|engine,safety,brand
+water|Water systems|water|6000000|motor,plant,safety`
   .split('\n')
   .map(r => {
     const [id, name, art, size, parts] = r.split('|');

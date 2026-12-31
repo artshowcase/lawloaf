@@ -19,6 +19,7 @@ function recordPlayerAction(actionText, visibility = 'public') {
 const npceLog = logAdd;
 logAdd = function (text, cls) {
   npceLog(text, cls);
+  if ((cls === 'g' || cls === 'b') && !/→/.test(text)) npceStir(text, cls);
   recordPlayerAction(
     text,
     /stole|steal|brib|launder|killed|murder|smuggl|evad|affair|cheat/i.test(text)
@@ -226,6 +227,7 @@ PEOPLE YOU BOTH KNOW: ${
   }
 GOING ON IN YOUR LIFE RIGHT NOW: ${cs.now.x}
 RULES:
+- Answer exactly what they just said first. Never reply with filler such as "tell me more".
 - Be one particular person, not a helper: you have your own wants, moods and opinions, you disagree, change the subject, remember what they told you and bring up your own life. Concrete details, never generic lines.
 - Always answer in English, even if they write in another language.
 - Behave exactly as your relationship allows: strangers are guarded, bold or awkward; acquaintances stay on the surface; parents and partners are familiar or carry authority; bosses keep rank.
@@ -236,46 +238,164 @@ ${minor ? '- Someone here is under 18: no romance, flirting or sexual content of
 ${extra || ''}
 Answer with JSON only: {"reply":"...","delta":-6..6 (how this changes what you think of them),"mood":"one word","memory":"a lasting fact about this exchange in under 20 words, or empty","share":true or false (will you pass that fact on to people you both know? Decide from your character, loyalty and motive)}`;
 }
-/* used without Claude: mixes parts by tier, mood and what was said */
+/* used without Claude: answers what was actually said, from what this person knows */
+const npceClean = t =>
+  String(t)
+    .toLowerCase()
+    .replace(/[’']/g, '')
+    .replace(/\bu\b/g, 'you')
+    .replace(/\br\b/g, 'are')
+    .replace(/\bur\b/g, 'your')
+    .replace(/\bim\b/g, 'i am')
+    .replace(/\s+/g, ' ')
+    .trim();
+/* "i got my dog" becomes "you got your dog" */
+const npceFlip = t =>
+  t.replace(
+    /\b(i am|i|me|my|mine|you are|you|your)\b/g,
+    w => ({ 'i am': 'you are', i: 'you', me: 'you', my: 'your', mine: 'yours', 'you are': 'I am', you: 'I', your: 'my' })[w],
+  );
+function npceAnswerTo(p, said) {
+  const cs = p.cs,
+    q = npceClean(said),
+    bare = q.replace(/[^a-z0-9 ]/g, '').trim(),
+    cold = cs.score < -25,
+    warm = cs.score > 35,
+    kid = p.age < 13,
+    news = npceAware(p)[0],
+    life = cs.now.x,
+    kin = npceKnows(p).find(o => q.includes(o.name.split(' ')[0].toLowerCase())),
+    one = a => pick(a.filter(x => !cs.chat.slice(-6).some(m => m.who === 'them' && npceText(m).includes(x)))) || pick(a);
+  const R = [
+    [
+      /^$|^(huh+|what|wat|hm+|eh|wdym)$|what do you mean|what (are|r) you (saying|talking)|wtf.*(say|talk)|makes? no sense/,
+      () => [
+        `Sorry, that came out wrong. What is really on my mind is ${life}.`,
+        `I mean it has been a lot: ${life}. That is why I sound off.`,
+      ],
+    ],
+    [
+      NPCE_INSULT,
+      () =>
+        kid
+          ? ['That is mean. I am not talking until you say sorry.', 'Why are you being like that to me?']
+          : ['Watch your mouth.', 'Say that again and see what happens.', 'Wow. What did I do to you today?'],
+    ],
+    [
+      /\b(sorry|my bad)\b/,
+      () =>
+        cold
+          ? ['Sorry does not fix it yet.', 'We will see if you mean it.']
+          : ['It is fine. Just do not do it again.', 'Okay. We are good.'],
+    ],
+    [
+      /\b(how are you|how you doing|you okay|you good|whats up|sup|wyd|hbu|what are you (doing|up to))\b/,
+      () => [`Honestly? I am dealing with ${life}.`, `Not much, except ${life}.`],
+    ],
+    [
+      /^(hi+|hello|hey+|yo|good (morning|evening|night))\b/,
+      () =>
+        cold
+          ? ['What do you want?', 'Oh. It is you.']
+          : [`Hey. You caught me in the middle of ${life}.`, `Hi! Good timing, I needed a break from ${life}.`],
+    ],
+    [/\b(who are you|your name)\b/, () => [`${p.name}. Your ${p.role.toLowerCase()}, or did you forget?`]],
+    [/\bhow old\b|\byour age\b/, () => [`I am ${p.age}. Why?`]],
+    [
+      /what (did|have) i (do|done)|did you hear|heard (about|what)|you know what i did/,
+      () => (news ? [`I heard this: ${news}`] : ['I have not heard anything. Go do something worth talking about.']),
+    ],
+    [
+      /\b(school|class|exam|teacher|homework|study)\b/,
+      () =>
+        p.age < 20
+          ? ['School is school. The homework never ends.', 'Do not remind me about class. Did you do yours?']
+          : ['I hated school. Stick with it anyway.', 'What happened at school?'],
+    ],
+    [
+      /\b(work|job|boss|office)\b/,
+      () =>
+        p.age < 18
+          ? ['I do not have a job. I am ' + p.age + '.']
+          : ['Work is draining me. How is yours?', 'My boss could use a holiday. So could I.'],
+    ],
+    [
+      /\b(money|lend|borrow|cash|pay me)\b/,
+      () =>
+        cold
+          ? ['Not a coin.', 'Ask a bank.']
+          : warm
+            ? ['How much? I cannot promise, but tell me.', 'Money trouble? Talk to me.']
+            : ['I am tight on money myself.', 'That depends what it is for.'],
+    ],
+    [
+      /\b(hang out|play|come over|wanna|want to|lets|let us|join me)\b/,
+      () =>
+        cold
+          ? ['No. I have better things to do.', 'Not with you.']
+          : [`Sure, I could use a break from ${life}. When?`, 'I am in. You pick the place.'],
+    ],
+    [
+      /\b(bye|goodnight|see you|gtg|later)\b/,
+      () => (cold ? ['Finally.'] : ['Okay. Do not be a stranger.', 'Bye. Message me later.']),
+    ],
+    [/\b(thank|thanks|ty)\b/, () => ['You are welcome.', 'Any time. I mean it.']],
+    [
+      /\b(i (really )?(love|like|miss) you)\b/,
+      () =>
+        cold
+          ? ['That is new. I do not believe you.']
+          : ['That is nice to hear. I care about you too.', 'You are going to make me soft.'],
+    ],
+    [
+      /\b(great|cool|awesome|smart|nice|good job|the best|kind)\b.*\byou\b|\byou\b.*\b(great|cool|awesome|smart|nice|the best|kind|pretty)\b/,
+      () => ['Stop it, you will make me blush.', 'Thanks. I needed that today.'],
+    ],
+  ];
+  if (kin) return one([`${kin.name}? Of course I know them. ${rnd() < 0.5 ? 'We talked not long ago.' : 'What about them?'}`]);
+  for (const [re, f] of R) if (re.test(re === NPCE_INSULT ? said : bare) || re.test(q)) return one(f());
+  const ask = bare.match(/^(do|does|can|could|are|is|have|did|will|would) you (.+)/);
+  if (ask) {
+    const yes = npceHash(p.name + ask[2]) % 2,
+      v = ask[1] === 'are' || ask[1] === 'is' ? 'am' : ask[1];
+    return `${npceFlip(ask[2]).replace(/^./, c => c.toUpperCase())}? ${yes ? `Yeah, I ${v}.` : `No, I ${v === 'am' ? 'am not' : v === 'can' ? 'cannot' : v + ' not'}.`} Why do you ask?`;
+  }
+  if (/^(why|how|when|where|who|what)\b/.test(bare))
+    return one([
+      `Good question. ${bare.startsWith('why') ? 'I have my reasons.' : 'I do not know yet.'} What makes you ask?`,
+      'I have no answer for that one. What do you think?',
+    ]);
+  if (/^(yes|yeah|yep|ok|okay|sure|no|nah|nope|idk|lol|haha+)$/.test(bare))
+    return one([
+      bare.startsWith('n')
+        ? 'No? Fine. Then what do you want to talk about?'
+        : `Right. Anyway, about ${life}: what would you do?`,
+    ]);
+  const back = npceFlip(q.replace(/[.!?]+$/, '')).slice(0, 80);
+  return one([
+    `So ${back}. When did that start?`,
+    `Wait, ${back}? Tell me what happened.`,
+    `If ${back}, how do you feel about it?`,
+  ]);
+}
 function npceLocal(p, said) {
   const cs = p.cs,
-    cold = cs.score < -25 || (!npceImmune(p) && S.looks <= 25),
-    warm = cs.score > 35 || (!npceImmune(p) && S.looks >= 75),
-    news = npceAware(p)[0],
     act = pick(
-      cold
-        ? ['*does not look up*', '*folds arms*', '*sighs*']
-        : warm
-          ? ['*grins*', '*leans in*', '*pulls up a chair*']
+      cs.score < -25
+        ? ['*folds arms*', '*sighs*', '*looks away*']
+        : cs.score > 35
+          ? ['*grins*', '*leans in*', '*nods*']
           : ['*shrugs*', '*tilts head*', '*glances over*'],
     ),
-    swear = cs.profanity > 1 ? pick(['Damn. ', 'Hell. ', 'Shit, ']) : '',
-    head = NPCE_INSULT.test(said)
-      ? pick(['Say that again.', 'Big mouth today.', 'You done?'])
-      : /\?\s*$/.test(said)
-        ? pick(
-            cold
-              ? ['Why would I tell you?', 'Ask someone who cares.']
-              : ['Good question.', 'Let me think.', 'Depends who is asking.'],
-          )
-        : /^\s*(hi|hello|hey|yo)\b/i.test(said)
-          ? pick(cold ? ['What.', 'Do I know you?'] : warm ? ['Hey you!', 'There you are.'] : ['Hi.', 'Hello there.'])
-          : pick(
-              cold
-                ? ['Right.', 'And?']
-                : warm
-                  ? ['I like the way you talk.', 'Go on, I am listening.']
-                  : ['Huh.', 'Fair enough.', 'So that is how it is.'],
-            ),
-    tail =
-      news && rnd() < 0.3
-        ? pick(['I heard something, by the way: ', 'People talk. ']) + news
-        : pick(
-            cold ? ['I have places to be.', 'Keep it short.'] : ['What else is going on?', 'And you, really?', 'Tell me more.'],
-          );
-  const low = s => s;
+    news = npceAware(p)[0];
+  let reply = npceAnswerTo(p, said);
+  /* they bring up the latest thing you did, once */
+  if (news && cs.told !== news && said && !NPCE_INSULT.test(said) && rnd() < 0.5) {
+    cs.told = news;
+    reply += ` Also, I heard about this: ${news}`;
+  }
   return {
-    reply: `${act} ${swear}${low(head)} ${tail}`,
+    reply: `${act} ${reply}`,
     delta: NPCE_INSULT.test(said) ? -5 : /thank|sorry|please|like you|great/i.test(said) ? 3 : 1,
     mood: cs.mood,
     memory: NPCE_STICK.test(said) ? `They told me: "${said.slice(0, 90)}"` : '',
@@ -531,8 +651,55 @@ const NPCE_NOW = {
 };
 const npceLife = p =>
   npcePick(NPCE_NOW[p.age < 13 ? 'kid' : p.age < 20 ? 'teen' : p.age < 65 ? 'adult' : 'old'], p.name + year(), 'now');
+/* you did something: someone who would care hears of it and writes about exactly that */
+function npceStir(text, cls) {
+  if (!NPCE.auto || !S || S.ended || age() < 6 || inside() || $('#npcChat') || S.t - (X().stirAt ?? -99) < 2 || !chance(0.4))
+    return;
+  const secret = /stole|steal|brib|launder|killed|murder|smuggl|evad|affair|cheat/i.test(text),
+    who = Object.values(S.ppl).filter(
+      n =>
+        n.alive &&
+        !n.pr &&
+        n.age >= 6 &&
+        n.cat !== 'memorial' &&
+        n.cn !== CLOSED &&
+        (['parent', 'family'].includes(n.cat) || S.spouse === n.id || (!secret && (age() >= 18 || n.age < 18))),
+    );
+  if (!who.length) return;
+  X().stirAt = S.t;
+  const named = who.find(n => text.includes(n.first)),
+    n = named || pick(who);
+  setTimeout(
+    () =>
+      npceReachOut('npc:' + n.id, `You have just heard this about them: "${text}". Message them about exactly that.`, {
+        text,
+        cls,
+      }),
+    600,
+  );
+}
 /* without Claude */
-function npceOpener(p) {
+function npceOpener(p, deed) {
+  if (deed) {
+    const cold = p.cs.score < -25,
+      what = deed.text.replace(/\.$/, ''),
+      lead = /^You /.test(what) ? pick(['Wait, ', 'So I hear ', 'Is it true ']) + 'y' + what.slice(1) : 'I heard this: ' + what,
+      tail =
+        deed.cls === 'g'
+          ? pick(
+              cold
+                ? ['Must be nice.', 'Do not let it go to your head.']
+                : ['I am proud of you. How does it feel?', 'Look at you! Tell me everything.'],
+            )
+          : pick(
+              cold
+                ? ['Saw that coming.', 'Not surprised.']
+                : p.tier === 'Parent'
+                  ? ['What were you thinking?', 'Come here and explain yourself.']
+                  : ['Are you okay?', 'What happened? Talk to me.'],
+            );
+    return `${lead}${/^You /.test(what) ? '?' : '.'} ${tail}`;
+  }
   const cs = p.cs,
     cold = cs.score < -25,
     warm = cs.score > 35,
@@ -560,7 +727,7 @@ function npceOpener(p) {
   ].join(' ');
 }
 let npceReaching = 0;
-async function npceReachOut(key, why) {
+async function npceReachOut(key, why, deed) {
   const p = npcePersona(key),
     life = S.id;
   if (!p || npceReaching) return;
@@ -569,7 +736,7 @@ async function npceReachOut(key, why) {
     npceCommit(p);
     const r = (await npceAI())
       ? await npceReply(p, '', why + ' This is the first thing you say to them today.')
-      : { reply: npceOpener(p), delta: 0, mood: p.cs.mood, memory: '', share: false };
+      : { reply: npceOpener(p, deed), delta: 0, mood: p.cs.mood, memory: '', share: false };
     if (S.id !== life) return;
     p.cs.chat.push({ who: 'them', done: 1, i: 0, alts: [npceAlt(r)] });
     npceCompress(p);
@@ -615,9 +782,13 @@ CQ.walkup = () => {
   setTimeout(() => {
     if (!known.length) return triggerRandomEncounter(true);
     X().encAt = S.t;
+    const last = (X().seen || []).find(e => e.v === 'public' && S.t - e.t <= 12 && /^You /.test(e.x));
     npceReachOut(
       'npc:' + pick(known).id,
-      'You message them out of the blue, about your own life or something you remember about them.',
+      last
+        ? `You heard this about them: "${last.x}". Message them about it.`
+        : 'You message them out of the blue, about your own life or something you remember about them.',
+      last && { text: last.x, cls: 'g' },
     );
   }, 500);
   return null;

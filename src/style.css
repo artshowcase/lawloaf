@@ -432,3 +432,9 @@ img.whitecoach{object-fit:cover;border-radius:14px}
 .npcasset,.hall .npcasset b{color:var(--ink)}
 .sheet:has(#npcChat){display:flex;flex-direction:column}.sheet:has(#npcChat)>div,#npcChat{flex:1;display:flex;flex-direction:column;min-height:0}
 #npcChat .npclog{flex:1 1 0;max-height:none;min-height:120px;margin-bottom:8px}#npcChat>:not(.npclog){flex-shrink:0}#npcChat .grid .btn{margin-bottom:0}.npclang{margin:6px 0 0;font-size:12px;color:#d9b56c}
+.sheet:has(#npcChat),.sheet:has(.npcasset){background:linear-gradient(180deg,#fff,#f3efe6);color:#2b2620}
+.sheet:has(#npcChat) h2,.sheet:has(#npcChat) .x,.sheet:has(.npcasset) h2,.sheet:has(.npcasset) .x{color:#2b2620}
+.sheet:has(#npcChat) .npclang{color:#7a6a4f}
+#npcChat .npclog .msg{box-shadow:0 1px 4px rgba(60,45,20,.14)}#npcChat .npclog .msg.them{background:#fff;border:1px solid #e6dfd0}#npcChat .npclog .msg.you{background:#efe2c2}
+#npcChat .swipes,#npcChat .swipes button{color:#6b5320;border-color:#cbbd9a}#npcChat textarea{background:#fff;color:#2b2620;border:1px solid #d8cdb4}
+.sheet:has(#npcChat) .npchead small,.sheet:has(#npcChat) .mut{color:#6b5f4a}

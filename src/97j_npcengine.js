@@ -546,21 +546,9 @@ function npceAnswerTo(p, said) {
       `Good question. ${bare.startsWith('why') ? 'I have my reasons.' : 'I do not know yet.'} What makes you ask?`,
       'I have no answer for that one. What do you think?',
     ]);
-  if (/^(yes|yeah|yep|ok|okay|sure|no|nah|nope|idk|lol|haha+)$/.test(bare))
-    return one([
-      bare.startsWith('n')
-        ? 'No? Fine. Then what do you want to talk about?'
-        : `Right. Anyway, about ${life}: what would you do?`,
-    ]);
-  /* nothing matched: say something of their own, never your words back */
-  return one([
-    `I am not sure what to say to that. My head is half on ${life}.`,
-    'You have my attention. Do you want advice, or just someone to hear it?',
-    'Go on, give me the whole story.',
-    `That is a new one. Meanwhile I am still stuck with ${life}.`,
-    'I would need more than that to have an opinion.',
-    'Fine by me. What happens next?',
-  ]);
+  if (/^(no|nah|nope|idk)$/.test(bare)) return `No? All right. ${smAsk(p)}`;
+  /* nothing matched: they take the lead, and never hand your words back */
+  return smFallback(p);
 }
 function npceLocal(p, said) {
   const cs = p.cs,
@@ -809,43 +797,43 @@ function npceStranger(o) {
 const NPCE_NOW = {
   kid: [
     'a loose tooth that will not come out',
-    'a fight with their best friend over a game',
-    'a test they did not study for',
-    'a stray cat they are secretly feeding',
-    'a new bike they are scared to ride',
+    'a fight with my best friend over a game',
+    'a test I did not study for',
+    'a stray cat I am secretly feeding',
+    'a new bike I am scared to ride',
     'being picked last for a team',
     'a drawing that won a ribbon',
-    'a sleepover they were not invited to',
+    'a sleepover I was not invited to',
   ],
   teen: [
-    'an exam week that is eating them alive',
+    'an exam week that is eating me alive',
     'a part-time job with an awful manager',
     'a band that cannot agree on a name',
     'a friend who stopped replying',
     'saving up for a second-hand phone',
-    'a tryout they keep putting off',
+    'a tryout I keep putting off',
     'being grounded and pretending not to care',
     'not knowing what to study',
   ],
   adult: [
-    'a rent increase they cannot argue down',
+    'a rent increase I cannot argue down',
     'a promotion that went to someone else',
     'a side business selling food on weekends',
     'a neighbour war over parking',
     'trying to quit a bad habit',
     'a car that dies at every red light',
     'an old friend who suddenly needs money',
-    'night classes they are secretly proud of',
-    'a wedding they have to attend and cannot afford',
+    'night classes I am secretly proud of',
+    'a wedding I have to attend and cannot afford',
   ],
   old: [
     'a knee that predicts the rain',
     'a garden that the snails are winning',
-    'old photos they are sorting and crying over',
-    'a pension office that keeps losing their file',
+    'old photos I am sorting and crying over',
+    'a pension office that keeps losing my file',
     'a friend from school who just passed away',
     'learning to use video calls',
-    'a recipe they can no longer get right',
+    'a recipe I can no longer get right',
     'wondering whether the family will visit',
   ],
 };
@@ -1369,12 +1357,6 @@ function npceUnique(text, drop) {
   npceSaveBook();
   return out.join(' ');
 }
-const npceLocalBase = npceLocal;
-npceLocal = function (p, said) {
-  const r = npceLocalBase(p, said);
-  r.reply = npceUnique(r.reply, true);
-  return r;
-};
 const npceOpenerBase = npceOpener;
 npceOpener = (p, deed) => npceUnique(npceOpenerBase(p, deed));
 const npceSayBase = say;

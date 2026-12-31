@@ -375,5 +375,13 @@ await t('mind: knows the save, answers facts offline, gates actions, never spend
     $('#npcIn').value='hi';await ACT.npcSend();p=npcePersona(k);const cash=S.cash;
     if(!seen.includes('THE WORLD AS IT REALLY IS')||p.cs.now.x!=='fixing a leaking roof'||!$('#sheetRoot .mindo')||S.cash!==cash)return false;
     ACT.mindDo();ACT.mindDo();return S.cash===cash-100&&!$('#sheetRoot .mindo')}finally{NPCE.auto=auto;NPCE.ai=ai;NPCE.busy=0;while(_sheetOpen)ACT.closeSheet();S=JSON.parse(keep);SCQ=[];render()}});
+await t('simple mind: looks, shared home, short replies and actions answered; gestures fit the age',async()=>{const keep=JSON.stringify(S),ai=NPCE.ai;try{
+    S.t=360;S.pres=null;S.flags.inside=0;NPCE.ai=null;const n=mkNpc({age:70,cat:'friend',role:'Club member',bond:60}),p=npcePersona('npc:'+n.id);S.spouse=n.id;p.tier='Partner';p.cs.score=36;
+    X().inv=[{k:'s',i:0,v:1000,id:5,tenant:p.key}];const seen=[];
+    for(const q of ['okay','so what now you\'re in my house','okay am i handsome','*hugs you*','lol','do you love me']){p.cs.chat.push({who:'you',text:q});const r=npceLocal(p,q).reply;p.cs.chat.push({who:'them',i:0,alts:[{r}]});
+      if(/You own|What happens next|bites a lip|I mean, right/.test(r))return false;seen.push(r)}
+    const acts=seen.map(r=>r.split('*')[1]);if(acts.some((a,i)=>a===acts[i-1])){throw new Error('acts '+acts)}if(!/flats|walk-up|place|here|share|walls|roof|floor|sofa/i.test(seen[1])||!/handsome|face|To me|decent|haircut|praise|You are|Yes|Very/i.test(seen[2]))throw new Error(seen[1]+' | '+seen[2]);
+    if(!/flats|walk-up|place|here|share|walls|roof|floor|sofa/i.test(seen[1])||!/handsome|face|To me|decent|haircut|praise|You are|Yes|Very/i.test(seen[2]))return false;
+    const kid=npcePersona('npc:'+mkNpc({age:12,cat:'family',role:'Sibling'}).id);return /No\./.test(npceAnswerTo(kid,'*kisses you*'))}finally{NPCE.ai=ai;S=JSON.parse(keep);SCQ=[];render()}});
 await t('broken save is backed up and reported',()=>{lsSet(KEY(),'{broken');return loadSave()===null&&lsGet(KEY()+'_bak')==='{broken'&&!!SAVEERR});
 console.log(fails.length?'FAIL\n- '+fails.join('\n- '):'PASS',errs.length?errs:'');await b.close();process.exit(fails.length||errs.length?1:0)})();

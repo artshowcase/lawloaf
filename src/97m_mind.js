@@ -404,7 +404,7 @@ function mindAnswer(p, q) {
   }
   if (has(/do i have (a |an )?(id|passport|visa)|my (id|passport|visa)s?\b/) && !has(/how (do|can|to)/))
     return `National ID: ${d.id ? d.id.no : 'you have none'}. Passport: ${d.pp ? d.pp.no : 'none'}. Visas: ${Object.keys(d.visa).filter(hasVisa).join(', ') || 'none'}.`;
-  if (has(/what do i own|my (house|houses|car|cars|assets|property|properties)\b/))
+  if (has(/what do i own|(what|which|list|show|how many).*\bmy (house|houses|car|cars|assets|property|properties)\b/))
     return (X().inv || []).length
       ? `You own ${X().inv.slice(0, 8).map(itemName).join(', ')}.`
       : 'You own no property or vehicles yet.';

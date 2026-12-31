@@ -9797,7 +9797,7 @@ function bizYear(b, i, profit) {
 
 /* ---- market: big moves are reported, and you decide ---- */
 function marketWatch() {
-  if (!S || S.ended || age() < 16 || !S.flags.mk) return;
+  if (!S || S.ended || age() < 16 || !S.flags.mk || quiet() > 0) return;
   const m = MK(),
     base = (S.flags.tb = S.flags.tb || {});
   for (const k in base) if (!m.hold[k]) delete base[k];
@@ -9825,19 +9825,21 @@ function marketWatch() {
         return `Sold. ${result >= 0 ? 'Profit' : 'Loss'} ${money(Math.abs(result))}, in your investment account.`;
       };
     logAdd(`${k} ${up ? 'surged: you are winning' : 'crashed: you are losing'} (${money(gain)}).`, up ? 'g' : 'b');
+    const hold_ = {
+      t: 'Marinate it for those years',
+      sub: 'no investment alerts until then',
+      do: () => {
+        const y = marYears();
+        marinate(y);
+        return `It stays in your portfolio. No alerts for ${y} years.`;
+      },
+    };
     queueScene({
+      inv: 1,
       icon: up ? '📈' : '📉',
       title: up ? 'You won big on ' + k : 'Crisis in ' + k,
-      body: `<p><b>${who}:</b> ${esc(say(null, up ? 'WIN' : 'CRASH'))}</p><p class="${gain >= 0 ? 'good' : 'bad'}">${gain >= 0 ? 'Profit' : 'Loss'} so far: ${money(Math.abs(gain))}</p>`,
-      choices: up
-        ? [
-            { t: 'Take the profit', do: close },
-            { t: 'Let it ride', do: () => 'You keep it. Bold.' },
-          ]
-        : [
-            { t: 'Sell now', do: close },
-            { t: 'Marinate it (hold)', do: () => 'You sit on it and stare. It stays in your portfolio.' },
-          ],
+      body: `<p><b>${who}:</b> ${esc(say(null, up ? 'WIN' : 'CRASH'))}</p><p class="${gain >= 0 ? 'good' : 'bad'}">${gain >= 0 ? 'Profit' : 'Loss'} so far: ${money(Math.abs(gain))}</p>${marBox()}`,
+      choices: up ? [{ t: 'Take the profit', do: close }, hold_] : [{ t: 'Sell now', do: close }, hold_],
     });
     break; /* one call a month is enough */
   }
@@ -22330,13 +22332,23 @@ CQ.charged = () => (inside() ? null : (bump('arrests'), hearingScene({ mo: betwe
 
 /* ---------- leave the money in: you say how many years, and investment alerts stay quiet ---------- */
 const marBox = () =>
-  '<label class="sm">Years to let it marinate <input id="marY" type="number" inputmode="numeric" min="1" max="60" value="10" style="width:5em"></label>';
-const marYears = () => clamp(Math.floor(+$('#marY')?.value) || 10, 1, 60);
+  '<label class="sm">Years to let it marinate <input class="marY" type="number" inputmode="numeric" min="1" max="60" value="10" style="width:5em"></label>';
+/* several pop-ups can share one sheet, so read the box on the card that was tapped */
+let marTyped = 0;
+const marSc = ACT.sc;
+ACT.sc = p => {
+  const b = document.querySelector(`#sheetRoot [data-a="sc"][data-p="${p}"]`);
+  marTyped = +(b?.closest('.card') || $('#sheetRoot'))?.querySelector('.marY')?.value || 0;
+  marSc(p);
+};
+const marYears = () => clamp(Math.floor(marTyped || +$('.marY')?.value) || 10, 1, 60);
 const marGrow = (amt, yrs) => Math.round(amt * Math.min(5, 1.07 ** yrs));
 const quiet = () => (X().quiet || 0) - age();
 function marinate(yrs) {
   X().quiet = age() + yrs;
   if (X().hired) X().hired.lock = X().quiet;
+  /* market alerts already waiting are answered by this too */
+  SCQ = SCQ.filter(sc => !sc.inv);
   save();
 }
 const jailReturn = CQ.investorReturn;
@@ -22375,6 +22387,7 @@ CQ.scam = it => {
 ACT.invLock = () => {
   const h = X().hired;
   if (!h) return;
+  marTyped = 0;
   marinate(marYears());
   hr();
 };

@@ -206,12 +206,12 @@ ACT.ugJob = () => {
   }
   redo();
 };
-function gangCard() {
+let gangCard = function () {
   const g = gang(),
     box = `<input id="gangName" style="width:100%" maxlength="30" aria-label="Gang name" placeholder="Name your gang">`;
   if (!g) return age() < 16 ? '' : `<div class="card"><h3>Your gang</h3>${box}${btn('ugGangNew', '', 'Found a gang')}</div>`;
   return `<div class="card"><h3>${esc(g.name)}</h3><div class="sm mut">${g.n} members · ${fameWord(g.fame)}</div>${meter(g.fame, 'Fame')}${btn('ugRecruit', '', 'Recruit', '1 AP')}${btn('ugJob', '', inside() ? 'Take over the block' : 'Run a job', '1 AP')}${box}${btn('ugGangName', '', 'Rename')}</div>`;
-}
+};
 
 /* ---------- the warden, and the day the prison becomes your house ---------- */
 const ownsPrison = () => (S.flags.ward || 0) >= 100;

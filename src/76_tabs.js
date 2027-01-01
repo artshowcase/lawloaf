@@ -319,7 +319,7 @@ HUBV.health = () => {
   const f = X().ins && X().ins.h ? 0.5 : 1;
   const row = (k, t, c, s) =>
     `<div class="rowx"><span><b>${t}</b><br><small class="mut">${s}</small></span>${btn('hlAct', k, money(Math.round(c * f)), '1 AP')}</div>`;
-  return `<div class="card"><h3>Health ${S.stats.H}</h3><div class="sm mut">Your looks never change: surgery and gyms cannot alter them.${f < 1 ? ' Insurance halves these bills.' : ''}</div></div>
+  return `<div class="card"><h3>Health ${S.stats.H}</h3><div class="sm mut">Gyms do not change your face. A surgeon can.${f < 1 ? ' Insurance halves these bills.' : ''}</div></div>
   <div class="card">${row('check', 'Checkup', 200, 'Catches illness early')}${row('gym', 'Gym month', 150, '+2 health, once a year')}${row('therapy', 'Therapy session', 250, 'Happier, calmer')}${row('rehab', 'Rehab', 5000, 'Clears addiction and stress')}</div>`;
 };
 ACT.hlAct = k => {

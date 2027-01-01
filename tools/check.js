@@ -434,5 +434,10 @@ await t('fame is slow, titles, press, unstoppable, country maps, data centres, i
     S.fame=90;YEAR_HOOKS.forEach(f=>{if(String(f).includes('unstopNext'))f(age())});if(!unstoppable())return false;jail(24);charge(24);if(inside())return false;if(CQ.hearing({pl:{mo:5,d:0}})!==null)return false;
     while(_sheetOpen)ACT.closeSheet();ACT.pwCoinOpen();$('#pwName').value='Loaf';ACT.pwMint();if(!X().coin)return false;ACT.pwCurrency();if(X().coin.land!=='Japan')return false;const c1=S.cash;ACT.pwCoin('sell');if(!(S.cash>c1))return false;ACT.pwCoin('rug');return !X().coin&&titles().includes('the Rug Puller')}finally{S=JSON.parse(keep);SCQ=[];while(_sheetOpen)ACT.closeSheet();render()}});
 await t('every emoji in the game has its own drawn icon',async()=>{const s=[...document.scripts].map(x=>x.textContent).join('\n');const miss=[...new Set((s.match(EMOJI)||[]).filter(m=>!ICONS[m.replace(/\uFE0F/g,'')]&&!/[©®™↔↕↩↪‼⁉]/.test(m)))];if(miss.length)throw new Error(miss.join(' '));return true});
+await t('restaurant: menu, bill, a guest with a favourite, tips, once a month, running out',()=>{const keep=JSON.stringify(S);try{
+    while(_sheetOpen)ACT.closeSheet();SCQ=[];S.t=360;S.flags.inside=0;S.cash=1e6;delete X().mealT;X().meals={};
+    const n=mkNpc({age:30,cat:'friend',bond:99});ACT.svc('restaurant');if(document.querySelectorAll('#sheetRoot [data-a=rsAdd]').length!==12)return false;
+    const fav=favOf(n)[0];ACT.rsAdd(fav);$('#rsWho').value=n.id;ACT.rsGuest();ACT.rsTip('25');const b=bill();if(!(b.total>b.net))return false;const c=S.cash;ACT.rsEat();if(S.cash!==c-b.total||n.bond!==100||X().meals[S.loc]!==1)return false;
+    const c2=S.cash;ACT.rsEat();if(S.cash!==c2)return false;delete X().mealT;ACT.rsRun();return S.cash===c2&&X().meals[S.loc]===2}finally{S=JSON.parse(keep);SCQ=[];while(_sheetOpen)ACT.closeSheet();render()}});
 await t('broken save is backed up and reported',()=>{lsSet(KEY(),'{broken');return loadSave()===null&&lsGet(KEY()+'_bak')==='{broken'&&!!SAVEERR});
 console.log(fails.length?'FAIL\n- '+fails.join('\n- '):'PASS',errs.length?errs:'');await b.close();process.exit(fails.length||errs.length?1:0)})();

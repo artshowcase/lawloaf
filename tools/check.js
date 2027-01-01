@@ -425,5 +425,13 @@ await t('finds, papers in the inventory, sentence last, own gang and prison, ren
     S.flags.inside=S.t+24;gang().n=5;if(!jailBlocks('travel')||jailBlocks('ugRecruit')||jailBlocks('inv'))return false;for(let i=0;i<4;i++)ACT.ugWard('pay');if(!ownsPrison()||jailBlocks('travel'))return false;S.flags.inside=0;
     const m=mindOf(n);m.belief='you need me';m.sus=99;ACT.ugMindDo(n.id+'|grow');m.sus=99;ACT.ugMindDo(n.id+'|push');if(!SCQ.some(s=>/confronts/.test(s.title)))return false;
     const kid=mkNpc({age:12,cat:'family'});return !canWork(kid)}finally{S=JSON.parse(keep);SCQ=[];while(_sheetOpen)ACT.closeSheet();render()}});
+await t('fame is slow, titles, press, unstoppable, country maps, data centres, islands and your own coin',()=>{const keep=JSON.stringify(S);try{
+    while(_sheetOpen)ACT.closeSheet();SCQ=[];S.t=360;S.ended=0;S.dead=null;S.flags.inside=0;S.pres=null;S.cash=1e15;S.ap=9;X().land={};X().owned={};delete X().coin;X().unstop=0;X().unstopNext=0;
+    S.fame=0;fx({fame:40});if(!(S.fame>0&&S.fame<30))return false;if(!/city/.test(fameTier(5))||!/country/.test(fameTier(40))||!/worldwide/.test(fameTier(80))||!/Jackson/.test(fameTier(100)))return false;
+    ACT.pwPress();if(!$('#sheetRoot [data-a=pwSay]'))return false;ACT.pwSay('brag');if(X().pressed!==age())return false;
+    ACT.pwMap();if(document.querySelectorAll('#sheetRoot [data-a=pwPlot]').length!==20)return false;$('#pwCountry').value='Japan';ACT.pwGo();ACT.pwPlot('0');ACT.pwBuild('0|data');if(land().Japan[0]!=='data'||!titles().includes('the Machine Baron'))return false;
+    ACT.pwBuy();if(!myLands().Japan)return false;const c0=S.cash;YEAR_HOOKS.forEach(f=>{if(String(f).includes('Your buildings earned'))f(age())});if(!(S.cash>c0))return false;
+    S.fame=90;YEAR_HOOKS.forEach(f=>{if(String(f).includes('unstopNext'))f(age())});if(!unstoppable())return false;jail(24);charge(24);if(inside())return false;if(CQ.hearing({pl:{mo:5,d:0}})!==null)return false;
+    while(_sheetOpen)ACT.closeSheet();ACT.pwCoinOpen();$('#pwName').value='Loaf';ACT.pwMint();if(!X().coin)return false;ACT.pwCurrency();if(X().coin.land!=='Japan')return false;const c1=S.cash;ACT.pwCoin('sell');if(!(S.cash>c1))return false;ACT.pwCoin('rug');return !X().coin&&titles().includes('the Rug Puller')}finally{S=JSON.parse(keep);SCQ=[];while(_sheetOpen)ACT.closeSheet();render()}});
 await t('broken save is backed up and reported',()=>{lsSet(KEY(),'{broken');return loadSave()===null&&lsGet(KEY()+'_bak')==='{broken'&&!!SAVEERR});
 console.log(fails.length?'FAIL\n- '+fails.join('\n- '):'PASS',errs.length?errs:'');await b.close();process.exit(fails.length||errs.length?1:0)})();

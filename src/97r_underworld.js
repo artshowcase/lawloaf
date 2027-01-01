@@ -53,7 +53,7 @@ function findScene(i = rollFind()) {
     ],
   };
 }
-const findsHTML = () => {
+let findsHTML = () => {
   const d = papers(),
     docs = [
       d.id && ['🪪', 'National ID', d.id.no],

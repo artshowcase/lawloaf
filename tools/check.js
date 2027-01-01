@@ -444,5 +444,12 @@ await t('the mall: renamed brands, phone spec sheets, buying, inventory and phon
     ACT.brMall();let tx=$('#sheetRoot').innerText;if(!/Mansung/.test(tx)||!/Smapdragon/.test(tx)||!/RAM/.test(tx)||!/mAh/.test(tx))return false;
     ACT.brPhone('2');if(!myPhone()||!/Ultra/.test(myPhone().name))return false;ACT.brTab('Cars');ACT.brBuy('0');if(goods()[0].b!=='Toyoda')return false;while(_sheetOpen)ACT.closeSheet();invSheet();tx=$('#sheetRoot').innerText;if(!/Toyoda/.test(tx)||!/Ultra/.test(tx))return false;
     const n=mkNpc({age:30,cat:'friend',bond:80}),p=npcePersona('npc:'+n.id);if(!/Mansung/.test(npceAnswerTo(p,'what do you think of mansung')))return false;delete X().myPhone;return /Have you bought the new/.test(phoneAsk(p))&&Object.values(SHOPS).reduce((s,v)=>s+v[3].split('|').length,0)+PHONES.length>=110}finally{S=JSON.parse(keep);SCQ=[];while(_sheetOpen)ACT.closeSheet();render()}});
+await t('300+ brands, furniture for every room, and a balikbayan box that arrives',()=>{const keep=JSON.stringify(S);try{
+    const all=Object.values(SHOPS).flatMap(v=>v[3].split('|')).concat(PHONES.map(p=>p[0]),FURNITURE_BRANDS);if(new Set(all).size<300)throw new Error('brands '+new Set(all).size);
+    if(Object.keys(ROOMS).reduce((s,r)=>s+pieces(r).length,0)<75)return false;
+    while(_sheetOpen)ACT.closeSheet();SCQ=[];S.t=360;S.flags.inside=0;S.pend=[];S.cash=1e9;X().goods=[];
+    const n=mkNpc({age:60,cat:'parent',bond:50});ACT.brMall();if(!$('#sheetRoot [data-a=frOpen]')||!$('#sheetRoot [data-a=bxOpen]'))return false;ACT.frOpen();ACT.frBuy('0');if(goods()[0].w!=='sofa')return false;
+    ACT.bxOpen();ACT.bxSize('2');ACT.bxTo(n.id);ACT.bxAdd('0');ACT.bxAdd('1');ACT.bxMine('0');const c=S.cash;ACT.bxSend();if(!(S.cash<c)||goods().length)return false;
+    const q=S.pend.find(e=>e.type==='balik')||(S.q||[]).find(e=>e.type==='balik');const sc=CQ.balik({pl:{who:n.id,items:['Rice sack'],worth:100}});sc.choices[0].do();return n.bond>50}finally{S=JSON.parse(keep);SCQ=[];while(_sheetOpen)ACT.closeSheet();render()}});
 await t('broken save is backed up and reported',()=>{lsSet(KEY(),'{broken');return loadSave()===null&&lsGet(KEY()+'_bak')==='{broken'&&!!SAVEERR});
 console.log(fails.length?'FAIL\n- '+fails.join('\n- '):'PASS',errs.length?errs:'');await b.close();process.exit(fails.length||errs.length?1:0)})();

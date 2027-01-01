@@ -837,7 +837,7 @@ const NPCE_NOW = {
     'wondering whether the family will visit',
   ],
 };
-const npceLife = p =>
+let npceLife = p =>
   npcePick(NPCE_NOW[p.age < 13 ? 'kid' : p.age < 20 ? 'teen' : p.age < 65 ? 'adult' : 'old'], p.name + year(), 'now');
 /* you did something: someone who would care hears of it and writes about exactly that */
 function npceStir(text, cls) {

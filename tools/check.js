@@ -467,5 +467,15 @@ await t('weapons: contract purchase, black market, fights use them, prison takes
     while(_sheetOpen)ACT.closeSheet();const m=muggerScene();if(!m.choices.some(c=>c.t==='Fire')||!m.choices.some(c=>/handgun/.test(c.t)))return false;m.choices[0].do();
     for(let i=0;i<60&&!arms().some(w=>w.id==='rifle');i++){ACT.wpBlack('rifle');while(_sheetOpen)ACT.closeSheet();S.pend=[]}if(!arms().some(w=>w.id==='rifle'&&!w.legal)||bestArm().id!=='rifle')return false;
     X().gang={name:'G',n:5,fame:0};S.ap=3;ACT.ugWar();if(S.ap!==2)return false;while(_sheetOpen)ACT.closeSheet();TAB='life';render();if(!document.querySelector('[data-a=ugWar]')||!document.querySelector('[data-a=wpMarket]'))return false;jail(12);return arms().length===0}finally{S=JSON.parse(keep);SCQ=[];while(_sheetOpen)ACT.closeSheet();render()}});
+await t('people live their own years, remember old moments and never include family in strange events',()=>{const keep=JSON.stringify(S);try{while(_sheetOpen)ACT.closeSheet();SCQ=[];S.t=30*12;
+const n=mkNpc({g:'f',age:17,cat:'friend',bond:60});n.trait='ambitious';for(let i=0;i<20;i++){YEAR_HOOKS[0](age());n.age++;S.t+=12}
+if(!n.hist?.length)return false;remember(n,'gift',10,'');S.t+=120;const p=npcePersona('npc:'+n.id);
+if(!npceOpener(p).includes('I still think about that present'))return false;if(npceOpener(p).includes('I still think about that present'))return false;
+if(!npceLocal(p,'do you remember?').reply.includes('that present'))return false;if(!npceAware(p).some(x=>/Between you two/.test(x)))return false;
+remember(n,'cheated on me',-40,'');const r=wdRel(n);if(!(r.resentment>20&&r.trust<50&&Object.values(r).every(Number.isFinite)))return false;
+ACT.person(n.id);if(!$('#sheetRoot').textContent.includes('Between you'))return false;ACT.closeSheet();logAdd(n.name+' helped you.','g');ACT.story();if(!$('#sheetRoot [data-a=person]'))return false;ACT.closeSheet();
+S.spouse=n.id;n.alive=false;save();if(S.spouse)return false;
+for(const k in S.ppl)S.ppl[k].alive=false;const mum=mkNpc({g:'f',age:55,cat:'parent'});SCQ=[];CUR=null;eventScene(EV.find(e=>e[2]==='love'),30);
+const txt=(SCQ[0]||CUR).body;return txt.includes('someone')&&!txt.includes(mum.first+' ')}finally{S=JSON.parse(keep);SCQ=[];while(_sheetOpen)ACT.closeSheet();render()}});
 await t('broken save is backed up and reported',()=>{lsSet(KEY(),'{broken');return loadSave()===null&&lsGet(KEY()+'_bak')==='{broken'&&!!SAVEERR});
 console.log(fails.length?'FAIL\n- '+fails.join('\n- '):'PASS',errs.length?errs:'');await b.close();process.exit(fails.length||errs.length?1:0)})();

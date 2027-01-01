@@ -1,4 +1,4 @@
-/* ===== settings + ui sound (synthesised, no files, no speech) ===== */
+/* ===== settings + ui sound (recorded clips only, no speech) ===== */
 const SET = (() => {
   let o = {};
   try {
@@ -69,4 +69,6 @@ const SETTINGS_HTML =
    ([k, l]) =>
      `<button class="swat ${SET.theme === k ? 'on' : ''}" data-a="setTheme" data-p="${k}" aria-pressed="${SET.theme === k}"><span class="pv" data-theme="${k}" aria-hidden="true"><i></i><i></i><i></i><i></i></span>${l}</button>`,
  ).join('')}</div>
- <div class="row sp mt"><span>Sound effects</span><button class="tile" style="width:90px" data-a="setMute">${SET.mute ? 'Muted' : 'On'}</button></div><small>Strike sounds made with elevenlabs.io</small></div>`;
+ <div class="row sp mt"><span>Sound effects ${Math.round((SET.vol ?? 0.25) * 100)}%</span><span style="display:flex;gap:6px"><button class="tile" style="width:48px" data-a="setVol" data-p="vol|-0.05" aria-label="Sound effects quieter">−</button><button class="tile" style="width:48px" data-a="setVol" data-p="vol|0.05" aria-label="Sound effects louder">+</button><button class="tile" style="width:90px" data-a="setMute">${SET.mute ? 'Muted' : 'On'}</button></span></div>
+ <div class="row sp mt"><span>Chatter ${Math.round((SET.cvol ?? 0.15) * 100)}%</span><span style="display:flex;gap:6px"><button class="tile" style="width:48px" data-a="setVol" data-p="cvol|-0.05" aria-label="Chatter quieter">−</button><button class="tile" style="width:48px" data-a="setVol" data-p="cvol|0.05" aria-label="Chatter louder">+</button><button class="tile" style="width:90px" data-a="setChat">${SET.chatOff ? 'Muted' : 'On'}</button></span></div>
+ <div class="sm mut">Wordless murmurs when someone replies. Silent until clips are added.</div><small>Strike sounds made with elevenlabs.io</small></div>`;

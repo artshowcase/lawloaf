@@ -20,14 +20,14 @@ function sfx(k) {
 const SFX_FILES = typeof SFXDATA === 'object' ? SFXDATA : {},
   BUFFERS = {},
   PLAYING = new Set();
-function playFile(k) {
+function playFile(k, gain) {
   const a = audio(),
     play = buf => {
       const src = a.createBufferSource(),
         vol = a.createGain();
       src.buffer = buf;
       /* strikes should be felt: the game's quiet default is for clicks */
-      vol.gain.value = Math.min(1, (SET.vol ?? 0.25) * (k === 'tap' ? 1.5 : 3));
+      vol.gain.value = gain ?? Math.min(1, (SET.vol ?? 0.25) * (k === 'tap' ? 1.5 : 3));
       src.connect(vol).connect(a.destination);
       src.start();
       PLAYING.add(src);

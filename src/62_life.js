@@ -488,8 +488,17 @@ function yearEnd(a) {
 function eventScene(e, a) {
   S.deeds['ev_' + e[2]] = a;
   const re = { k: 'ev', e: e[2], a };
-  const n = Object.values(S.ppl).filter(x => x.alive && x.cat !== 'memorial');
-  const nm = n.length ? pick(n).first : 'someone';
+  /* a classmate, rumour or spark is someone your own age, never your parent */
+  const n = Object.values(S.ppl).filter(
+    x =>
+      x.alive &&
+      !x.pr &&
+      !['parent', 'family', 'staff', 'memorial'].includes(x.cat) &&
+      S.spouse !== x.id &&
+      Math.abs(x.age - a) <= Math.max(2, a / 4) &&
+      (e[2] !== 'love' || x.age >= 18),
+  );
+  const nm = n.length ? pick(n).first : e[4].startsWith('{n}') ? 'Someone' : 'someone';
   queueScene(
     {
       icon: '📌',

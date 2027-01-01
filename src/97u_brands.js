@@ -140,7 +140,7 @@ ACT.brBuy = i => {
   used[brand] = S.t;
   const eaten = mallTab === 'Food' || mallTab === 'Snacks';
   if (!eaten) goods().push({ b: brand, w: what, y: year() });
-  if (goods().length > 40) goods().shift();
+  if (goods().length > 200) goods().shift();
   fx({ hap: eaten ? 2 : 4, fame: mallTab === 'Luxury' ? 1 : 0 });
   save();
   render();

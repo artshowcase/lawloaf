@@ -451,5 +451,10 @@ await t('300+ brands, furniture for every room, and a balikbayan box that arrive
     const n=mkNpc({age:60,cat:'parent',bond:50});ACT.brMall();if(!$('#sheetRoot [data-a=frOpen]')||!$('#sheetRoot [data-a=bxOpen]'))return false;ACT.frOpen();ACT.frBuy('0');if(goods()[0].w!=='sofa')return false;
     ACT.bxOpen();ACT.bxSize('2');ACT.bxTo(n.id);ACT.bxAdd('0');ACT.bxAdd('1');ACT.bxMine('0');const c=S.cash;ACT.bxSend();if(!(S.cash<c)||goods().length)return false;
     const q=S.pend.find(e=>e.type==='balik')||(S.q||[]).find(e=>e.type==='balik');const sc=CQ.balik({pl:{who:n.id,items:['Rice sack'],worth:100}});sc.choices[0].do();return n.bond>50}finally{S=JSON.parse(keep);SCQ=[];while(_sheetOpen)ACT.closeSheet();render()}});
+await t('religion: born into a faith, refusing makes an atheist, going back is possible',()=>{const keep=JSON.stringify(S);try{
+    while(_sheetOpen)ACT.closeSheet();SCQ=[];S.t=360;S.flags.inside=0;delete X().faith;S.country='Philippines';if(faith().r!=='Catholic')return false;
+    const n=mkNpc({age:60,cat:'parent',bond:50});for(let i=0;i<3;i++){const sc=faithScene(false);sc.choices[1].do()}if(faithName()!=='Atheist'||n.bond>=50)return false;
+    faithScene(true).choices[0].do();if(faithName()!=='Atheist')return false;faithScene(false).choices[0].do();if(faithName()!=='Catholic')return false;
+    TAB='life';render();return !!document.querySelector('[data-a=faGo]')}finally{S=JSON.parse(keep);SCQ=[];while(_sheetOpen)ACT.closeSheet();render()}});
 await t('broken save is backed up and reported',()=>{lsSet(KEY(),'{broken');return loadSave()===null&&lsGet(KEY()+'_bak')==='{broken'&&!!SAVEERR});
 console.log(fails.length?'FAIL\n- '+fails.join('\n- '):'PASS',errs.length?errs:'');await b.close();process.exit(fails.length||errs.length?1:0)})();

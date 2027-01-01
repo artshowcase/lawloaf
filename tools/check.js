@@ -456,5 +456,10 @@ await t('religion: born into a faith, refusing makes an atheist, going back is p
     const n=mkNpc({age:60,cat:'parent',bond:50});for(let i=0;i<3;i++){const sc=faithScene(false);sc.choices[1].do()}if(faithName()!=='Atheist'||n.bond>=50)return false;
     faithScene(true).choices[0].do();if(faithName()!=='Atheist')return false;faithScene(false).choices[0].do();if(faithName()!=='Catholic')return false;
     TAB='life';render();return !!document.querySelector('[data-a=faGo]')}finally{S=JSON.parse(keep);SCQ=[];while(_sheetOpen)ACT.closeSheet();render()}});
+await t('plastic surgery changes the face and looks; police can join, work, rise and be caught',()=>{const keep=JSON.stringify(S);try{
+    while(_sheetOpen)ACT.closeSheet();SCQ=[];S.t=360;S.flags.inside=0;S.flags.served=0;S.pres=null;S.cash=1e9;S.ap=99;S.stats.H=90;delete X().surg;delete X().cop;
+    surgClinic=2;S.looks=50;S.look=lookRandom(S.gender);const e=S.look.e,c=S.cash;ACT.sgOpen();ACT.sgDo('eyes');if(!(S.cash<c)||S.look.e===e||S.looks===50)return false;const l=S.looks;ACT.sgDo('nose');if(S.looks!==l)return false;while(_sheetOpen)ACT.closeSheet();
+    ACT.plJoin();if(S.job!=='Police officer')return false;for(let i=0;i<5;i++){ACT.plAct('0|1')}if(S.job==='Police officer'||cop().lv<1)return false;const c1=S.cash;YEAR_HOOKS.forEach(f=>{if(String(f).includes('POLICE_RANKS'))f(age())});if(!(S.cash>c1))return false;
+    while(_sheetOpen)ACT.closeSheet();TAB='work';render();if(!document.querySelector('[data-a=plDuty]'))return false;for(let i=0;i<300&&cop();i++)ACT.plAct('0|3');return !cop()&&S.job==='Unemployed'}finally{S=JSON.parse(keep);SCQ=[];while(_sheetOpen)ACT.closeSheet();render()}});
 await t('broken save is backed up and reported',()=>{lsSet(KEY(),'{broken');return loadSave()===null&&lsGet(KEY()+'_bak')==='{broken'&&!!SAVEERR});
 console.log(fails.length?'FAIL\n- '+fails.join('\n- '):'PASS',errs.length?errs:'');await b.close();process.exit(fails.length||errs.length?1:0)})();

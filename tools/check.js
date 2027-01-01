@@ -439,5 +439,10 @@ await t('restaurant: menu, bill, a guest with a favourite, tips, once a month, r
     const n=mkNpc({age:30,cat:'friend',bond:99});ACT.svc('restaurant');if(document.querySelectorAll('#sheetRoot [data-a=rsAdd]').length!==12)return false;
     const fav=favOf(n)[0];ACT.rsAdd(fav);$('#rsWho').value=n.id;ACT.rsGuest();ACT.rsTip('25');const b=bill();if(!(b.total>b.net))return false;const c=S.cash;ACT.rsEat();if(S.cash!==c-b.total||n.bond!==100||X().meals[S.loc]!==1)return false;
     const c2=S.cash;ACT.rsEat();if(S.cash!==c2)return false;delete X().mealT;ACT.rsRun();return S.cash===c2&&X().meals[S.loc]===2}finally{S=JSON.parse(keep);SCQ=[];while(_sheetOpen)ACT.closeSheet();render()}});
+await t('the mall: renamed brands, phone spec sheets, buying, inventory and phone talk',()=>{const keep=JSON.stringify(S);try{
+    while(_sheetOpen)ACT.closeSheet();SCQ=[];S.t=360;S.flags.inside=0;S.cash=1e9;delete X().myPhone;X().goods=[];X().brM={};
+    ACT.brMall();let tx=$('#sheetRoot').innerText;if(!/Mansung/.test(tx)||!/Smapdragon/.test(tx)||!/RAM/.test(tx)||!/mAh/.test(tx))return false;
+    ACT.brPhone('2');if(!myPhone()||!/Ultra/.test(myPhone().name))return false;ACT.brTab('Cars');ACT.brBuy('0');if(goods()[0].b!=='Toyoda')return false;while(_sheetOpen)ACT.closeSheet();invSheet();tx=$('#sheetRoot').innerText;if(!/Toyoda/.test(tx)||!/Ultra/.test(tx))return false;
+    const n=mkNpc({age:30,cat:'friend',bond:80}),p=npcePersona('npc:'+n.id);if(!/Mansung/.test(npceAnswerTo(p,'what do you think of mansung')))return false;delete X().myPhone;return /Have you bought the new/.test(phoneAsk(p))&&Object.values(SHOPS).reduce((s,v)=>s+v[3].split('|').length,0)+PHONES.length>=110}finally{S=JSON.parse(keep);SCQ=[];while(_sheetOpen)ACT.closeSheet();render()}});
 await t('broken save is backed up and reported',()=>{lsSet(KEY(),'{broken');return loadSave()===null&&lsGet(KEY()+'_bak')==='{broken'&&!!SAVEERR});
 console.log(fails.length?'FAIL\n- '+fails.join('\n- '):'PASS',errs.length?errs:'');await b.close();process.exit(fails.length||errs.length?1:0)})();

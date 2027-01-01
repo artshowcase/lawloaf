@@ -415,5 +415,15 @@ await t('market alerts marinate for the typed years, each card reading its own b
     const box=[...document.querySelectorAll('#sheetRoot .marY')];if(box.length!==2)return false;box[1].value=13;
     const i=DECK[1][0].choices.findIndex(c=>/Marinate/.test(c.t));ACT.sc('1|'+i);
     if(X().quiet!==age()+13||SCQ.some(s=>s.inv))return false;S.flags.tb={BTC:pxOf('BTC')*3};marketWatch();return !SCQ.some(s=>s.inv)}finally{S=JSON.parse(keep);SCQ=[];while(_sheetOpen)ACT.closeSheet();render()}});
+await t('finds, papers in the inventory, sentence last, own gang and prison, renaming, minds that confront',()=>{const keep=JSON.stringify(S);try{
+    while(_sheetOpen)ACT.closeSheet();SCQ=[];S.t=360;S.ended=0;S.dead=null;S.flags.inside=0;S.flags.ward=0;S.pend=[];S.pres=null;S.cash=1e7;S.ap=20;delete X().gang;X().finds=[];
+    X().papers={id:{no:'ID-1'},pp:{no:'PP-1'},visa:{}};const f=findScene(FINDS.length-1);f.choices[0].do();invSheet();const t1=$('#sheetRoot').innerText;if(!/ID-1/.test(t1)||!/PP-1/.test(t1)||!/God Seal/.test(t1))return false;
+    for(let i=0;i<300;i++)if(!FINDS[rollFind()])return false;ACT.ugUse(0);if(bag().length||!ownsPrison())return false;while(_sheetOpen)ACT.closeSheet();S.flags.ward=0;
+    SCQ=[asLast({title:'SENTENCE',choices:[{t:'ok'}]}),{title:'OTHER',choices:[{t:'ok'}]}];nextScene();if(/SENTENCE/i.test($('#sheetRoot').innerText))return false;ACT.sc('0|0');if(!/SENTENCE/i.test($('#sheetRoot').innerText))return false;ACT.sc('0|0');while(_sheetOpen)ACT.closeSheet();SCQ=[];
+    const n=mkNpc({age:30,cat:'friend',bond:100});S.stats.C=100;const i=document.createElement('input');i.id='gangName';i.value='Red <b>Ravens';document.body.prepend(i);ACT.ugGangNew();i.remove();if(gang().name!=='Red bRavens')return false;
+    gangFame(35);if(!npcePersona('npc:'+n.id).cs.ltm.some(m=>/feared/.test(m.x)))return false;
+    S.flags.inside=S.t+24;gang().n=5;if(!jailBlocks('travel')||jailBlocks('ugRecruit')||jailBlocks('inv'))return false;for(let i=0;i<4;i++)ACT.ugWard('pay');if(!ownsPrison()||jailBlocks('travel'))return false;S.flags.inside=0;
+    const m=mindOf(n);m.belief='you need me';m.sus=99;ACT.ugMindDo(n.id+'|grow');m.sus=99;ACT.ugMindDo(n.id+'|push');if(!SCQ.some(s=>/confronts/.test(s.title)))return false;
+    const kid=mkNpc({age:12,cat:'family'});return !canWork(kid)}finally{S=JSON.parse(keep);SCQ=[];while(_sheetOpen)ACT.closeSheet();render()}});
 await t('broken save is backed up and reported',()=>{lsSet(KEY(),'{broken');return loadSave()===null&&lsGet(KEY()+'_bak')==='{broken'&&!!SAVEERR});
 console.log(fails.length?'FAIL\n- '+fails.join('\n- '):'PASS',errs.length?errs:'');await b.close();process.exit(fails.length||errs.length?1:0)})();

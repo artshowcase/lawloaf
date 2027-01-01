@@ -5,7 +5,7 @@ const JAIL_OK =
 /* what a smuggled phone adds: your money */
 const PHONE_OK = /^(bk|mk|inv|co[A-Z]|company|ordBuy|coinBuy|swipe|lv)/;
 const hasPhone = () => S.flags.phone === age();
-const jailBlocks = a => !!S && !S.ended && inside() && !JAIL_OK.test(a) && !(hasPhone() && PHONE_OK.test(a));
+let jailBlocks = a => !!S && !S.ended && inside() && !JAIL_OK.test(a) && !(hasPhone() && PHONE_OK.test(a));
 document.addEventListener(
   'click',
   e => {

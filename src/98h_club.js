@@ -62,6 +62,7 @@ const wearRow = (i, extra) =>
 function invSheet(note = '') {
   const w = wd();
   sheet(`<h2>🎒 Personal inventory</h2>${note}${paperDoll()}
+  ${findsHTML()}
   <h3>Wardrobe</h3>${
     w.own
       .map(i =>

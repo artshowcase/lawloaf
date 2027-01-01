@@ -71,7 +71,7 @@ VIEW.life = el => {
 
 /* ---------- charged is not the same as sentenced ---------- */
 const convict = mo => jail(mo + monthsLeft());
-const charge = mo => (later('hearing', 1, { mo, d: 0 }), '<div>You are charged. You stay free until the hearing.</div>');
+let charge = mo => (later('hearing', 1, { mo, d: 0 }), '<div>You are charged. You stay free until the hearing.</div>');
 const LAWYERS = [
   ['A decent lawyer', 5000, 0.25],
   ['A top lawyer', 20000, 0.45],

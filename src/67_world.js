@@ -31,5 +31,7 @@ function worldNews(scope) {
 YEAR_HOOKS.push(() => {
   const base = [0, 6, 16, 32][S.rank] || 0,
     w = [0, 6, 14, 22][tl()];
-  S.fame = clamp((S.fame || 0) * 0.88 + base + w * 0.4 + (S.pres ? 25 : 0));
+  /* standing still earns little, and less the better known you already are */
+  const f = S.fame || 0;
+  S.fame = clamp(f * 0.92 + (base + w * 0.4 + (S.pres ? 25 : 0)) * 0.15 * (1 - f / 100));
 });

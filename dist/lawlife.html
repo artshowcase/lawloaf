@@ -1424,6 +1424,123 @@ new MutationObserver(list => {
 }).observe(document.body, { childList: true, characterData: true, subtree: true });
 iconizeAll(document.body);
 
+/* the rest of the set: drawn here so nothing falls back to a phone emoji */
+(() => {
+  const p = (d, f = 'none', x = '') => `<path d="${d}" fill="${f}" ${x}/>`,
+    c = (x, y, r, f, x2 = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${x2}/>`,
+    b = (x, y, w, h, f, rx = 1.5) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${f}"/>`,
+    ln = (d, col = '#2b211c', w = 2) => p(d, 'none', `stroke="${col}" stroke-width="${w}"`),
+    card = (f, more) => b(2.5, 5, 19, 14, f, 2.5) + more,
+    key = f => c(7.5, 12, 5, f) + c(7.5, 12, 1.6, '#fffaf0') + p('M12 10.5h10v3h-2v3h-3v-3h-5z', f),
+    hat = f => p('M7 16V5q5-2.5 10 0v11z', f) + b(3, 15.5, 18, 3.5, f) + b(7, 12.5, 10, 2.5, '#d62c45', 0),
+    shirt = f => p('M8 3l-6 4 2.5 4L7 10v11h10V10l2.5 1L22 7l-6-4q-4 4-8 0z', f),
+    plane = f => p('M3 13l3-1 3 2 4-2-6-6 2-1 9 4 3-1.5q2 0 2 1.5L9 17z', f) + ln('M4 21h16');
+  Object.assign(ICONS, {
+    '📞': p('M5 3h4l2 5-3 2q2 4 6 6l2-3 5 2v4q0 2-2 2C10 21 3 14 3 5q0-2 2-2z', '#3fae68'),
+    '💈':
+      b(8, 5, 8, 14, '#fffaf0', 1) +
+      ln('M8 8l8 4M8 13l8 4', '#d62c45', 2.4) +
+      b(6, 2, 12, 3, '#8b949e') +
+      b(6, 19, 12, 3, '#8b949e'),
+    '🌅': p('M3 16a9 9 0 0118 0z', '#ff9f43') + ln('M12 2v3M4 6l2 2M20 6l-2 2') + b(2, 16, 20, 5, '#4a90d9', 1),
+    '🗂': p('M3 5h7l2 2h9v13H3z', '#ffca3a') + p('M3 10h18v10H3z', '#f0a830'),
+    '🔒': ln('M8 11V7a4 4 0 018 0v4', '#8b949e', 2.6) + b(5, 10.5, 14, 11, '#ffca3a', 2.5) + c(12, 16, 1.6, '#2b211c'),
+    '🔑': key('#ffca3a'),
+    '🗝': key('#b08d57'),
+    '🍽': c(12, 12, 6.5, '#fffaf0') + c(12, 12, 3.5, '#e9dfcd') + ln('M3 3v18M1.8 3v5h2.4V3') + ln('M21 21V3q-3 2-2.500 9h2.500'),
+    '🛎': p('M4 17a8 8 0 0116 0z', '#ffca3a') + b(2, 17, 20, 3.5, '#8a5a3b') + c(12, 7.5, 1.8, '#f0a830'),
+    '🏥': b(4, 4, 16, 17, '#fffaf0', 1) + ln('M12 7v7M8.500 10.500h7', '#d62c45', 3) + b(10, 16, 4, 5, '#4a90d9', 0),
+    '🚓':
+      p('M2 17v-4l3-1 2-4h10l2 4 3 1v4z', '#fffaf0') +
+      b(9, 4.5, 3, 3.5, '#d62c45', 0.5) +
+      b(12, 4.5, 3, 3.5, '#4a90d9', 0.5) +
+      b(2, 14, 20, 3, '#2f4a7a', 0) +
+      c(7, 18, 2.5, '#2b211c') +
+      c(17, 18, 2.5, '#2b211c'),
+    '🪪': card(
+      '#dbe9f6',
+      c(8, 11, 2.5, '#f1b98a') + p('M4.500 17q3.500-6 7 0z', '#4a90d9') + ln('M13.500 10h5.500M13.500 13.500h4', '#5c6b7a', 1.4),
+    ),
+    '🛫': plane('#4a90d9'),
+    '📇': card('#fffaf0', b(5, 2.5, 5, 4, '#e2463f', 1) + ln('M6 11h12M6 14.500h8', '#8a7f72', 1.4)),
+    '➡': p('M3 9.500h10V4l8.500 8-8.500 8v-5.500H3z', '#4a90d9'),
+    '🚪': b(5, 2.5, 14, 19, '#8a5a3b', 1) + b(7.5, 5, 9, 6, '#a9744c', 0.5) + c(15.5, 13.5, 1.4, '#ffca3a'),
+    '🔪': p('M3 16L19 3q2 7-6 13l-3 1z', '#d5dbe1') + p('M3 16l6 1-2.500 4.500q-3 .500-4-2z', '#8a5a3b'),
+    '🍫': b(5, 3, 14, 18, '#8a5a3b', 2) + ln('M12 3v18M5 9h14M5 15h14', '#5e3a24', 1.4) + p('M5 14l14-3v10H5z', '#d62c45'),
+    '🩹':
+      p('M3.500 15.500l12-12q3-1.500 5 .500t.500 5l-12 12q-3 1.500-5-.500t-.500-5z', '#f1b98a') +
+      p('M8.500 12l3.500-3.500 3.500 3.500-3.500 3.500z', '#fffaf0'),
+    '⌚':
+      b(8.5, 1.5, 7, 21, '#6b4a32', 2) +
+      c(12, 12, 6.5, '#d5dbe1') +
+      c(12, 12, 4.8, '#fffaf0') +
+      ln('M12 9v3l2.500 1.500', '#2b211c', 1.4),
+    '💊':
+      p('M4 14l10-10a4.200 4.200 0 016 6L10 20a4.200 4.200 0 01-6-6z', '#fffaf0') +
+      p('M9 9l5-5a4.200 4.200 0 016 6l-5 5z', '#d62c45'),
+    '🛂':
+      b(5, 2.5, 14, 19, '#7a2436', 2) +
+      c(12, 10, 4.5, 'none', 'stroke="#ffca3a"') +
+      ln('M7.500 10h9M12 5.500v9M8.500 17.500h7', '#ffca3a', 1.2),
+    '🛃': card(
+      '#e3f1e4',
+      c(15, 12, 4.5, 'none', 'stroke="#3fae68" stroke-width="2"') +
+        ln('M13 12l1.500 1.500 3-3', '#3fae68', 1.6) +
+        ln('M5 9h5M5 12h4M5 15h5', '#5c6b7a', 1.4),
+    ),
+    '🧠':
+      p('M12 4q-4-2-6 1-4 1-3 5-2 4 2 6 1 4 5 3l2 2 2-2q4 1 5-3 4-2 2-6 1-4-3-5-2-3-6-1z', '#f29ab2') +
+      ln('M12 5v15M7 9q3 0 3 3M17 9q-3 0-3 3M7 15h3M17 15h-3', '#b4506c', 1.3),
+    '💢': ln('M4 9q5 0 5-5M15 4q0 5 5 5M20 15q-5 0-5 5M9 20q0-5-5-5', '#d62c45', 3),
+    '🏬':
+      b(3, 8, 18, 13, '#e9c9a0', 1) +
+      p('M2 8l2-5h16l2 5q-2.500 3-5 0-2.500 3-5 0-2.500 3-5 0-2.500 3-5 0z', '#d62c45') +
+      b(9, 14, 6, 7, '#4a90d9', 0.5),
+    '🏭':
+      p('M2 21V11l6 4v-4l6 4V5h6l2 16z', '#8b949e') +
+      b(15, 2, 4, 4, '#e2463f', 0.5) +
+      b(5, 17, 3, 2.5, '#ffca3a', 0) +
+      b(11, 17, 3, 2.5, '#ffca3a', 0),
+    '🖥':
+      b(2, 3, 20, 14, '#55606b', 2) +
+      b(4, 5, 16, 10, '#8fd3ff', 1) +
+      ln('M6 8h8M6 11.500h11', '#2f4a7a', 1.4) +
+      p('M9 17h6l1.500 4h-9z', '#8b949e'),
+    '🌳': b(10.5, 14, 3, 7.5, '#8a5a3b', 0.5) + c(8, 11, 5, '#3fae68') + c(16, 11, 5, '#3fae68') + c(12, 7, 5.5, '#4cc277'),
+    '🏟':
+      p('M2 9q10-7 20 0v8q-10 7-20 0z', '#c9c2b5') +
+      p('M4.500 10q7.500-4 15 0-7.500 5-15 0z', '#3fae68') +
+      ln('M6 15v3M12 16.500v3M18 15v3', '#8a7f72', 1.6),
+    '🗽':
+      b(8, 18, 8, 4, '#c9c2b5', 0.5) +
+      p('M9 18l1-9h4l1 9z', '#6fc2a8') +
+      c(12, 7, 2.5, '#6fc2a8') +
+      ln('M12 4.500V2.500M9.500 5.500L8 4M14 11l4-6', '#3f8f7a', 1.6) +
+      c(18.5, 3.5, 2, '#ffca3a'),
+    '🗺':
+      p('M2 5l6-2 8 3 6-2v15l-6 2-8-3-6 2z', '#f3e3bd') +
+      p('M8 3l8 3v15l-8-3z', '#d9e8c4') +
+      ln('M5 14q4-6 8-2t6-4', '#d62c45', 1.4),
+    '📢': p('M3 9h4l11-6v16L7 13H3z', '#e2463f') + p('M6 13l2 8h3l-1.500-7.500z', '#8a5a3b') + ln('M20.500 8q2 3 0 6'),
+    '👏':
+      p('M5 12l5-8q2-1 2 1l-2 5 5-6q2-1 2.500 1L14 12l4-3q2 0 1.500 2L14 19q-4 4-8 0z', '#f1b98a') +
+      ln('M19 3l-1 3M22 7l-3 1', '#f0a830', 1.6),
+    '➕': p('M9.500 3h5v6.500H21v5h-6.500V21h-5v-6.500H3v-5h6.500z', '#3fae68'),
+    '🎁':
+      b(3, 10, 18, 11, '#e2463f', 1) +
+      b(2, 7, 20, 4, '#f06a5f', 1) +
+      b(10.5, 7, 3, 14, '#ffca3a', 0) +
+      ln('M12 7q-6-1-5-4t5 4q4-7 5-4t-5 4', '#f0a830', 1.8),
+    '👔': shirt('#fffaf0') + p('M10.500 5.500h3l-.500 2 1.500 8-2.500 3-2.500-3 1.500-8z', '#d62c45'),
+    '🧥': shirt('#a9744c') + ln('M12 5v16M9 5l3 5 3-5', '#5e3a24', 1.4),
+    '🧺':
+      ln('M7 10l4-7M17 10l-4-7', '#8a5a3b', 2) +
+      p('M3 10h18l-2.500 11h-13z', '#c99a5b') +
+      ln('M5 14h14M5.500 17.500h13M9 10v11M15 10v11', '#8a5a3b', 1.2),
+    '🎩': hat('#2f2a33'),
+  });
+})();
+
 /* ===== real-world figures on top of the country table: government, ruler, people, income =====
    Population in millions and income (GDP per person, thousand US$) are rounded estimates for about 2025. */
 const PEOPLE = `Algeria 47 5.6|Angola 38 2.6|Benin 14 1.5|Botswana 2.5 7.8|Burkina Faso 24 1.0|Burundi 14 .15|Cabo Verde .52 5.3|Cameroon 29 1.8|Central African Republic 5.5 .5|Chad 20 1.0|Comoros .87 1.7|Congo 6.3 2.5|DR Congo 112 .7|Côte d’Ivoire 32 2.7|Djibouti 1.2 3.9|Egypt 118 3.4|Equatorial Guinea 1.9 6.7|Eritrea 3.6 .6|Eswatini 1.2 4.1|Ethiopia 135 1.0|Gabon 2.5 8.4|Gambia 2.8 .9|Ghana 35 2.4|Guinea 15 1.7|Guinea-Bissau 2.2 1.0|Kenya 57 2.3|Lesotho 2.3 1.0|Liberia 5.7 .85|Libya 7.4 6.3|Madagascar 33 .55|Malawi 22 .5|Mali 25 1.1|Mauritania 5.3 2.3|Mauritius 1.26 12|Morocco 38 4.4|Mozambique 35 .66|Namibia 3.1 4.4|Niger 28 .7|Nigeria 237 1.1|Rwanda 14.6 1.0|São Tomé and Príncipe .24 3.6|Senegal 19 1.8|Seychelles .13 19|Sierra Leone 8.8 .9|Somalia 20 .65|South Africa 63 6.4|South Sudan 12 .25|Sudan 51 1.0|Tanzania 70 1.2|Togo 9.7 1.1|Tunisia 12.3 4.4|Uganda 51 1.2|Zambia 21 1.3|Zimbabwe 17 2.8|Afghanistan 43 .41|Armenia 3.0 8.9|Azerbaijan 10.3 7.6|Bahrain 1.6 30|Bangladesh 175 2.7|Bhutan .8 4.1|Brunei .46 33|Cambodia 17.6 2.9|China 1409 14|Cyprus 1.36 39|Georgia 3.7 9.6|India 1464 2.9|Indonesia 285 5.0|Iran 92 4.3|Iraq 46 5.7|Israel 10 59|Japan 123 34|Jordan 11.5 4.9|Kazakhstan 20.8 14|Kuwait 5.1 32|Kyrgyzstan 7.3 2.7|Laos 7.9 2.1|Lebanon 5.8 5.3|Malaysia 36 13|Maldives .53 13|Mongolia 3.5 7|Myanmar 54 1.2|Nepal 30 1.5|North Korea 26.5 .65|Oman 5.3 20|Pakistan 255 1.6|Palestine 5.6 2.6|Philippines 117 4.2|Qatar 3.1 71|Saudi Arabia 35 35|Singapore 6.1 93|South Korea 51.7 36|Sri Lanka 22 4.7|Syria 25 .9|Tajikistan 10.8 1.6|Thailand 72 7.6|Timor-Leste 1.4 1.5|Turkey 86 18|Turkmenistan 7.6 12|United Arab Emirates 11.3 50|Uzbekistan 37 3.5|Vietnam 101 4.7|Yemen 42 .42|Albania 2.4 11|Andorra .08 49|Austria 9.2 58|Belarus 9.0 8.3|Belgium 11.8 57|Bosnia and Herzegovina 3.1 9.3|Bulgaria 6.4 18|Croatia 3.9 26|Czechia 10.9 33|Denmark 6.0 76|Estonia 1.37 33|Finland 5.6 56|France 68.6 47|Germany 83.5 57|Greece 10.4 26|Hungary 9.5 25|Iceland .39 90|Ireland 5.4 129|Italy 59 43|Latvia 1.86 24|Liechtenstein .04 210|Lithuania 2.9 32|Luxembourg .68 147|Malta .57 45|Moldova 2.4 8|Monaco .039 256|Montenegro .62 14|Netherlands 18 73|North Macedonia 1.8 9.6|Norway 5.6 92|Poland 36.5 28|Portugal 10.7 32|Romania 19 22|Russia 144 17|San Marino .034 57|Serbia 6.6 15|Slovakia 5.4 28|Slovenia 2.1 37|Spain 49 38|Sweden 10.6 62|Switzerland 9.0 112|Ukraine 38 6|United Kingdom 69.5 57|Vatican City .0008 90|Antigua and Barbuda .094 24|Argentina 46 15|Bahamas .4 39|Barbados .28 27|Belize .42 8|Bolivia 12.4 4.6|Brazil 213 11|Canada 41.5 55|Chile 19.9 18|Colombia 53 8.3|Costa Rica 5.2 20|Cuba 10.9 6|Dominica .066 10|Dominican Republic 11.5 12|Ecuador 18 7|El Salvador 6.3 5.9|Grenada .12 12|Guatemala 18.7 6.4|Guyana .83 30|Haiti 11.9 2.7|Honduras 10.8 3.6|Jamaica 2.8 8|Mexico 132 13|Nicaragua 7 2.9|Panama 4.5 20|Paraguay 7 6.4|Peru 34 9|Saint Kitts and Nevis .047 22|Saint Lucia .18 14|Saint Vincent .1 11|Suriname .64 7|Trinidad and Tobago 1.37 19|United States 342 90|Uruguay 3.4 24|Venezuela 28.5 3.5|Australia 27.2 65|Fiji .93 6.7|Kiribati .13 2.5|Marshall Islands .037 7.5|Micronesia .11 4.5|Nauru .012 13|New Zealand 5.3 48|Palau .018 17|Papua New Guinea 10.8 3|Samoa .22 5|Solomon Islands .84 2.2|Tonga .1 5.5|Tuvalu .0096 6|Vanuatu .33 3.6`;

@@ -86,7 +86,7 @@ const money = n => {
           : Math.round(a).toLocaleString())
   );
 };
-const flag = iso => (iso ? String.fromCodePoint(...[...iso].map(x => 127397 + x.charCodeAt(0))) : '🌐');
+const flag = iso => `<span class="fl">${iso || '--'}</span>`;
 /* S.younger is the developer's age-down: it moves your age, not the calendar */
 const age = () => Math.floor(S.t / 12) - (S.younger || 0),
   year = () => S.y0 + Math.floor(S.t / 12);

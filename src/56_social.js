@@ -753,9 +753,8 @@ const monthLbl = t => {
   return d <= 0 ? 'this month' : d + ' mo ago';
 };
 
-/* a presidency does not freeze the world: stocks, property, pets and people still move once a year */
-function presYear() {
-  YEAR_HOOKS.forEach(h => h(age()));
+/* everyone else gets a year older: the one place that happens */
+function npcYear() {
   for (const id in S.ppl) {
     const n = S.ppl[id];
     if (!n.alive) continue;
@@ -770,4 +769,10 @@ function presYear() {
       if (kin) fx({ hap: -15 });
     }
   }
+}
+
+/* a presidency does not freeze the world: stocks, property, pets and people still move once a year */
+function presYear() {
+  YEAR_HOOKS.forEach(h => h(age()));
+  npcYear();
 }

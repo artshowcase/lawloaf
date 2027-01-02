@@ -448,20 +448,7 @@ function yearEnd(a) {
   if (a > 40) fx({ H: -(a - 40) / 18 - R(2) });
   S.hap = clamp(S.hap + between(-4, 3));
   YEAR_HOOKS.forEach(h => h(a));
-  for (const id in S.ppl) {
-    const n = S.ppl[id];
-    if (!n.alive) continue;
-    n.age++;
-    n.mood = moodOf(n);
-    n.bond = clamp(n.bond - 1, -100, 100);
-    if (n.age > 82 && chance((n.age - 80) / 40)) {
-      const kin = isKin(n);
-      n.alive = false;
-      n.cat = 'memorial';
-      logAdd(n.name + ' (' + n.role + ') passed away.', 'b');
-      if (kin) fx({ hap: -15, m: 0 });
-    }
-  }
+  npcYear();
   if (!milestone(a)) {
     const pool = EV.filter(e => a >= e[0] && a <= e[1] && (S.deeds['ev_' + e[2]] || -99) < a - 8);
     if (pool.length && chance(0.75)) eventScene(pick(pool), a);

@@ -2,7 +2,7 @@
 const SET = (() => {
   let o = {};
   try {
-    o = JSON.parse(localStorage.getItem('ll2_set') || '{}');
+    o = JSON.parse(localStorage.getItem('civ_set') || '{}');
   } catch (e) {}
   // Midnight used to be the default and got saved for everyone; move those saves to Paper once
   if (!o.tv && o.theme === 'midnight') delete o.theme;
@@ -25,7 +25,7 @@ const THEMES = [
 ];
 const saveSet = () => {
   try {
-    localStorage.setItem('ll2_set', JSON.stringify(SET));
+    localStorage.setItem('civ_set', JSON.stringify(SET));
   } catch (e) {}
   if (!THEMES.some(t => t[0] === SET.theme)) SET.theme = 'paper';
   const d = document.documentElement;

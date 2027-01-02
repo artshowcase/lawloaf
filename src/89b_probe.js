@@ -163,7 +163,9 @@ YEAR_HOOKS.push(() => {
 });
 CQ.omen = () => {
   const p = plotter();
-  if (!p || inside()) return;
+  /* one warning every few years; the plot itself goes on */
+  if (!p || inside() || S.t - (X().omenAt ?? -99) < 48) return;
+  X().omenAt = S.t;
   p.known = 1;
   const face = avatarHTML({ look: p.lk, age: 44, g: 'm' }, 80);
   return {

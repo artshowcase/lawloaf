@@ -165,10 +165,24 @@ function npcId() {
   return 'n' + S.uid++;
 }
 /* --- save: local first, cloud shards when claude.ai gives us a db --- */
+/* the game was renamed: move anything saved under the old names once, and never overwrite newer data */
+function adoptOldKeys() {
+  try {
+    for (const k of Object.keys(localStorage)) {
+      if (!k.startsWith('ll2_')) continue;
+      const to = 'civ_' + k.slice(4);
+      if (localStorage.getItem(to) === null) localStorage.setItem(to, localStorage.getItem(k));
+      localStorage.removeItem(k);
+    }
+  } catch (e) {
+    /* storage full or blocked: the old keys stay where they are */
+  }
+}
+adoptOldKeys();
 const MEM = {};
 let ACC = (() => {
     try {
-      return localStorage.getItem('ll2_acc') || 'main';
+      return localStorage.getItem('civ_acc') || 'main';
     } catch (e) {
       return 'main';
     }
@@ -181,7 +195,7 @@ const slug = n => {
   const s = String(n).trim().toLowerCase();
   return s ? s.replace(/[^a-z0-9]/g, c => '_' + c.charCodeAt(0).toString(36)).slice(0, 40) : 'main';
 };
-const KEY = () => 'll2_' + slug(ACC);
+const KEY = () => 'civ_' + slug(ACC);
 let SAVEERR = '',
   cloudBusy = true;
 function lsGet(k) {
@@ -238,7 +252,7 @@ function migrate(o) {
   if (!o) return null;
   if (o.v === SAVE_V) return o;
   if (o.v > SAVE_V) throw new Error('made by a newer version');
-  /* v1 (single-file LawLife) -> v2: keep identity, money and standing; the rest regenerates */
+  /* v1 (single-file original) -> v2: keep identity, money and standing; the rest regenerates */
   const n = newState({
     name: o.name || 'Player',
     gender: o.gender || 'm',

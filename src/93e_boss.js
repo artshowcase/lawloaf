@@ -145,14 +145,14 @@ const secCard = () =>
 
 /* a one-time notice before the first life on this device */
 function adultGate() {
-  if (navigator.webdriver || lsGet('ll2_18')) return;
+  if (navigator.webdriver || lsGet('civ_18')) return;
   const d = document.createElement('div');
   d.id = 'gate18';
   d.setAttribute('role', 'alertdialog');
   d.innerHTML =
     '<div><b>18+</b><p>This game has strong language, sexual jokes, crime and war. It is for adults only.</p><button class="btn pri">I am 18 or older</button></div>';
   d.querySelector('button').onclick = () => {
-    lsSet('ll2_18', '1');
+    lsSet('civ_18', '1');
     d.remove();
   };
   document.body.appendChild(d);

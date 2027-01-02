@@ -1,8 +1,8 @@
-# Law Life: a free life and law simulator game
+# Civilized: a life simulator where people remember
 
-Law Life is a free browser life simulator game. Grow up, study law, become a lawyer, mayor, senator or president. Plays on phone and desktop.
+Civilized is a free browser life simulator. Build a life, make choices and live with what follows. Law and politics are optional paths. Plays on phone and desktop.
 
-**[▶ Play Law Life](https://artshowcase.github.io/lawloaf/)**
+**[▶ Play Civilized](https://artshowcase.github.io/lawloaf/)**
 
 A text-and-choices life simulation (in the style of BitLife), set in 195 countries, that runs entirely in the browser. No install, no account.
 
@@ -12,13 +12,18 @@ A text-and-choices life simulation (in the style of BitLife), set in 195 countri
 - Stock market, property, pets, family, heirs, transmigration and 100 achievements
 - Interactive world map with diplomacy and war
 
-Keywords: life simulator, life sim, law game, lawyer game, president simulator, politics game, BitLife alternative, HTML5 browser game, mobile game, JavaScript.
+Keywords: civilized, life simulator, life sim, president simulator, politics game, BitLife alternative, HTML5 browser game, mobile game, JavaScript.
+
+## What works, and its limits
+- People remember, change jobs and partners, ask for help, return favours and know each other. Law and politics are optional.
+- NPC replies: on claude.ai, Claude writes them (viewer permission needed). On GitHub Pages a small built-in reply engine answers; it is not open-ended AI conversation.
+- NPC sounds are wordless clips only. No voices.
 
 ## Build
-`python3 build.py` joins `src/*.js`, `src/style.css`, `src/shell.html` and the `data/` + `assets/` JSON into `dist/lawlife.html` (public), `dist/lawlife-dev.html` (with the dev panel) and `index.html` (copy of the public build).
+`python3 build.py` joins `src/*.js`, `src/style.css`, `src/shell.html` and the `data/` + `assets/` JSON into `dist/civilized.html` (public), `dist/civilized-dev.html` (with the dev panel) and `index.html` (copy of the public build).
 
 ## Test
-Needs playwright. Each takes the full path of a built page, e.g. `node tools/check.js $PWD/dist/lawlife.html`.
+Needs playwright. Each takes the full path of a built page, e.g. `node tools/check.js $PWD/dist/civilized.html`.
 
 | Script | What it checks |
 |---|---|

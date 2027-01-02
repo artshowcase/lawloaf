@@ -158,14 +158,60 @@ npceOpener = function (p, deed) {
   e.told = 1;
   return `${line} ${wdSay(e)}`;
 };
+/* the offline reply engine gets the things it used to talk past */
+const WD_JAB = /\b(hate (you|u)|useless|worthless|stupid|idiot|shut up|pathetic|you suck|annoying|boring)\b/i,
+  WD_LOW =
+    /\b(i (really )?miss|can(no|')?t sleep|i'?m (so )?(sad|lonely|scared|tired|stressed|anxious)|i feel (alone|lost|awful|bad)|passed away|\bdied)\b/i,
+  WD_THEIRWORK = /what (do|did) (you|u) do\b|where (do|are) (you|u) work|what(\'s| is) your (job|work)\b|for (work|a living)/i;
 const wdLocalBase = npceLocal;
 npceLocal = function (p, said) {
   const r = wdLocalBase(p, said);
-  if (p.kind !== 'npc' || !/\bremember\b|our history|how long .*known/i.test(said)) return r;
-  const m = wdMemories(p.who)
-    .slice(0, 2)
-    .map(e => `You were ${wdAgeAt(e.t)}: ${MEMKEY[e.k][4]}.`);
-  return { ...r, reply: m.length ? `Of course I do. ${m.join(' ')}` : 'Honestly? Nothing big has happened between us yet.' };
+  if (p.kind !== 'npc') return r;
+  const n = p.who,
+    one = a => pick(a.filter(x => !p.cs.chat.slice(-8).some(m => m.who === 'them' && npceText(m).includes(x)))) || pick(a),
+    say = (reply, delta = r.delta) => ({ ...r, reply, delta });
+  if (/\bremember\b|our history|how long .*known/i.test(said)) {
+    const m = wdMemories(n)
+      .slice(0, 2)
+      .map(e => `${MEMKEY[e.k][4].replace(/^./, c => c.toUpperCase())}. You were ${wdAgeAt(e.t)}.`);
+    return say(m.length ? `Of course I do. ${m.join(' ')}` : 'Honestly? Nothing big has happened between us yet.');
+  }
+  if (WD_JAB.test(said))
+    return say(
+      one([
+        'That stung. What did I do to you?',
+        'Wow. Say that again when you mean it.',
+        'I am not going to stand here for that.',
+      ]),
+      -5,
+    );
+  if (WD_LOW.test(said))
+    return say(
+      one([
+        'I am sorry. Do you want to talk about it, or just not be alone for a bit?',
+        'That sounds heavy. I am here. Start wherever you like.',
+        'Come by this week. You should not be carrying that on your own.',
+      ]),
+      2,
+    );
+  if (/(lost|losing) your job/i.test(said))
+    return say(
+      n.hist?.at(-1)?.x === 'lost their job'
+        ? 'Yeah. It stings more than I let on. Keep an ear out for me, would you?'
+        : 'Lost my job? Not me. Who told you that?',
+      2,
+    );
+  if (WD_THEIRWORK.test(said))
+    return say(
+      n.age < 18
+        ? 'School, mostly. Ask me again in a few years.'
+        : n.job
+          ? `I work as a ${n.job}. Some days I even like it.`
+          : n.age >= 65
+            ? 'I am retired. I am very busy doing it.'
+            : 'Between things at the moment. Looking.',
+    );
+  return r;
 };
 
 /* ---------- nothing outlives its owner ---------- */

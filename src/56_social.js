@@ -193,7 +193,7 @@ MONTH_HOOKS.push(() => {
       if (!p.length) continue;
       const c = convo(a, pick(p));
       const x = X();
-      if (c && c.topic === 'me' && S.t - (x.lastOv || -9) >= 3 && chance(0.35)) {
+      if (c && c.topic === 'me' && S.t - (x.lastOv ?? -99) >= 36 && chance(0.35)) {
         x.lastOv = S.t;
         later('overheard', 0, { cid: c.id });
       }

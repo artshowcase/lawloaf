@@ -29,7 +29,7 @@ const marked = list => {
 };
 const boardLocal = () => {
   try {
-    return JSON.parse(lsGet('ll2_board') || '{}').list || {};
+    return JSON.parse(lsGet('civ_board') || '{}').list || {};
   } catch (e) {
     return {};
   }
@@ -54,7 +54,7 @@ function boardScan(list) {
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (!k.startsWith('ll2_') || k.endsWith('_bak') || k === KEY()) continue;
+      if (!k.startsWith('civ_') || k.endsWith('_bak') || k === KEY()) continue;
       let o;
       try {
         o = JSON.parse(localStorage.getItem(k));
@@ -73,7 +73,7 @@ function lifeTick() {
   const list = boardLocal(),
     k = slug(ACC);
   list[k] = boardEntry(S, String(ACC), list[k]);
-  lsSet('ll2_board', JSON.stringify({ list }));
+  lsSet('civ_board', JSON.stringify({ list }));
   boardPush();
 }
 function boardPush() {

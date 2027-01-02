@@ -1,6 +1,6 @@
 /*DEV*/
 /* ===== Custom NPC Creator: lives in the dev panel, saved in this browser, moves between runs as JSON ===== */
-const NPCM_KEY = 'll2_custom_npcs';
+const NPCM_KEY = 'civ_custom_npcs';
 /* [field, label, rows] */
 const NPCM_FIELDS = [
   ['name', 'Name'],

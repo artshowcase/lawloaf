@@ -24,7 +24,7 @@ logAdd = function (text, cls) {
     text,
     /stole|steal|brib|launder|killed|murder|smuggl|evad|affair|cheat/i.test(text)
       ? 'secret'
-      : /asked|dat|married|baby|family|mum|dad|school/i.test(text)
+      : /asked|dat|married|baby|family|mum|dad|school|money|loan|debt|paid|sick|diagnos|cancer|therap/i.test(text)
         ? 'circle'
         : 'public',
   );
@@ -118,10 +118,31 @@ function npceSheet(p) {
   /* everyone has something of their own going on, new each year */
   if (!cs.now || cs.now.y !== year()) cs.now = { y: year(), x: npceLife(p) };
   p.cs = cs;
+  npceSync(p);
   p.tier = cs.tier || npceTier(p);
   return p;
 }
 const kindScore = p => (p.kind === 'npc' ? (p.who.bond - 30) * 1.4 - (p.who.cat === 'rival' ? 40 : 0) : p.who.like || 0);
+/* closeness has one source of truth (bond). The chat score only ever moves it by the difference, and follows it when
+   something outside the chat moves it */
+function npceSync(p) {
+  if (p.kind !== 'npc') return;
+  const c = p.cs,
+    b = p.who.bond;
+  if (c.b === undefined) c.s = c.score = clamp(Math.round(kindScore(p)), -100, 100);
+  else if (c.b !== b) {
+    const was = c.score;
+    c.score = clamp(Math.round(c.score + (b - c.b) * 1.4), -100, 100);
+    c.s += c.score - was;
+  }
+  c.b = b;
+}
+function npceBond(p) {
+  if (p.kind !== 'npc') return;
+  const c = p.cs;
+  c.b = p.who.bond = clamp(Math.round(p.who.bond + (c.score - c.s) / 1.4), -100, 100);
+  c.s = c.score;
+}
 function npceTier(p) {
   const n = p.who;
   if (p.kind === 'str') return 'Stranger';
@@ -160,17 +181,21 @@ function npceProfile() {
   const worn = X().ward?.on;
   return `name ${S.name}, age ${age()}, looks ${S.looks}/100, intellect ${S.stats.I}/100, cash ${money(S.cash)}, job ${S.job}, wearing ${worn ? worn : 'ordinary clothes'}, fame ${S.fame}, underworld reputation ${S.rep.und}/100, people killed ${S.flags.kills || 0}, police heat ${Math.round(probe().heat || 0)}`;
 }
-function npceAware(p) {
+function npceFacts(p) {
   const near = ['Parent', 'Family', 'Partner', 'Friend'].includes(p.tier),
     nosy = /paranoid|clever|cruel/.test(p.cs.traits[0]);
   return (X().seen || [])
     .filter(
       f =>
         S.t - f.t < 36 &&
+        /* a rumour takes a while to get round */
+        (f.v !== 'secret' || S.t - f.t >= 6) &&
         (f.v === 'public' || (f.v === 'circle' && near) || (f.v === 'secret' && (nosy || npceHash(p.name + f.x) % 5 === 0))),
     )
-    .slice(0, 8)
-    .map(f => (f.v === 'secret' ? '(a rumour) ' : '') + f.x);
+    .slice(0, 8);
+}
+function npceAware(p) {
+  return npceFacts(p).map(f => (f.v === 'secret' ? '(a rumour) ' : '') + f.x);
 }
 
 /* ---------- memory: recent talk in cs.chat, the things that stick in cs.ltm ---------- */
@@ -203,7 +228,7 @@ const NPCE_HURT = /\b(kill myself|suicide|want to die|end my life|self.?harm|hur
 function npcePrompt(p, extra) {
   const cs = p.cs,
     minor = !npceAdults(p);
-  return `You write one character's next message in LawLife, a fictional life-simulation game. Stay in character.
+  return `You write one character's next message in Civilized, a fictional life-simulation game. Stay in character.
 CHARACTER: ${p.name}, age ${p.age}, ${p.g === 'f' ? 'female' : 'male'}. Role: ${p.role}. Relationship to the player: ${p.tier} (score ${Math.round(cs.score)} from -100 to 100). Mood: ${cs.mood}.
 Backstory: ${cs.backstory}. Psychology: ${cs.traits.join('; ')}. Speaking quirks: ${cs.quirks}. Profanity: ${NPCE_SWEAR[cs.profanity]}. Hidden motive (never state it outright): ${cs.motive}.
 ${p.elo ? `Chess rating ${p.elo}.` : ''}
@@ -618,13 +643,21 @@ function npceCommit(p) {
   const last = p.cs.chat.at(-1);
   if (!last || last.who !== 'them' || last.done) return;
   last.done = 1;
+  npceSync(p);
   const a = last.alts[last.i];
-  p.cs.score = clamp(Math.round(p.cs.score + npceSway(p, a.d || 0)), -100, 100);
+  let d = npceSway(p, a.d || 0);
+  /* talk is free, so it can only warm someone so far in one year */
+  if (d > 0) {
+    const w = p.cs.warm?.y === age() ? p.cs.warm : (p.cs.warm = { y: age(), n: 0 });
+    d = Math.min(d, Math.max(0, 12 - w.n));
+    w.n += d;
+  }
+  p.cs.score = clamp(Math.round(p.cs.score + d), -100, 100);
   p.cs.mood = a.m || p.cs.mood;
   npceKeep(p, a.k);
   if (a.a?.type === 'quiet') p.cs.quiet = S.t + 12;
   if (a.s && a.k) npceTell(p, a.k);
-  if (p.kind === 'npc') p.who.bond = clamp(Math.round(30 + p.cs.score / 1.4));
+  npceBond(p);
   if (p.kind === 'hall') p.who.like = p.cs.score;
 }
 const npceAlt = r => ({ r: r.reply, d: r.delta, m: r.mood, k: r.memory, s: r.share, ...(r.act && { a: r.act }) });
@@ -952,8 +985,9 @@ function npcePopup(p, text, life) {
 function npceIgnore(key) {
   const p = npcePersona(key);
   if (!p) return;
+  npceSync(p);
   p.cs.score = clamp(p.cs.score - 3, -100, 100);
-  if (p.kind === 'npc') p.who.bond = clamp(Math.round(30 + p.cs.score / 1.4));
+  npceBond(p);
   npceKeep(p, `They ignored my message when they were ${age()}.`);
 }
 CQ.walkup = () => {
@@ -1059,6 +1093,7 @@ ACT.npcFight = () => {
   if (!p?.who.hostile) return;
   const won = rnd() * 100 < 25 + S.stats.S / 3 + S.stats.H / 4;
   p.who.hostile = 0;
+  npceSync(p);
   p.cs.score = clamp(p.cs.score - (won ? 10 : 30), -100, 100);
   if (!won) S.stats.H = clamp(S.stats.H - 12);
   else S.rep.und = clamp(S.rep.und + 3);
@@ -1196,9 +1231,10 @@ function npceOffer(e, deed, floor, gain, offer, done, refused) {
     /* the same thing only impresses once a year */
     const seen = p.cs.gave || (p.cs.gave = {}),
       k = gain + ':' + assetId(e);
+    npceSync(p);
     if (seen[k] !== age()) p.cs.score = clamp(p.cs.score + gain, -100, 100);
     seen[k] = age();
-    if (p.kind === 'npc') p.who.bond = clamp(Math.round(30 + p.cs.score / 1.4));
+    npceBond(p);
   }
   save();
   NPCE.open(p.key);
@@ -1244,8 +1280,9 @@ ACT.npcEvict = id => {
   if (e.was === undefined) delete e.rent;
   else e.rent = e.was;
   delete e.was;
+  npceSync(p);
   p.cs.score = clamp(p.cs.score - 15, -100, 100);
-  if (p.kind === 'npc') p.who.bond = clamp(Math.round(30 + p.cs.score / 1.4));
+  npceBond(p);
   const said = `I need the keys to the ${itemName(e)} back.`;
   p.cs.chat.push({ who: 'you', text: said });
   logAdd(`You asked ${p.name} to move out of your ${itemName(e)}.`, 'n');
@@ -1285,7 +1322,7 @@ function npceBook() {
   if (!NPCE_BOOK) {
     let kept = [];
     try {
-      kept = JSON.parse(localStorage.getItem('ll2_said')) || [];
+      kept = JSON.parse(localStorage.getItem('civ_said')) || [];
     } catch (e) {}
     NPCE_BOOK = new Set(kept);
   }
@@ -1302,7 +1339,7 @@ const npceUsed = s => npceBook().has(npceKey(s));
 const npceMark = s => npceBook().add(npceKey(s));
 function npceSaveBook() {
   try {
-    localStorage.setItem('ll2_said', JSON.stringify([...npceBook()]));
+    localStorage.setItem('civ_said', JSON.stringify([...npceBook()]));
   } catch (e) {} /* shortcut: a full store forgets only after a reload; prune oldest if it ever fills */
 }
 const NPCE_LEAD =

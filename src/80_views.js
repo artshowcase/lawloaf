@@ -1,7 +1,7 @@
 /* ===== views: menu, creator, life, work, world, me ===== */
 let CR = null;
 /* the draft (Looks, talents, rerolls left) survives reopening the creator, so none of it can be farmed */
-const DKEY = 'll2_draft';
+const DKEY = 'civ_draft';
 const newStats = () => {
   const st = {};
   'ICPLSH'.split('').forEach(k => (st[k] = clamp(Math.round(30 + Math.random() * 50 + (k === 'H' ? 10 : 0)), 10, 95)));
@@ -20,7 +20,7 @@ function draft() {
 }
 VIEW.menu = el => {
   const sv = loadSave();
-  el.innerHTML = `<div class="body" style="padding-top:28px"><div class="c" style="font-size:44px">⚖️</div><h1 class="c" style="margin:4px 0 2px">Law Life</h1><p class="c mut">From the schoolyard to the highest office.</p>
+  el.innerHTML = `<div class="body" style="padding-top:28px"><div class="c" style="font-size:44px">🌍</div><h1 class="c" style="margin:4px 0 2px">Civilized</h1><p class="c mut">Build a life. Make choices. Live with what follows.</p>
   ${sv && !sv.ended ? `<div class="card">${avatarHTML(sv, 60)}<b>${esc(sv.name)}</b><div class="mut sm">Age ${Math.floor(sv.t / 12)} · ${esc(jobTitle(sv.job, sv.loc))} · ${esc(sv.loc)}</div>${cloudBusy ? '<div class="sm mut">Checking your cloud save…</div>' : btn('cont', '', 'Continue', '', 'pri')}</div>` : ''}
   ${btn('newLife', '', 'New life', sv && !sv.ended ? 'Replaces your current life when you press Begin' : '', 'pri')}
   ${SAVEERR ? `<div class="card sm bad">${esc(SAVEERR)}</div>` : ''}${btn('impOpen', '', 'Import a save')}
@@ -30,7 +30,7 @@ ACT.setAcc = () => {
   const v = $('#acc').value.trim() || 'main';
   ACC = v;
   try {
-    localStorage.setItem('ll2_acc', v);
+    localStorage.setItem('civ_acc', v);
   } catch (e) {}
   S = null;
   cloudBusy = true;
@@ -289,7 +289,7 @@ VIEW.work = el => {
         .map(actionCard)
         .join('')}</div>`;
     h += docCard();
-    if (a >= 24 && !S.flags.barPassed && !(X().doc || {}).on)
+    if (a >= 24 && !S.flags.barPassed && S.flags.law !== 0 && !(X().doc || {}).on)
       h += `<div class="card"><h3>Bar exam</h3>${btn('retakeBar', '', 'Take the bar exam', S.flags.barBanTill > S.t ? 'Not allowed for ' + Math.ceil((S.flags.barBanTill - S.t) / 12) + ' more year(s)' : 'Ten questions. Six to pass.')}</div>`;
     if (S.flags.barPassed) {
       const nx = eligible();

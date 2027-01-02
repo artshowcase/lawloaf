@@ -19,7 +19,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git add index.html dist/lawlife.html
+          git add index.html dist/civilized.html
           git diff --cached --quiet && exit 0
           git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "Rebuild the hosted page"
           git push

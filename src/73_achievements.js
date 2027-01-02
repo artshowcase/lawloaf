@@ -135,7 +135,7 @@ const ACH = [
   ['Speedrun to the Top', 'President before 36.', () => S.pres && age() < 36],
   ['Rags to Trillions', '$100 billion without one dirty deal.', () => nw() >= 1e11 && !S.flags.dirtyEver && !n0('crimes')],
   ['Multiverse Traveler', 'Transmigrate 5 times.', () => chain().trans >= 5],
-  ['LawLife God', 'Unlock the other 99.', () => ACH.slice(0, 99).every((_, i) => achStore()[i])],
+  ['Civilized God', 'Unlock the other 99.', () => ACH.slice(0, 99).every((_, i) => achStore()[i])],
   /* the honour, outside the hundred */
   ['Honorable: One in a Trillion', 'Be born with 100/100 Looks. The odds are 1 in 1,000,000,000,000.', () => S.looks === 100],
 ];
@@ -150,7 +150,7 @@ const TIERS = [
 const tierOf = i => TIERS.find(t => i >= t[1] && i < t[2])[0];
 
 /* unlocked ones belong to the account, not to one life */
-const achKey = () => 'll2_ach_' + slug(ACC);
+const achKey = () => 'civ_ach_' + slug(ACC);
 function achMeta() {
   try {
     return Object.assign({ got: {}, lives: 0 }, JSON.parse(lsGet(achKey()) || '{}'));

@@ -173,8 +173,16 @@ function goalHTML() {
   if (S.pres || inside() || a < 5) return '';
   let g, n;
   if (a < 24) {
-    g = a < 18 ? 'Finish school' : 'Get through law school';
-    n = a < 18 ? 'Study to raise Intellect. ' + (18 - a) + ' year(s) to go.' : 'Bar exam at 24. Intellect helps you pass.';
+    g = a < 18 ? 'Finish school' : S.flags.law ? 'Get through law school' : 'Find your direction';
+    n =
+      a < 18
+        ? 'Study to raise Intellect. ' + (18 - a) + ' year(s) to go.'
+        : S.flags.law
+          ? 'Bar exam at 24. Intellect helps you pass.'
+          : 'Study, work or wander. No road is the only one.';
+  } else if (!S.flags.barPassed && !S.flags.law) {
+    g = 'Make a life of it';
+    n = 'A job you can stand, money enough, people who stay.';
   } else if (!S.flags.barPassed) {
     g = 'Pass the bar';
     n = 'Six right out of ten. Take it on the Work tab.';

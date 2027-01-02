@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds dist/lawlife-dev.html (dev panel on) and dist/lawlife.html (dev panel stripped)."""
+"""Builds dist/civilized-dev.html (dev panel on) and dist/civilized.html (dev panel stripped)."""
 import json,re,glob,sys
 J=lambda p:json.dumps(json.load(open(p,encoding='utf8')),ensure_ascii=False,separators=(',',':'))
 av=json.load(open('assets/av.json')); av.pop('hair',None)
@@ -21,7 +21,7 @@ def make(dev):
     if not dev: c=re.sub(r'/\*DEV\*/.*?/\*ENDDEV\*/','',c,flags=re.S)
     out=shell.replace('/*@@CSS@@*/',c).replace('/*@@DATA@@*/',data).replace('/*@@JS@@*/',j).replace('@@DEV@@','true' if dev else 'false')
     return out
-for dev,fn in ((True,'dist/lawlife-dev.html'),(False,'dist/lawlife.html')):
+for dev,fn in ((True,'dist/civilized-dev.html'),(False,'dist/civilized.html')):
     open(fn,'w',encoding='utf8').write(make(dev))
     print(fn,len(open(fn,encoding='utf8').read())//1024,'KB')
     if not dev: open('index.html','w',encoding='utf8').write(make(dev))  # the hosted page is always the latest public build

@@ -93,22 +93,19 @@ function milestone(a) {
       'You finish school',
       'What now?',
       [
-        ['University: pre-law', { I: 6 }, 'uni'],
+        ['Go to university', { I: 6 }, 'uni'],
         ['Skip college and hustle', { und: 3, m: -2 }, 'hustle'],
       ],
     ],
     22: [
-      '⚖️',
-      'Law school',
-      'Three years of reading, one exam looming.',
+      '🎓',
+      'What next?',
+      'Law is one road. There are others.',
       [
-        ['Constitutional law', { I: 6 }],
-        ['Criminal defense', { P: 5, C: 2 }],
-        ['Corporate law', { I: 3, biz: 4, cash: 2000 }],
+        ['Law school', { I: 6 }, 'law'],
+        ['Another degree', { I: 4, C: 2 }, 'degree'],
+        ['Start working', { C: 3, cash: 2000 }, 'work'],
       ],
-      () => {
-        S.job = 'Student';
-      },
     ],
     24: ['📜', 'Bar exam day', 'The exam decides whether you may practice.', [['Walk into the hall', { S: 1 }, 'bar']]],
   };
@@ -119,6 +116,11 @@ function milestone(a) {
   if (a >= 22) (S.flags.done = S.flags.done || {})[a] = 1;
   if ((a === 22 || a === 24) && (S.job === 'Hustler' || (X().doc || {}).on)) return false;
   if (a === 24 && S.flags.barPassed) return false;
+  /* no bar exam for someone who chose another road */
+  if (a === 24 && S.flags.law === 0) {
+    if (S.job === 'Student') S.job = 'Unemployed';
+    return false;
+  }
   if (a === 24) S.job = 'Law graduate';
   queueScene({
     icon: m[0],
@@ -130,7 +132,17 @@ function milestone(a) {
       do: () => {
         fx(ch[1]);
         const x = ch[2];
-        if (x === 'uni') {
+        if (x === 'law') {
+          S.flags.law = 1;
+          S.job = 'Student';
+        } else if (x === 'degree') {
+          S.flags.law = 0;
+          S.edu = 1;
+          S.job = 'Student';
+        } else if (x === 'work') {
+          S.flags.law = 0;
+          S.job = 'Unemployed';
+        } else if (x === 'uni') {
           S.job = 'Student';
           S.edu = 1;
         } else if (x === 'hustle') {

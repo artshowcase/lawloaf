@@ -1,24 +1,23 @@
-/* ===== start screen: the world is sketched over, scribbled out and torn apart into the game ===== */
+/* ===== the loading page hands over by sketching over the world, then tearing it apart into the menu ===== */
 function introShow() {
   const d = document.createElement('div');
   d.id = 'intro';
-  d.setAttribute('role', 'dialog');
-  d.setAttribute('aria-label', 'Civilized');
-  d.innerHTML = `<img src="${LOGO}" alt="A paper-cut globe"><h1>Civilized</h1><p>Build a life. Make choices. Live with what follows.</p><button>Tap to start</button>`;
+  d.setAttribute('aria-hidden', 'true');
+  d.innerHTML = `<img src="${LOGO}" alt="">`;
   document.body.appendChild(d);
-  let going = false;
-  const done = () => d.remove();
-  d.addEventListener('click', () => {
-    /* a second tap skips */
-    if (going) return done();
-    going = true;
-    if (reduced()) {
+  const done = () => d.remove(),
+    img = d.querySelector('img');
+  /* a tap skips */
+  d.addEventListener('click', done);
+  img
+    .decode()
+    .then(() => {
+      if (!d.isConnected) return;
+      if (!reduced()) return introBreak(d, done);
       d.classList.add('fade');
-      return setTimeout(done, 300);
-    }
-    introBreak(d, done);
-  });
-  d.querySelector('button').focus();
+      setTimeout(done, 300);
+    })
+    .catch(done);
 }
 /* pencil lines of the picture: dark where its colours change */
 function introSketch(img, n) {
@@ -148,7 +147,7 @@ function introBreak(d, done) {
     }
     const torn = Math.max(0, t - 1.35);
     /* the backdrop lifts once it starts to come apart, showing the game behind */
-    d.style.backgroundColor = `rgba(9,18,27,${1 - clamp((torn - 0.2) / 0.7, 0, 1)})`;
+    d.style.backgroundColor = `color-mix(in srgb, var(--bg) ${100 * (1 - clamp((torn - 0.2) / 0.7, 0, 1))}%, transparent)`;
     x.setTransform(dpr, 0, 0, dpr, 0, 0);
     x.clearRect(0, 0, W, H);
     const shake = t > 0.75 && !torn ? 3 : 0;
@@ -170,7 +169,7 @@ function introBreak(d, done) {
       x.drawImage(card, 0, 0);
       x.restore();
       if (torn) {
-        x.strokeStyle = '#eee8da';
+        x.strokeStyle = 'rgba(28,24,20,.45)';
         x.lineWidth = 1.5 * dpr;
         x.stroke();
       }

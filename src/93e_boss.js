@@ -154,6 +154,8 @@ function adultGate() {
   d.querySelector('button').onclick = () => {
     lsSet('civ_18', '1');
     d.remove();
+    /* if loading already finished, the reveal was waiting for this */
+    if (!$('#boot')) introShow();
   };
   document.body.appendChild(d);
 }

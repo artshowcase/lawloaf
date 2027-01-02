@@ -190,7 +190,7 @@ let ACC = (() => {
   UID = null,
   DB = null,
   cloudOK = false,
-  cloudMsg = 'Saving on this device.';
+  cloudMsg = 'Local save';
 const slug = n => {
   const s = String(n).trim().toLowerCase();
   return s ? s.replace(/[^a-z0-9]/g, c => '_' + c.charCodeAt(0).toString(36)).slice(0, 40) : 'main';
@@ -298,26 +298,26 @@ async function cloudWrite() {
   if (!DB || !cloudOK || !S) return;
   try {
     for (const sh in SHARDS) await DB.doc(cpath(sh)).set({ d: JSON.stringify(SHARDS[sh](S)), u: S.savedAt || Date.now() });
-    cloudMsg = 'Saved to your account.';
+    cloudMsg = 'Cloud save';
   } catch (e) {
-    cloudMsg = 'Cloud save failed; using this device.';
+    cloudMsg = 'Local save (cloud failed)';
   }
 }
 async function cloudInit() {
   try {
     if (typeof claude === 'undefined') {
-      cloudMsg = 'No cloud here (open the page from claude.ai). Saving on this device.';
+      cloudMsg = 'Local save';
       return;
     }
     const u = await claude.use('user'),
       d = await claude.use('db');
     if (!u || !d) {
-      cloudMsg = 'Cloud saves unavailable. Saving on this device.';
+      cloudMsg = 'Local save';
       return;
     }
     UID = await u.id();
     if (!UID) {
-      cloudMsg = 'Not signed in; saving on this device.';
+      cloudMsg = 'Local save';
       return;
     }
     DB = d;
@@ -327,7 +327,7 @@ async function cloudInit() {
       if (s.exists) snap[sh] = s.data();
     }
     cloudOK = true;
-    cloudMsg = 'Connected to your account.';
+    cloudMsg = 'Cloud save';
     if (snap.profile && !S) {
       const loc = loadSave(),
         cp = JSON.parse(snap.profile.d);
@@ -340,7 +340,7 @@ async function cloudInit() {
       }
     }
   } catch (e) {
-    cloudMsg = 'Cloud error: ' + ((e && e.message) || e) + '. Saving on this device.';
+    cloudMsg = 'Local save (cloud failed)';
   } finally {
     cloudBusy = false;
   }

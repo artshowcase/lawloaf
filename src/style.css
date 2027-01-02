@@ -451,3 +451,10 @@ img.whitecoach{object-fit:cover;border-radius:14px}
 @media (prefers-reduced-motion:reduce){.idcard,.idcard dl div,.stamp,.steps span{animation-duration:.01s;animation-delay:0s!important}.scan{display:none}}
 .paper{background:#fffdf7;color:#26221c;border:1px solid #e3dac5;border-radius:10px;padding:14px}.paper h2{color:#26221c}#sigpad{display:block;width:100%;height:auto;margin:6px 0;border-bottom:2px solid #26221c;background:#fff;touch-action:none}
 .mindo{margin:6px 0}.msg.typing span{display:inline;white-space:normal}
+
+/* calmer surfaces: one soft shadow, no glows, and sheets you cannot see through */
+.card{box-shadow:0 1px 3px rgba(0,0,0,.12)}.card .card{box-shadow:none;border-radius:12px}
+.btn,.tile,.itm,.pills button{box-shadow:0 2px 0 color-mix(in srgb,var(--bg) 70%,#000)}
+.btn.pri,.pills button.on{box-shadow:none}.meter i,.meter.good i,.meter.bad i{box-shadow:none}.top .av{box-shadow:0 0 0 2px var(--acc)}
+.sheet{background:var(--bg)}
+.fl{display:inline-block;font:700 .68em/1.5 system-ui,sans-serif;letter-spacing:.04em;padding:0 4px;border:1px solid currentColor;border-radius:4px;vertical-align:.12em;opacity:.75}

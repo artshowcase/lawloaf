@@ -4,6 +4,8 @@ const WD_JOBS = {
   plain: ['cook', 'nurse', 'teacher', 'driver', 'shop assistant', 'electrician', 'call centre agent', 'mechanic'],
 };
 const WD_BETRAYAL = ['cheated on me', 'found out you cheated', 'stiffed me', 'sabotaged me', 'tried to kill you off'];
+const WD_ROMANCE = ['flirted', 'date', 'museum', 'said yes', 'asked me out'];
+const WD_LOYAL = { loyal: 65, kind: 50, honest: 45, greedy: 10, cruel: 15, proud: 25 };
 const wdAgeAt = t => Math.max(0, Math.floor(t / 12) - (S.younger || 0));
 
 /* trust and resentment are read from what actually happened, so old saves need nothing new */
@@ -15,7 +17,16 @@ function wdRel(n) {
     if (WD_BETRAYAL.includes(e.k)) broke++;
   }
   sore = Math.round(clamp(sore, 0, 100));
+  const warm = (n.mem || []).reduce((a, e) => a + (e.w > 0 ? e.w : 0), 0),
+    sparks = (n.mem || []).filter(e => WD_ROMANCE.includes(e.k)).length,
+    /* attraction exists only between two adults who are not family */
+    can = age() >= 18 && n.age >= 18 && !isKin(n);
   return {
+    affection: Math.round(clamp(n.bond * 0.6 + warm * 0.8 + (n.cat === 'parent' ? 30 : 0) - sore * 0.4, 0, 100)),
+    loyalty: Math.round(clamp((WD_LOYAL[n.trait] ?? 35) + n.bond * 0.4 + (isKin(n) ? 15 : 0) - sore * 0.6, 0, 100)),
+    attraction: can
+      ? Math.round(clamp((S.looks || 50) * 0.3 + sparks * 12 + (S.spouse === n.id ? 30 : 0) - sore * 0.5, 0, 100))
+      : null,
     closeness: Math.round(clamp(n.bond, 0, 100)),
     trust: Math.round(clamp(50 + n.bond * 0.3 - sore * 0.5 - broke * 25, 0, 100)),
     resentment: sore,
@@ -105,7 +116,7 @@ function wdYear() {
       }
     }
     /* close ties do not drift like strangers; the yearly loop takes 1 from everyone */
-    if (S.spouse === n.id || (isKin(n) && n.bond > 0) || ((n.trait === 'loyal' || n.trait === 'kind') && n.bond >= 40)) n.bond++;
+    if (S.spouse === n.id || (isKin(n) && n.bond > 0) || wdRel(n).loyalty >= 70) n.bond++;
     else if ((n.trait === 'proud' || n.trait === 'cruel') && wdRel(n).resentment > 20) n.bond = clamp(n.bond - 1, -100, 100);
     const old = !looked && n.bond > -100 && wdOld(n);
     if (old && S.t - old.t >= 60 && chance(0.15)) {
@@ -136,7 +147,7 @@ npceAware = function (p) {
       .slice(0, 5)
       .map(e => `Between you two, when they were ${wdAgeAt(e.t)}: ${MEMSAY[e.k].replace(/^You\b/, 'they')}`),
     ...(n.hist || []).slice(-4).map(h => `Your own life, at ${h.age}: ${h.x}`),
-    `You trust them ${r.trust}/100 and hold ${r.resentment}/100 resentment`,
+    `You trust them ${r.trust}/100, hold ${r.resentment}/100 resentment, affection ${r.affection}/100, loyalty ${r.loyalty}/100`,
   ];
 };
 const wdOpenBase = npceOpener;
@@ -200,7 +211,7 @@ ACT.person = id => {
     known = wdAgeAt(n.met || 0),
     list = (rows, none) => rows.join('') || `<p class="mut sm">${none}</p>`;
   sheet(`<div class="c">${avatarHTML(n, 96)}<h2>${esc(n.name)}</h2><div class="mut sm">${esc(n.role)} · ${n.age} · ${esc(n.trait)}${n.job ? ' · ' + esc(n.job) : ''}${n.alive ? '' : ' · passed away'} · known since you were ${known}</div></div>
-  <div class="card sm">${meter(r.closeness, 'Closeness', 'good')}${meter(r.trust, 'Trust', 'good')}${meter(r.resentment, 'Resentment', 'bad')}${meter(r.respect, 'Respect', '')}</div>
+  <div class="card sm">${meter(r.closeness, 'Closeness', 'good')}${meter(r.trust, 'Trust', 'good')}${meter(r.resentment, 'Resentment', 'bad')}${meter(r.respect, 'Respect', '')}${meter(r.affection, 'Affection', 'good')}${meter(r.loyalty, 'Loyalty', 'good')}${r.attraction === null ? '' : meter(r.attraction, 'Attraction', '')}</div>
   <div class="card log"><h3>Between you</h3>${list(
     [...(n.mem || [])]
       .filter(e => MEMSAY[e.k])
@@ -226,6 +237,12 @@ VIEW.life = el => {
   el.querySelector('.card.log')?.insertAdjacentHTML('beforebegin', btn('story', '', 'Life story', 'every year that mattered'));
 };
 
+const wdCardBase = npcCard;
+npcCard = function (n) {
+  const h = n.alive && n.hist?.at(-1);
+  return h ? wdCardBase(n).replace(/<\/small>/, ` · ${esc(h.x)}</small>`) : wdCardBase(n);
+};
+
 /* ---------- wordless chatter: plays only recorded clips named assets/sfx/chat*.mp3 ---------- */
 let wdLastClip = '';
 function wdChatter() {
@@ -240,6 +257,39 @@ const wdAnswerBase = npceAnswer;
 npceAnswer = function (...args) {
   return wdAnswerBase(...args).then(r => (wdChatter(), r));
 };
+let wdSong = null;
+/* starts on a tap, because phones only allow sound after one */
+function wdMusic() {
+  const k = Object.keys(SFX_FILES).find(k => /^music/.test(k));
+  if (wdSong) {
+    wdSong.gain.gain.value = SET.musicOff ? 0 : (SET.mvol ?? 0.15);
+    return;
+  }
+  if (!k || SET.musicOff) return;
+  const a = audio(),
+    gain = a.createGain();
+  wdSong = { gain };
+  gain.gain.value = SET.mvol ?? 0.15;
+  gain.connect(a.destination);
+  a.decodeAudioData(Uint8Array.from(atob(SFX_FILES[k]), c => c.charCodeAt(0)).buffer).then(buf => {
+    const src = a.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    src.connect(gain);
+    src.start();
+  });
+}
+document.addEventListener('click', () => {
+  try {
+    wdMusic();
+  } catch (e) {}
+});
+ACT.setMusic = () => {
+  SET.musicOff = !SET.musicOff;
+  saveSet();
+  wdMusic();
+  render();
+};
 ACT.setChat = () => {
   SET.chatOff = !SET.chatOff;
   saveSet();
@@ -249,5 +299,6 @@ ACT.setVol = p => {
   const [k, d] = p.split('|');
   SET[k] = clamp(+((SET[k] ?? (k === 'vol' ? 0.25 : 0.15)) + +d).toFixed(2), 0.05, 1);
   saveSet();
+  wdMusic();
   render();
 };

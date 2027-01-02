@@ -95,6 +95,8 @@ render();
   step();
   await least;
   const b = $('#boot');
+  /* tests drive the game directly, so they skip the start screen */
+  if (!navigator.webdriver) introShow();
   b.classList.add('out');
   setTimeout(() => b.remove(), 400);
 })();

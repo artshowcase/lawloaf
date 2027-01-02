@@ -20,7 +20,7 @@ function draft() {
 }
 VIEW.menu = el => {
   const sv = loadSave();
-  el.innerHTML = `<div class="body" style="padding-top:28px"><div class="c" style="font-size:44px">🌍</div><h1 class="c" style="margin:4px 0 2px">Civilized</h1><p class="c mut">Build a life. Make choices. Live with what follows.</p>
+  el.innerHTML = `<div class="body" style="padding-top:28px"><img class="gameicon" src="${LOGO}" alt=""><h1 class="c" style="margin:4px 0 2px">Civilized</h1><p class="c mut">Build a life. Make choices. Live with what follows.</p>
   ${sv && !sv.ended ? `<div class="card">${avatarHTML(sv, 60)}<b>${esc(sv.name)}</b><div class="mut sm">Age ${Math.floor(sv.t / 12)} · ${esc(jobTitle(sv.job, sv.loc))} · ${esc(sv.loc)}</div>${cloudBusy ? '<div class="sm mut">Checking your cloud save…</div>' : btn('cont', '', 'Continue', '', 'pri')}</div>` : ''}
   ${btn('newLife', '', 'New life', sv && !sv.ended ? 'Replaces your current life when you press Begin' : '', 'pri')}
   ${SAVEERR ? `<div class="card sm bad">${esc(SAVEERR)}</div>` : ''}${btn('impOpen', '', 'Import a save')}

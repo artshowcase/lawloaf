@@ -362,7 +362,7 @@ function say(n, o, extra = {}) {
   return unsaid(() => {
     let k = o;
     if (n && !/^(ME|A|R|TAUNT|WORLD)_|^TOPIC|^BIO|^SCREAM/.test(o)) {
-      if (!extra.peer && age() < 2) k = 'B_talk';
+      if (!extra.peer && age() < 3) k = 'B_talk';
       else if (Math.min(extra.peer ? extra.peer.age : age(), n.age) < 13 && !/^CROWD|^ABOUT|^GOSSIP|^RE_/.test(o))
         k = MAD.test(o) ? 'K_mad' : HAPPY.test(o) ? 'K_happy' : 'K_meh';
       else if (young && /FLIRT_Y|NIGHT|SNEAK/.test(o)) k = 'GREET';

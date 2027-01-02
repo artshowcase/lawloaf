@@ -9,6 +9,8 @@ ATL=json.load(open('assets/atlas.json'))
 js='\n'.join(parts)
 data=f"const ATL={json.dumps(ATL)};\nconst AV={json.dumps(av,separators=(',',':'))};\nconst HAIR={J('assets/hair.json')};\nconst BEARD={J('assets/beard.json')};\nconst WORLD={J('assets/world.json')};\nconst SHAPES={J('assets/shapes.json')};\nconst NAMES={J('data/names.json')};\nconst LANGS={J('data/langs.json')};\nconst DIAL={J('data/dialects.json')};\n"
 data+='const NOSTRA="data:image/webp;base64,%s";\n'%base64.b64encode(open('assets/nostradamus.webp','rb').read()).decode()
+data+='const LOGO="data:image/webp;base64,%s";\n'%base64.b64encode(open('assets/logo.webp','rb').read()).decode()
+ICON='data:image/png;base64,'+base64.b64encode(open('assets/icon.png','rb').read()).decode()
 data+='const HANDS=%s;\n'%json.dumps({n:'data:image/webp;base64,'+base64.b64encode(open('assets/hand_%s.webp'%n,'rb').read()).decode() for n in ('open','shut')})
 data+='const SF=%s;\n'%json.dumps({'js':open('assets/stockfish/stockfish-19-lite-single.js',encoding='utf8').read(),'wasm':base64.b64encode(open('assets/stockfish/stockfish-19-lite-single.wasm','rb').read()).decode()}).replace('</','<\\/')
 data+='const SFXDATA=%s;\n'%json.dumps({f[11:-4]:base64.b64encode(open(f,'rb').read()).decode() for f in sorted(glob.glob('assets/sfx/*.mp3'))})
@@ -19,7 +21,7 @@ def make(dev):
     if not dev: j=re.sub(r'/\*DEV\*/.*?/\*ENDDEV\*/','',j,flags=re.S)
     c=css
     if not dev: c=re.sub(r'/\*DEV\*/.*?/\*ENDDEV\*/','',c,flags=re.S)
-    out=shell.replace('/*@@CSS@@*/',c).replace('/*@@DATA@@*/',data).replace('/*@@JS@@*/',j).replace('@@DEV@@','true' if dev else 'false')
+    out=shell.replace('@@ICON@@',ICON).replace('/*@@CSS@@*/',c).replace('/*@@DATA@@*/',data).replace('/*@@JS@@*/',j).replace('@@DEV@@','true' if dev else 'false')
     return out
 for dev,fn in ((True,'dist/civilized-dev.html'),(False,'dist/civilized.html')):
     open(fn,'w',encoding='utf8').write(make(dev))

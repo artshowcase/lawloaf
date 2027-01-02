@@ -458,3 +458,16 @@ img.whitecoach{object-fit:cover;border-radius:14px}
 .btn.pri,.pills button.on{box-shadow:none}.meter i,.meter.good i,.meter.bad i{box-shadow:none}.top .av{box-shadow:0 0 0 2px var(--acc)}
 .sheet{background:var(--bg)}
 .fl{display:inline-block;font:700 .68em/1.5 system-ui,sans-serif;letter-spacing:.04em;padding:0 4px;border:1px solid currentColor;border-radius:4px;vertical-align:.12em;opacity:.75}
+
+/* start screen: same night blue as the art, whatever the theme */
+#intro{position:fixed;inset:0;z-index:59;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;background-color:#09121b;color:#f3ecd9;cursor:pointer;touch-action:manipulation;overflow:hidden}
+#intro img{width:min(92vw,52dvh,480px);aspect-ratio:1;-webkit-mask-image:radial-gradient(circle,#000 62%,transparent 71%);mask-image:radial-gradient(circle,#000 62%,transparent 71%);animation:introFloat 5s ease-in-out infinite}
+#intro h1{margin:0;font-size:40px;letter-spacing:.06em;color:#f3ecd9}#intro p{margin:0 0 18px;max-width:300px;color:#b9c2c9}
+#intro button{min-height:52px;min-width:200px;border-radius:99px;border:1px solid #e0bd7a;background:transparent;color:#f6dfae;font:600 17px/1 inherit;font-family:inherit;animation:introPulse 2.2s ease-in-out infinite}
+#intro button:focus-visible{outline:3px solid #f6dfae;outline-offset:3px}
+#intro canvas{position:absolute;inset:0;width:100%;height:100%}
+#intro.go img,#intro.go h1,#intro.go p,#intro.go button{visibility:hidden}
+#intro.fade{opacity:0;transition:opacity .3s}
+@keyframes introFloat{50%{transform:translateY(-8px)}}@keyframes introPulse{50%{box-shadow:0 0 0 8px rgba(224,189,122,.16)}}
+@media (prefers-reduced-motion:reduce){#intro img,#intro button{animation:none}}
+.gameicon{display:block;margin:0 auto;width:96px;height:96px;border-radius:24px}
